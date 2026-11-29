@@ -183,6 +183,11 @@ struct SignUpCard: View {
             return
         }
 
+        // A new account starts at the beginning, whatever this phone did before: the welcome, the
+        // first-run hints and the Feed tab's introduction all show again. They are kept per phone, so
+        // without this an account made on a phone that had rpm already would never see them.
+        FirstRun.shared.replay()
+
         // The account is live: sign it in with the password it was made with. On success the app
         // replaces this screen. A second Confirm after a failed sign-in is safe, because the service
         // answers a confirmed account as done.
