@@ -189,7 +189,8 @@ struct ReviewAuthor: View {
         Button(action: onPerson) {
             HStack(spacing: 10) {
                 PersonPicture(review.authorDeleted ? nil : photo, name: review.authorShown, size: 32)
-                Byline(name: review.authorShown, millis: review.createdAt, gold: review.authorSupporter)
+                Byline(name: review.authorShown, millis: review.createdAt, gold: review.authorSupporter,
+                       developer: review.authorDeveloper)
             }
             .contentShape(Rectangle())
         }
@@ -198,18 +199,21 @@ struct ReviewAuthor: View {
     }
 }
 
-/// A name and when it wrote. A supporter's name is in gold.
+/// A name and when it wrote. A supporter's name is in gold; a developer's is in the developers' colour, with their
+/// mark after it.
 struct Byline: View {
     let name: String
     let millis: Int64
     var gold = false
+    var developer = false
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             Text(name)
                 .font(RPMFont.text(14, weight: .semibold))
-                .foregroundStyle(gold ? RPMInk.gold : .white)
+                .foregroundStyle(authorInk(developer: developer, gold: gold))
                 .lineLimit(1)
+            if developer { DeveloperMark() }
             Text(written(millis))
                 .font(RPMFont.display(11))
                 .foregroundStyle(RPMInk.white(0x77 / 255))

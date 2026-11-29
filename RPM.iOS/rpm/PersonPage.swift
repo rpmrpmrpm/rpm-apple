@@ -3,6 +3,12 @@ import Observation
 import RPMKit
 import RPMUI
 
+/// How a post or a reply went: posted; held back because the server finds it may offend, for the writer to decide
+/// (``PersonPage/post(song:ask:)`` with `ask`); failed, and the page says why; or there was nothing to send.
+enum PostResult {
+    case posted, mayOffend, failed, nothing
+}
+
 /// One person's page: their profile, their feed, and the thread that is open on it. The reader's own page opens from
 /// the Feed tab's profile key; a name tapped on a post or a review opens one for that person.
 ///
@@ -147,21 +153,27 @@ final class PersonPage: Identifiable {
 
     // ── the owner's posts ──
 
-    func post(song: RPMSong?) async {
+    /// Posts the draft. With `ask`, a post the server finds may offend is not posted: the answer is
+    /// ``PostResult/mayOffend``, the draft stays, and the page asks the writer, who can post it anyway (`ask` false)
+    /// or change it.
+    @discardableResult
+    func post(song: RPMSong?, ask: Bool = true) async -> PostResult {
         let body = draft.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard isOwn, !body.isEmpty, !sending else { return }
+        guard isOwn, !body.isEmpty, !sending else { return .nothing }
         sending = true
         defer { sending = false }
         do {
-            try await community.post(body, song: withSong ? song : nil)
+            try await community.post(body, song: withSong ? song : nil, check: ask)
             // Only the text that was sent is removed. Anything typed while it was on its way stays.
             if draft.trimmingCharacters(in: .whitespacesAndNewlines) == body { draft = "" }
             withSong = false
         } catch {
+            if RPMCommunityClient.isMayOffend(error) { return .mayOffend }
             editTrouble = message(error)
-            return
+            return .failed
         }
         await read()
+        return .posted
     }
 
     func delete(_ post: RPMPost) async {
@@ -204,6 +216,21 @@ final class PersonPage: Identifiable {
 
     // ── the person ──
 
+    /// Reports this person, not one thing they wrote. `post` is the post that made the reader report them, when the
+    /// report comes from a post's menu; it goes with the report. Returns why the report failed, or nil when it was
+    /// sent. On a sample page nothing is sent.
+    func reportPerson(from post: RPMPost? = nil) async -> String? {
+        guard !isOwn else { return nil }
+        guard !isSample else { return nil }
+        do {
+            try await community.report(.user(userId: userId, ownerId: post?.ownerId, postId: post?.postId),
+                                       reason: "user", note: nil)
+            return nil
+        } catch {
+            return message(error)
+        }
+    }
+
     func friend(_ step: FriendStep) async {
         do {
             switch step {
@@ -236,9 +263,17 @@ final class PersonPage: Identifiable {
     var editTrouble: String?
     private(set) var saving = false
 
-    /// Saves everything changed on the edit page: the name, the photo, the banner and where it comes from, the
-    /// background, and the badge with its colour. Each part is sent only when it changed. Returns true when all of it
-    /// was saved; otherwise ``editTrouble`` says why, and the edit page stays open with the changes, to try again.
+    /// The username this page set, so a save that fails later on (the display name, a photo) does not send it again
+    /// when it is tried once more: the server would refuse it, as the reader has one now.
+    private var usernameSaved = ""
+
+    /// Saves everything changed on the edit page: the username, the display name, the photo, the banner and where it
+    /// comes from, the background, and the badge with its colour. Each part is sent only when it changed. Returns true
+    /// when all of it was saved; otherwise ``editTrouble`` says why, and the edit page stays open with the changes, to
+    /// try again.
+    ///
+    /// The username goes first: somebody else can take it while the page is open, and it can never be changed after.
+    /// A name the server refuses gets its own sentence (``RPMNameTrouble``).
     ///
     /// On the sample page the banner's source, the background and the badge are kept here only, as the server cannot
     /// keep them yet; ``read()`` keeps them over the sample.
@@ -250,7 +285,24 @@ final class PersonPage: Identifiable {
         saving = true
         defer { saving = false }
         do {
-            if edit.trimmedName != edit.nameAtStart { try await community.setDisplayName(edit.trimmedName) }
+            let username = edit.normalUsername
+            if shown.username.isEmpty && !username.isEmpty && username != usernameSaved {
+                do {
+                    try await community.setUsername(username)
+                    usernameSaved = username
+                } catch {
+                    editTrouble = RPMNameTrouble.usernameKey(error).map { Loc.get($0) } ?? message(error)
+                    return false
+                }
+            }
+            if edit.trimmedName != edit.nameAtStart {
+                do {
+                    try await community.setDisplayName(edit.trimmedName)
+                } catch {
+                    editTrouble = RPMNameTrouble.displayNameKey(error).map { Loc.get($0) } ?? message(error)
+                    return false
+                }
+            }
             if let photo = edit.photo {
                 try await community.setAvatar(photo, contentType: "image/jpeg")
             } else if edit.dropPhoto {
@@ -280,6 +332,12 @@ final class PersonPage: Identifiable {
         }
         await read()
         return true
+    }
+
+    /// Whether the reader could take `username` now, for the edit page while it is typed. Nil when it could not be
+    /// asked: the save then decides.
+    func checkUsername(_ username: String) async -> RPMNameAvailability? {
+        await community.usernameAvailable(username)
     }
 
     /// Sends the badges this phone worked out when the server does not hold them all yet. The server notifies the
@@ -349,23 +407,28 @@ final class PersonPage: Identifiable {
         }
     }
 
-    func sendReply() async {
-        guard let post = openPost, !replying else { return }
+    /// Sends the reply box's draft. With `ask`, as for a post: a reply the server finds may offend is not posted, the
+    /// draft stays, and the answer is ``PostResult/mayOffend``.
+    @discardableResult
+    func sendReply(ask: Bool = true) async -> PostResult {
+        guard let post = openPost, !replying else { return .nothing }
         let body = replyDraft.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !body.isEmpty else { return }
+        guard !body.isEmpty else { return .nothing }
         replying = true
         defer { replying = false }
         do {
             try await community.reply(ownerId: post.ownerId, postId: post.postId,
-                                      parentId: replyingTo?.replyId, body: body)
+                                      parentId: replyingTo?.replyId, body: body, check: ask)
             if replyDraft.trimmingCharacters(in: .whitespacesAndNewlines) == body { replyDraft = "" }
             replyingTo = nil
         } catch {
+            if RPMCommunityClient.isMayOffend(error) { return .mayOffend }
             threadTrouble = message(error)
-            return
+            return .failed
         }
         await readThread()
         refreshFeed()
+        return .posted
     }
 
     func voteReply(_ reply: RPMReply, _ value: Int) async {

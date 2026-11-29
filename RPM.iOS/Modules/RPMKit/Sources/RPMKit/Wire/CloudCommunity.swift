@@ -77,12 +77,17 @@ public struct RPMReview: Codable, Hashable, Sendable {
     /// The author supports rpm: their name is drawn in gold. False when the server does not send the field.
     public let authorSupporter: Bool
 
+    /// The author is one of rpm's developers (``RPMProfile/developer``): their name is drawn in the developers'
+    /// colour, with the code mark. False when the server does not send the field.
+    public let authorDeveloper: Bool
+
     /// The name to draw.
     public var authorShown: String { authorDeleted ? Loc.get("Community_DeletedUser") : authorName }
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         authorSupporter = try c.decodeIfPresent(Bool.self, forKey: .authorSupporter) ?? false
+        authorDeveloper = try c.decodeIfPresent(Bool.self, forKey: .authorDeveloper) ?? false
         albumId    = try c.decodeIfPresent(String.self, forKey: .albumId) ?? ""
         userId     = try c.decodeIfPresent(String.self, forKey: .userId) ?? ""
         authorName = try c.decodeIfPresent(String.self, forKey: .authorName) ?? ""
@@ -201,8 +206,35 @@ public struct RPMProfile: Codable, Hashable, Sendable {
     /// The badge's colour, `#RRGGBB`, or empty for the first of ``RPMProfileBadges/colours``.
     public private(set) var badgeColour: String
 
+    /// The @username, lower case, without the "@". It is unique, chosen once and never changed, and it is what
+    /// other people write after "@" to name this person in a post. Empty until it is chosen. See ``RPMUsername``.
+    public let username: String
+
+    /// When the display name was last changed, in MILLISECONDS; 0 when it never was. Only the caller's own profile
+    /// carries it. The name can be changed once every ``nameEvery``.
+    public let displayNameChangedAt: Int64
+
+    /// One of rpm's developers. Only the admin site makes somebody one; nothing in the app sets it.
+    public let developer: Bool
+
     /// Whether the banner is a photo of the artist the owner is playing.
     public var bannerFollowsListening: Bool { bannerSource == "listening" }
+
+    /// How long a display name stands before it can be changed again, in milliseconds: 14 days, as the server holds
+    /// it.
+    public static let nameEvery: Int64 = 14 * 24 * 60 * 60 * 1000
+
+    /// When the display name may be changed again, in milliseconds; 0 when it may be changed now. The first change
+    /// from the name the server made up is free: ``displayNameChangedAt`` is 0 then.
+    public var nameNextChangeAt: Int64 {
+        displayNameChangedAt > 0 ? displayNameChangedAt + Self.nameEvery : 0
+    }
+
+    /// Whether the display name was changed less than ``nameEvery`` before `now`, and stays as it is until
+    /// ``nameNextChangeAt``.
+    public func nameLocked(now: Date = Date()) -> Bool {
+        nameNextChangeAt > Int64(now.timeIntervalSince1970 * 1000)
+    }
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -224,6 +256,9 @@ public struct RPMProfile: Codable, Hashable, Sendable {
         badges          = try c.decodeIfPresent([String].self, forKey: .badges) ?? []
         badge           = try c.decodeIfPresent(String.self, forKey: .badge) ?? ""
         badgeColour     = try c.decodeIfPresent(String.self, forKey: .badgeColour) ?? ""
+        username        = try c.decodeIfPresent(String.self, forKey: .username) ?? ""
+        displayNameChangedAt = try c.decodeIfPresent(Int64.self, forKey: .displayNameChangedAt) ?? 0
+        developer       = try c.decodeIfPresent(Bool.self, forKey: .developer) ?? false
     }
 
     /// The same profile with the page's look changed: what the sample page keeps, as the server cannot. A nil

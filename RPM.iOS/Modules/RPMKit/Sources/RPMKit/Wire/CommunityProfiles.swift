@@ -106,6 +106,10 @@ public struct RPMPost: Codable, Hashable, Sendable, Identifiable {
     /// The author supports rpm: their name is drawn in gold.
     public let authorSupporter: Bool
 
+    /// The author is one of rpm's developers (``RPMProfile/developer``): their name is drawn in the developers'
+    /// colour, with the code mark.
+    public let authorDeveloper: Bool
+
     public var id: String { postId }
     public var written: Date { Date(timeIntervalSince1970: Double(createdAt) / 1000) }
     public var authorShown: String { authorDeleted ? Loc.get("Community_DeletedUser") : authorName }
@@ -126,6 +130,7 @@ public struct RPMPost: Codable, Hashable, Sendable, Identifiable {
         replyCount    = try c.decodeIfPresent(Int.self, forKey: .replyCount) ?? 0
         authorDeleted = try c.decodeIfPresent(Bool.self, forKey: .authorDeleted) ?? false
         authorSupporter = try c.decodeIfPresent(Bool.self, forKey: .authorSupporter) ?? false
+        authorDeveloper = try c.decodeIfPresent(Bool.self, forKey: .authorDeveloper) ?? false
     }
 
     private init(_ post: RPMPost, ups: Int, downs: Int, myVote: Int, ownerId: String, authorName: String,
@@ -144,6 +149,7 @@ public struct RPMPost: Codable, Hashable, Sendable, Identifiable {
         self.replyCount = post.replyCount
         self.authorDeleted = post.authorDeleted
         self.authorSupporter = authorSupporter
+        self.authorDeveloper = post.authorDeveloper
     }
 
     /// The same post with the reader's vote counted here only: on the sample feed, so the keys can be tried.
@@ -182,6 +188,9 @@ public struct RPMReply: Codable, Hashable, Sendable, Identifiable {
     /// The author supports rpm: their name is drawn in gold.
     public let authorSupporter: Bool
 
+    /// As on ``RPMPost/authorDeveloper``.
+    public let authorDeveloper: Bool
+
     /// The reply was deleted but has replies under it. It keeps its place in the thread with no text.
     public let deleted: Bool
 
@@ -206,6 +215,7 @@ public struct RPMReply: Codable, Hashable, Sendable, Identifiable {
         authorDeleted = try c.decodeIfPresent(Bool.self, forKey: .authorDeleted) ?? false
         deleted       = try c.decodeIfPresent(Bool.self, forKey: .deleted) ?? false
         authorSupporter = try c.decodeIfPresent(Bool.self, forKey: .authorSupporter) ?? false
+        authorDeveloper = try c.decodeIfPresent(Bool.self, forKey: .authorDeveloper) ?? false
     }
 }
 
@@ -342,6 +352,10 @@ public enum RPMNotificationKind: Hashable, Sendable {
 
     /// The reader unlocked a badge (``RPMNotification/badgeId``).
     case badge
+
+    /// Somebody named the reader with "@" in a post or a reply. ``RPMNotification/ownerId``,
+    /// ``RPMNotification/postId`` and ``RPMNotification/replyId`` point at it.
+    case mention
     case other(String)
 
     init(_ word: String) {
@@ -352,6 +366,7 @@ public enum RPMNotificationKind: Hashable, Sendable {
         case "friendAccepted": self = .friendAccepted
         case "friendReview": self = .friendReview
         case "badge": self = .badge
+        case "mention": self = .mention
         default: self = .other(word)
         }
     }

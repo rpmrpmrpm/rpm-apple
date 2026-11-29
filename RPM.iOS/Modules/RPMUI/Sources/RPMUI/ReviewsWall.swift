@@ -168,14 +168,19 @@ public struct ReviewsWall: View {
                     .background(Circle().fill(RPMInk.white(0x26 / 255)))
 
                 VStack(alignment: .leading, spacing: 3) {
-                    // A supporter's name is in gold.
-                    Text(face.review.authorShown)
-                        .font(RPMFont.text(14, weight: .semibold))
-                        .foregroundStyle(face.review.authorSupporter ? RPMInk.gold : .white)
-                        .lineLimit(1)
-                        // The name opens the author's page. A deleted account has no page.
-                        .onTapGesture { if !face.review.authorDeleted { onAuthor(face.review) } }
-                        .accessibilityAddTraits(face.review.authorDeleted ? [] : .isButton)
+                    // A supporter's name is in gold; a developer's in the developers' colour, with their mark.
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Text(face.review.authorShown)
+                            .font(RPMFont.text(14, weight: .semibold))
+                            .foregroundStyle(authorInk(developer: face.review.authorDeveloper,
+                                                       gold: face.review.authorSupporter))
+                            .lineLimit(1)
+                            // The name opens the author's page. A deleted account has no page.
+                            .onTapGesture { if !face.review.authorDeleted { onAuthor(face.review) } }
+                            .accessibilityAddTraits(face.review.authorDeleted ? [] : .isButton)
+
+                        if face.review.authorDeveloper { DeveloperMark() }
+                    }
 
                     HStack(spacing: 8) {
                         StarRating(Double(face.review.rating) / 2, size: 11)

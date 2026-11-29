@@ -24,6 +24,10 @@ public struct ProfileActions {
     public var onOpenPost: (RPMPost) -> Void = { _ in }
     public var onDeletePost: (RPMPost) -> Void = { _ in }
     public var onReportPost: (RPMPost) -> Void = { _ in }
+    /// Reports the page's owner, from the round menu key.
+    public var onReportUser: () -> Void = {}
+    /// Reports the page's owner from one of their posts, which goes with the report.
+    public var onReportPostAuthor: (RPMPost) -> Void = { _ in }
     /// Opens a review whole: Read full review.
     public var onReadReview: (RPMFeedReview) -> Void = { _ in }
     /// Reads the next page of the feed.
@@ -158,10 +162,11 @@ public struct ProfilePage: View {
 
             if let profile {
                 HStack(spacing: 8) {
-                    // A supporter's name is in gold, with the supporter's heart beside it.
+                    // A supporter's name is in gold, with the supporter's heart beside it. A developer's name is in
+                    // the developers' colour, with their mark.
                     Text(profile.displayName)
                         .font(RPMFont.display(22))
-                        .foregroundStyle(supporter ? RPMInk.gold : .white)
+                        .foregroundStyle(authorInk(developer: profile.developer, gold: supporter))
                         .lineLimit(1)
 
                     if supporter {
@@ -170,10 +175,24 @@ public struct ProfilePage: View {
                             .foregroundStyle(RPMInk.gold)
                             .accessibilityLabel(Loc.get("Rpm_Profile_PlanSupporter"))
                     }
+
+                    if profile.developer { DeveloperMark(size: 15) }
                 }
                 .padding(.horizontal, RPMLayout.margin)
                 // The name sits close under the photo.
                 .padding(.top, 8)
+
+                if !profile.username.isEmpty {
+                    Text("@" + profile.username)
+                        .font(RPMFont.display(14))
+                        .foregroundStyle(RPMInk.white(0xAA / 255))
+                        .lineLimit(1)
+                        .padding(.horizontal, RPMLayout.margin)
+                }
+
+                if profile.developer {
+                    DeveloperPill().padding(.top, 6)
+                }
 
                 if let badge = RPMProfileBadges.byId(profile.badge) {
                     BadgePill(badge: badge, colour: profile.badgeColour)
@@ -330,7 +349,7 @@ public struct ProfilePage: View {
     }
 
     /// The round menu key: on the reader's own page the notifications and the edit page; on anyone else's the
-    /// friendship and the block.
+    /// friendship, the report and the block.
     private var menu: some View {
         Menu {
             if isOwn {
@@ -345,6 +364,7 @@ public struct ProfilePage: View {
                 default:
                     EmptyView()
                 }
+                Button(Loc.get("Feed_ReportUser"), action: actions.onReportUser)
                 if profile.blocked {
                     Button(Loc.get("Rpm_Profile_Unblock"), action: actions.onUnblock)
                 } else {
@@ -457,7 +477,8 @@ public struct ProfilePage: View {
                              onVote: { actions.onVote(post, $0) },
                              onOpen: { actions.onOpenPost(post) },
                              onDelete: isOwn ? { actions.onDeletePost(post) } : nil,
-                             onReport: isOwn ? nil : { actions.onReportPost(post) })
+                             onReport: isOwn ? nil : { actions.onReportPost(post) },
+                             onReportUser: isOwn ? nil : { actions.onReportPostAuthor(post) })
                 case .review(let shown):
                     ReviewCard(shown: shown, isOwn: isOwn, coverFor: coverFor,
                                onVote: { actions.onVoteReview(shown.review, $0) },
@@ -500,12 +521,14 @@ struct PostCard: View {
     let onOpen: () -> Void
     var onPerson: (() -> Void)?
 
-    /// What the corner menu offers; with neither, the card has no corner key, as on the Feed tab.
+    /// What the corner menu offers: Delete on the reader's own post; on anyone else's, reporting the post and
+    /// reporting its author. With none, the card has no corner key.
     var onDelete: (() -> Void)?
     var onReport: (() -> Void)?
+    var onReportUser: (() -> Void)?
 
     var body: some View {
-        let hasMenu = onDelete != nil || onReport != nil
+        let hasMenu = onDelete != nil || onReport != nil || onReportUser != nil
 
         ZStack(alignment: .topTrailing) {
             HStack(alignment: .top, spacing: 10) {
@@ -513,13 +536,12 @@ struct PostCard: View {
                     .onTapGesture { (onPerson ?? onOpen)() }
 
                 VStack(alignment: .leading, spacing: 6) {
-                    Byline(name: post.authorShown, millis: post.createdAt, gold: gold)
+                    Byline(name: post.authorShown, millis: post.createdAt, gold: gold, developer: post.authorDeveloper)
                         .padding(.trailing, hasMenu ? 24 : 0)
                         .contentShape(Rectangle())
                         .onTapGesture { (onPerson ?? onOpen)() }
 
-                    Text(post.body)
-                        .font(RPMFont.display(14))
+                    PostText(post.body, size: 14)
                         .foregroundStyle(RPMInk.white(0xE6 / 255))
                         .fixedSize(horizontal: false, vertical: true)
 
@@ -552,6 +574,9 @@ struct PostCard: View {
                     }
                     if let onReport {
                         Button(Loc.get("Artists_WallReport"), action: onReport)
+                    }
+                    if let onReportUser {
+                        Button(Loc.get("Feed_ReportUser"), action: onReportUser)
                     }
                 } label: {
                     MoreKey()

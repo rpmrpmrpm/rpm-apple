@@ -195,6 +195,9 @@ public struct RPMCommunityClient: Sendable {
         return URL(string: path, relativeTo: transport.base)?.absoluteURL
     }
 
+    /// Changes the caller's display name. Names are not unique: two people can share one. The server refuses with 409
+    /// while the last change is less than ``RPMProfile/nameEvery`` old, and with 400 for a name outside 2 to 40
+    /// characters or one that is not allowed. See ``RPMNameTrouble/displayNameKey(_:)``.
     @discardableResult
     public func setDisplayName(_ displayName: String) async throws -> RPMProfile {
         struct Body: Encodable { let displayName: String }
@@ -235,6 +238,10 @@ public struct RPMCommunityClient: Sendable {
         case .reply(let ownerId, let postId, let replyId):
             body = Body(targetType: "reply", albumId: nil, artistId: nil,
                         targetId: replyId, reason: reason, note: note,
+                        ownerId: ownerId, postId: postId)
+        case .user(let userId, let ownerId, let postId):
+            body = Body(targetType: "user", albumId: nil, artistId: nil,
+                        targetId: userId, reason: reason, note: note,
                         ownerId: ownerId, postId: postId)
         }
 

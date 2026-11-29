@@ -85,6 +85,29 @@ extension RPMCommunityClient {
                                         as: RPMProfile.self)
     }
 
+    /// Sets the caller's @username, once and for good. Send it as ``RPMUsername/normal(_:)`` gives it. The server
+    /// refuses with 409 when somebody has it or the caller already has one, and with 400 for a name that is not a
+    /// username or not allowed. See ``RPMNameTrouble/usernameKey(_:)``.
+    @discardableResult
+    public func setUsername(_ username: String) async throws -> RPMProfile {
+        struct Body: Encodable { let username: String }
+        return try await transport.send("PUT", "profile/username", body: Body(username: username),
+                                        as: RPMProfile.self)
+    }
+
+    /// Whether the caller could take `username` now. Nil when it could not be asked, for example from a server
+    /// without the route: the save then decides, and the edit page does not stop the reader.
+    public func usernameAvailable(_ username: String) async -> RPMNameAvailability? {
+        try? await transport.get("profile/username-available?username=" + escaped(username),
+                                 as: RPMNameAvailability.self)
+    }
+
+    /// Whose @username this is, for a tapped mention. Nil when it is nobody's (404), or could not be asked.
+    public func person(username: String) async -> RPMPersonByUsername? {
+        guard !username.isEmpty else { return nil }
+        return try? await transport.get("people/by-username/" + escaped(username), as: RPMPersonByUsername.self)
+    }
+
     /// The size of the caller's collection, for the counts on their page.
     public func setCounts(albums: Int, tracks: Int) async throws {
         struct Body: Encodable { let albums: Int; let tracks: Int }
@@ -113,11 +136,24 @@ extension RPMCommunityClient {
     }
 
     /// Posts on the caller's own page.
+    ///
+    /// - Parameter check: when true, a post the server finds may offend is not posted. The server answers 422
+    ///   (``mayOffend``) and the app asks the writer first; "Post anyway" sends it again without the check.
     @discardableResult
-    public func post(_ body: String, song: RPMSong?) async throws -> RPMPost {
-        struct Body: Encodable { let body: String; let song: RPMSong? }
-        return try await transport.send("POST", "profile/posts", body: Body(body: body, song: song),
+    public func post(_ body: String, song: RPMSong?, check: Bool = false) async throws -> RPMPost {
+        struct Body: Encodable { let body: String; let song: RPMSong?; let check: Bool? }
+        return try await transport.send("POST", "profile/posts",
+                                        body: Body(body: body, song: song, check: check ? true : nil),
                                         as: RPMPost.self)
+    }
+
+    /// What the server answers a checked post or reply that may offend: it was not posted.
+    public static let mayOffend = 422
+
+    /// Whether `error` is the server holding back a checked post or reply that may offend (``mayOffend``).
+    public static func isMayOffend(_ error: any Error) -> Bool {
+        guard let refused = error as? RPMError, case .refused(status: Self.mayOffend, _) = refused else { return false }
+        return true
     }
 
     public func deletePost(_ postId: String) async throws {
@@ -139,12 +175,16 @@ extension RPMCommunityClient {
         try await transport.get("\(postPath(ownerId, postId))/replies", as: RPMRepliesPage.self).items
     }
 
-    /// - Parameter parentId: the reply this answers; nil for a reply to the post itself.
+    /// - Parameters:
+    ///   - parentId: the reply this answers; nil for a reply to the post itself.
+    ///   - check: as on ``post(_:song:check:)``: a reply that may offend is not posted, and the server answers 422.
     @discardableResult
-    public func reply(ownerId: String, postId: String, parentId: String?, body: String) async throws -> RPMReply {
-        struct Body: Encodable { let body: String; let parentId: String? }
+    public func reply(ownerId: String, postId: String, parentId: String?, body: String,
+                      check: Bool = false) async throws -> RPMReply {
+        struct Body: Encodable { let body: String; let parentId: String?; let check: Bool? }
         return try await transport.send(
-            "POST", "\(postPath(ownerId, postId))/replies", body: Body(body: body, parentId: parentId),
+            "POST", "\(postPath(ownerId, postId))/replies",
+            body: Body(body: body, parentId: parentId, check: check ? true : nil),
             as: RPMReply.self)
     }
 

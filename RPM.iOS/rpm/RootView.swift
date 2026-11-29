@@ -129,6 +129,9 @@ struct RootView: View {
     /// Everyone's posts and reviews, for the Feed tab.
     @State private var feed: FeedBook?
 
+    /// What the Feed tab says after a report from a post's menu: that it was sent, or why it was not.
+    @State private var feedSaid: String?
+
     /// The photos the sample people borrow: an artist's each, found once a sample is shown. Empty in a listener's
     /// build.
     @State private var sampleFaces: [String: URL] = [:]
@@ -603,6 +606,8 @@ struct RootView: View {
                 }
             }
             .animation(.easeOut(duration: 0.3), value: people.count)
+            // Set on the cover's own content, as on the Feed tab, so a mention on any page over the app opens.
+            .environment(\.openMention, openMention)
         }
         // The photos the sample people borrow, found once.
         .task(id: profileSample != nil) { await findSampleFaces() }
@@ -1476,7 +1481,12 @@ struct RootView: View {
                      readerId: model.who?.userId ?? "", unread: notices?.unread ?? 0,
                      pictureOf: { model.community.avatar(userId: $0, hasAvatar: $1) ?? sampleFaces[$0] },
                      coverFor: reviewCover, actions: feedActions(feed))
+                .environment(\.openMention, openMention)
                 .footRoom(chrome, .underTheChrome)
+                .alert(feedSaid ?? "", isPresented: Binding(get: { feedSaid != nil },
+                                                            set: { if !$0 { feedSaid = nil } })) {
+                    Button(Loc.get("Common_OK"), role: .cancel) {}
+                }
                 .task { await feed.read() }
                 .task { await notices?.readUnread() }
                 .sheet(isPresented: Binding(get: { feedReview != nil }, set: { if !$0 { feedReview = nil } })) {
@@ -2197,6 +2207,14 @@ struct RootView: View {
         actions.onOpenPerson = { openPerson($0) }
         actions.onOpenPost = { post in openPerson(post.ownerId, post: post) }
         actions.onVote = { post, value in Task { await feed.vote(post, value) } }
+        actions.onReportPost = { post in
+            Task { feedSaid = await feed.report(post, aboutPerson: false) ?? Loc.get("Feed_ReportedPost") }
+        }
+        actions.onReportUser = { post in
+            Task {
+                feedSaid = await feed.report(post, aboutPerson: true) ?? Loc.get("Feed_ReportedUser", post.authorShown)
+            }
+        }
         actions.onVoteReview = { shown, value in Task { await feed.voteReview(shown, value) } }
         actions.onReadReview = { feedReview = RPMFeedItem.review($0).id }
         actions.onMore = { Task { await feed.more() } }
@@ -2286,6 +2304,17 @@ struct RootView: View {
         let testBuild = model.diagnostics.offersFeedback
         #endif
         return testBuild ? { RPMProfileSample.load() } : nil
+    }
+
+    /// A tapped @mention: the server says whose username it is, and that person's page opens over the app. A name that
+    /// is nobody's opens nothing.
+    private var openMention: (String) -> Void {
+        { username in
+            Task {
+                guard let person = await model.community.person(username: username) else { return }
+                openPerson(person.userId)
+            }
+        }
     }
 
     /// Opens a person's page over the app, and `post` on it with its replies when one is given. The reader's own name

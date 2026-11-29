@@ -2513,6 +2513,192 @@
 /* Phone Feed tab: accessibility label of the key at the top right that opens the reader's own profile page. */
 "Rpm_Feed_MyProfile" = "Mein Profil";
 
+/* Feed tab, first page of the introduction shown the first time the feed opens. */
+"FeedIntro_WelcomeTitle" = "Willkommen im Groove!";
+
+/* Feed introduction, first page: what the groove (the social side of rpm) is. */
+"FeedIntro_WelcomeBody" = "Im Groove treffen sich die Sammler von rpm. Sieh, was alle gerade hören, teile deine Fundstücke und sprich über Platten mit Leuten, die Musik genauso lieben wie du. Schau dich einfach um!";
+
+/* Key on the first page of the feed introduction that goes on to the next page. */
+"FeedIntro_Discover" = "Zeig mir alles";
+
+/* Feed introduction, page about the feed itself. */
+"FeedIntro_FeedTitle" = "Alle Fundstücke an einem Ort";
+
+/* Feed introduction, page about the feed itself. */
+"FeedIntro_FeedBody" = "Im Feed findest du die Beiträge und Albumrezensionen aller Sammler, die neuesten zuerst. Gib denen, die dir gefallen, einen Daumen hoch, und tippe auf einen Beitrag, um mitzureden.";
+
+/* Feed introduction, page about album reviews. */
+"FeedIntro_ReviewsTitle" = "Rezensionen zu jeder Platte";
+
+/* Feed introduction, page about album reviews. */
+"FeedIntro_ReviewsBody" = "Gib einer Platte ihre Sterne und erzähl allen, was sie besonders macht. Deine Rezension erscheint auf der Seite der Platte und im Feed, und andere können dir sagen, dass sie ihnen geholfen hat.";
+
+/* Feed introduction, page about the profile page. */
+"FeedIntro_ProfileTitle" = "Eine Seite ganz für dich";
+
+/* Feed introduction, page about the profile page. */
+"FeedIntro_ProfileBody" = "Dein Profil zeigt dein Banner, deine Abzeichen, die Größe deiner Sammlung und was du gerade hörst. Füge Freunde hinzu und verpasse dank der Benachrichtigungen keine Antwort.";
+
+/* Feed introduction, last page: the invitation to set up a profile. */
+"FeedIntro_SetupTitle" = "Bereit mitzumachen?";
+
+/* Feed introduction, last page: the invitation to set up a profile. */
+"FeedIntro_SetupBody" = "Richte dein Profil in ein paar schnellen Schritten ein: wähle einen Namen, ein Foto und ein Banner, zeig ein Abzeichen, such dir deinen Hintergrund aus und schreib deinen allerersten Beitrag. Keine Eile, du kannst das auch später machen!";
+
+/* Key on the last page of the feed introduction that opens the profile setup. */
+"FeedIntro_SetupGo" = "Mein Profil einrichten";
+
+/* Key under 'Set up my profile' on the last page of the feed introduction: goes to the feed. */
+"FeedIntro_Later" = "Vielleicht später";
+
+/* Key at the top of the feed introduction that goes straight to its last page. */
+"FeedIntro_Skip" = "Überspringen";
+
+/* Profile setup, step 1: the username and the display name. */
+"ProfileSetup_NameTitle" = "Wer bist du im Groove?";
+
+/* Profile setup, step 1: the username and the display name. */
+"ProfileSetup_NameBody" = "Über deinen @Benutzernamen finden und markieren dich andere, und er gehört dir für immer, also wähle gut! Dein Anzeigename steht über deinen Beiträgen, und du kannst ihn alle zwei Wochen ändern.";
+
+/* Profile setup, step 2: profile photo and banner. */
+"ProfileSetup_PicturesTitle" = "Zeig dich";
+
+/* Profile setup, step 2: profile photo and banner. */
+"ProfileSetup_PicturesBody" = "Wähle ein Profilfoto und ein Banner für den oberen Teil deiner Seite. Dein Banner kann sogar dem Künstler folgen, den du gerade hörst!";
+
+/* Profile setup, step 3: the badge under the name. */
+"ProfileSetup_BadgeTitle" = "Trag ein Abzeichen";
+
+/* Profile setup, step 3: the badge under the name. */
+"ProfileSetup_BadgeBody" = "Deine Sammlung schaltet Abzeichen frei, während sie wächst. Wähle das, das unter deinem Namen steht, und gib ihm eine Farbe, die dir gefällt.";
+
+/* Profile setup, step 4: what the profile page is drawn on. */
+"ProfileSetup_BackgroundTitle" = "Setz die Szene";
+
+/* Profile setup, step 4: what the profile page is drawn on. */
+"ProfileSetup_BackgroundBody" = "Wähle, worauf deine Seite gezeichnet wird: einen der Hintergründe von rpm oder eine eigene Farbe. Du siehst ihn sofort hinter diesem Schritt.";
+
+/* Profile setup, last step: the first post. */
+"ProfileSetup_PostTitle" = "Sag hallo!";
+
+/* Profile setup, last step: the first post. */
+"ProfileSetup_PostBody" = "Der erste Beitrag ist immer der schwerste. Du weißt nicht, was du schreiben sollst? Tippe auf eine der Ideen unten, um loszulegen.";
+
+/* An idea on the first-post step: tapping it puts these words in the post box, for the person to finish. Ends with a space. */
+"ProfileSetup_IdeaHello" = "Hallo zusammen! Ich bin gerade dem Groove beigetreten. ";
+
+/* An idea on the first-post step: tapping it puts these words in the post box, for the person to finish. Ends with a space. */
+"ProfileSetup_IdeaSpinning" = "Heute auf meinem Plattenteller: ";
+
+/* An idea on the first-post step: tapping it puts these words in the post box, for the person to finish. Ends with a space. */
+"ProfileSetup_IdeaAlways" = "Das Album, zu dem ich immer zurückkehre, ist ";
+
+/* Key on the last step of the profile setup: sends the first post and ends the setup. */
+"ProfileSetup_PostAndFinish" = "Posten und fertig";
+
+/* Key on the last step of the profile setup while the post box is empty: ends the setup without posting. */
+"ProfileSetup_Finish" = "Fertig";
+
+/* The bar at the foot of the feed after the profile setup ends. */
+"ProfileSetup_Done" = "Alles bereit! Willkommen im Groove.";
+
+/* Item in the ... menu of a post on the feed. */
+"Feed_ReportUser" = "Nutzer melden";
+
+/* Item in the ... menu of a post on the feed. */
+"Feed_ReportPost" = "Beitrag melden";
+
+/* Item in the ... menu of a post on the feed: fewer of this person's posts and reviews on the feed, on this phone. */
+"Feed_ShowLess" = "Weniger von diesem Nutzer";
+
+/* Item in the ... menu of a post on the feed. */
+"Feed_Block" = "Nutzer blockieren";
+
+/* Bar at the foot of the feed after reporting a person. {0} is their name. */
+"Feed_ReportedUser" = "Danke! Wir sehen uns %1$@ an.";
+
+/* Bar at the foot of the feed after reporting a post. */
+"Feed_ReportedPost" = "Danke für den Hinweis! Wir sehen uns diesen Beitrag an.";
+
+/* Bar at the foot of the feed after 'Show less from this user'. {0} is their name. */
+"Feed_ShownLess" = "Ab jetzt siehst du weniger von %1$@.";
+
+/* Bar at the foot of the feed after blocking a person. {0} is their name. */
+"Feed_Blocked" = "%1$@ ist blockiert. Du siehst die Beiträge nicht mehr.";
+
+/* Key on the bar at the foot of the feed that takes back a block or a 'show less'. */
+"Feed_Undo" = "Rückgängig";
+
+/* Bar at the foot of the feed after sending a post from the feed's post box. */
+"Feed_Posted" = "Gepostet! Jetzt sehen es alle.";
+
+/* Title of the question asked before one of your own posts is deleted, on the feed, your profile page and the post's replies. */
+"Feed_DeleteTitle" = "Diesen Beitrag löschen?";
+
+/* Under 'Delete this post?'. */
+"Feed_DeleteBody" = "Er verschwindet für alle, samt Antworten. Das lässt sich nicht rückgängig machen.";
+
+/* The key that deletes the post, on the 'Delete this post?' question. */
+"Feed_Delete" = "Löschen";
+
+/* Bar at the foot of the feed or your profile page after deleting one of your own posts. */
+"Feed_Deleted" = "Dein Beitrag ist gelöscht.";
+
+/* Heading of the username field, on the profile setup and the edit page. */
+"Profile_Username" = "Benutzername";
+
+/* Heading of the display name field, on the profile setup and the edit page. */
+"Profile_DisplayName" = "Anzeigename";
+
+/* Under the username field while it is still being chosen. */
+"Profile_UsernameForGood" = "Wähle gut: dein Benutzername lässt sich später nicht ändern.";
+
+/* Under the username once it is set: it cannot be changed. */
+"Profile_UsernameLocked" = "Dein Benutzername gehört dir für immer.";
+
+/* Under the username field when what is typed is not a username. */
+"Profile_UsernameRules" = "3 bis 15 Buchstaben, Zahlen, _ oder .";
+
+/* Under the username field while the server is asked whether it is free. */
+"Profile_UsernameChecking" = "Wird geprüft…";
+
+/* Under the username field when it is free. {0} is the username. */
+"Profile_UsernameFree" = "@%1$@ gehört dir!";
+
+/* Under the username field when somebody else has it. {0} is the username. */
+"Profile_UsernameTaken" = "@%1$@ ist schon vergeben. Probier einen anderen!";
+
+/* Under a username or display name field when it carries a word rpm does not allow. */
+"Profile_NameNotAllowed" = "Dieser Name ist nicht erlaubt. Bitte wähle einen anderen.";
+
+/* Under the display name field while it can be changed. */
+"Profile_NameEvery" = "Du kannst deinen Anzeigenamen alle zwei Wochen ändern.";
+
+/* Under the display name field while it cannot be changed yet. {0} is a date. */
+"Profile_NameNextChange" = "Du kannst deinen Anzeigenamen am %1$@ wieder ändern.";
+
+/* Shown when saving a new display name is refused because the last change was less than two weeks ago. */
+"Profile_NameTooSoon" = "Dein Anzeigename wurde vor weniger als zwei Wochen geändert.";
+
+/* Pill on a developer's profile page, beside their badge; also the accessibility label of the mark beside their name. */
+"Profile_Developer" = "rpm-Entwickler";
+
+/* A notification: somebody named the reader with @ in a post or a reply. {0} is their name. */
+"Rpm_Notify_Mention" = "%1$@ hat dich erwähnt";
+
+/* Title of the question before a post that may offend goes out. */
+"Feed_MayOffendTitle" = "Das könnte beleidigend wirken";
+
+/* Under 'This might come across as offensive'. */
+"Feed_MayOffendBody" = "Einige Wörter in deinem Beitrag könnten andere verletzen. Trotzdem posten?";
+
+/* Key on the 'might come across as offensive' question that posts as it is. */
+"Feed_PostAnyway" = "Trotzdem posten";
+
+/* Key on the 'might come across as offensive' question that goes back to the post box. */
+"Feed_EditPost" = "Beitrag bearbeiten";
+
 /* Desktop Feed pane: the large heading over a person's page and over the edit page, in place of Feed. */
 "Rpm_Profile_Heading" = "Profil";
 
@@ -2981,7 +3167,6 @@
 
 /* Settings, Profile page: line under the account, saying the display name and picture are public. */
 "Profile_WallDetail" = "Dein Anzeigename und dein Bild sind öffentlich.";
-"Profile_DisplayName" = "Anzeigename";
 "Profile_NameTaken" = "Dieser Name ist vergeben.";
 
 /* Settings, profile: the display name typed is too short or too long. */

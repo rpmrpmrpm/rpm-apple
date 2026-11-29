@@ -69,6 +69,9 @@ public struct RPMWallEntry: Codable, Hashable, Sendable, Identifiable {
     /// As on ``RPMReview/authorSupporter``: the name is drawn in gold.
     public let authorSupporter: Bool
 
+    /// As on ``RPMReview/authorDeveloper``: the name is drawn in the developers' colour.
+    public let authorDeveloper: Bool
+
     /// The rating in stars, halves included. Zero on a post.
     public var stars: Double { Double(rating) / 2 }
 
@@ -104,6 +107,7 @@ public struct RPMWallEntry: Codable, Hashable, Sendable, Identifiable {
         hasBody       = try c.decodeIfPresent(Bool.self, forKey: .hasBody) ?? false
         authorDeleted = try c.decodeIfPresent(Bool.self, forKey: .authorDeleted) ?? false
         authorSupporter = try c.decodeIfPresent(Bool.self, forKey: .authorSupporter) ?? false
+        authorDeveloper = try c.decodeIfPresent(Bool.self, forKey: .authorDeveloper) ?? false
     }
 }
 
@@ -121,4 +125,8 @@ public enum RPMReportTarget: Sendable, Equatable {
 
     /// A reply under a post on a person's page.
     case reply(ownerId: String, postId: String, replyId: String)
+
+    /// A person, not one thing they wrote. `postId` on `ownerId`'s page is the post that made the reader report
+    /// them, when there is one, so whoever reads the report sees it. The server refuses a report on yourself.
+    case user(userId: String, ownerId: String? = nil, postId: String? = nil)
 }

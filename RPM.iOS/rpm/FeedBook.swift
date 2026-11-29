@@ -111,6 +111,23 @@ final class FeedBook {
                                       albumTitle: shown.albumTitle, albumYear: shown.albumYear)))
     }
 
+    /// Reports a post from its corner menu, or the person who wrote it (`aboutPerson`). A report on the person carries
+    /// the post that was in front of the reader, so whoever reads it sees what made the reader report them. Returns
+    /// why the report failed, or nil when it was sent. On the sample feed nothing is sent.
+    func report(_ post: RPMPost, aboutPerson: Bool, note: String? = nil) async -> String? {
+        guard !isSample else { return nil }
+        let target: RPMReportTarget = aboutPerson
+            ? .user(userId: post.ownerId, ownerId: post.ownerId, postId: post.postId)
+            : .post(ownerId: post.ownerId, postId: post.postId)
+        do {
+            try await community.report(target, reason: aboutPerson ? "user" : "post",
+                                       note: note.flatMap { $0.isEmpty ? nil : $0 })
+            return nil
+        } catch {
+            return (error as? RPMError)?.userMessage(refused: Loc.get("Rpm_Profile_Offline")) ?? Loc.get("Rpm_Profile_Offline")
+        }
+    }
+
     private func replace(_ item: RPMFeedItem) {
         if let index = items.firstIndex(where: { $0.id == item.id }) { items[index] = item }
     }

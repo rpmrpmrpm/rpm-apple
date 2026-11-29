@@ -36,10 +36,43 @@ struct PersonScreen: View {
     @State private var reportingPost: RPMPost?
     @State private var reportingReply: RPMReply?
 
+    /// A post, or a reply, the server held back because it may offend: the question waits for the writer.
+    @State private var offending = false
+    @State private var replyOffending = false
+
+    /// The sentence that says a report on the page's owner was sent.
+    @State private var reportedUser: String?
+
+    /// Opens the page an @mention names; set by the root.
+    @Environment(\.openMention) private var openMention
+
     var body: some View {
+        asking(screen)
+    }
+
+    /// The question asked when the server holds back a post that may offend, and the line that says a report on the
+    /// page's owner was sent. Apart from ``screen`` so the compiler checks the two in turn.
+    private func asking(_ content: some View) -> some View {
+        content
+            .confirmationDialog(Loc.get("Feed_MayOffendTitle"), isPresented: $offending, titleVisibility: .visible) {
+                Button(Loc.get("Feed_PostAnyway"), role: .destructive) {
+                    Task { await page.post(song: playing, ask: false) }
+                }
+                // Back to the box, with the text kept.
+                Button(Loc.get("Feed_EditPost"), role: .cancel) {}
+            } message: {
+                Text(Loc.get("Feed_MayOffendBody"))
+            }
+            .alert(reportedUser ?? "", isPresented: Binding(get: { reportedUser != nil },
+                                                            set: { if !$0 { reportedUser = nil } })) {
+                Button(Loc.get("Common_OK"), role: .cancel) {}
+            }
+    }
+
+    private var screen: some View {
         @Bindable var bound = page
 
-        ProfilePage(profile: page.profile, isOwn: page.isOwn, photo: photo,
+        return ProfilePage(profile: page.profile, isOwn: page.isOwn, photo: photo,
                     banner: follows ? playingPhoto : page.banner,
                     feed: page.feed, answered: page.answered, trouble: page.trouble,
                     hasMore: page.next != nil, unread: notices?.unread ?? 0,
@@ -132,16 +165,31 @@ struct PersonScreen: View {
         actions.onFriend = { step in Task { await page.friend(step) } }
         actions.onBlock = { Task { await page.block() } }
         actions.onUnblock = { Task { await page.unblock() } }
-        actions.onSend = { Task { await page.post(song: playing) } }
+        actions.onSend = {
+            Task { if await page.post(song: playing) == .mayOffend { offending = true } }
+        }
         actions.onVote = { post, value in Task { await page.vote(post, value) } }
         actions.onVoteReview = { review, value in Task { await page.voteReview(review, value) } }
         actions.onOpenPost = { post in Task { await page.open(post) } }
         actions.onDeletePost = { post in Task { await page.delete(post) } }
         actions.onReportPost = { reportingPost = $0 }
+        actions.onReportUser = { reportPerson(from: nil) }
+        actions.onReportPostAuthor = { post in reportPerson(from: post) }
         actions.onReadReview = { readingReview = RPMFeedItem.review($0).id }
         actions.onMore = { Task { await page.more() } }
         actions.onRefresh = { await page.read() }
         return actions
+    }
+
+    /// Reports the page's owner, from the menu key or from one of their posts, and says that it was sent.
+    private func reportPerson(from post: RPMPost?) {
+        Task {
+            if let trouble = await page.reportPerson(from: post) {
+                page.editTrouble = trouble
+            } else {
+                reportedUser = Loc.get("Feed_ReportedUser", page.profile?.displayName ?? post?.authorShown ?? "")
+            }
+        }
     }
 
     // ── the edit page ──
@@ -152,6 +200,7 @@ struct PersonScreen: View {
             EditPage(edit: edit, profile: page.profile, photo: photo, banner: page.banner, playingPhoto: playingPhoto,
                      unlocked: Array(Set(page.profile?.badges ?? []).union(ownBadges)),
                      trouble: page.editTrouble, saving: page.saving,
+                     checkUsername: { await page.checkUsername($0) },
                      onSave: { Task { if await page.save(edit, ownBadges: ownBadges) { self.edit = nil } } },
                      onClose: {
                          page.editTrouble = nil
@@ -193,6 +242,17 @@ struct PersonScreen: View {
                        pictureOf: { model.community.avatar(userId: $0, hasAvatar: $1) ?? faces[$0] },
                        ownerPhoto: photo, actions: threadActions,
                        ground: page.profile?.pageGround ?? "", ownerSupporter: supporter)
+                .environment(\.openMention, threadMention)
+                .confirmationDialog(Loc.get("Feed_MayOffendTitle"), isPresented: $replyOffending,
+                                    titleVisibility: .visible) {
+                    Button(Loc.get("Feed_PostAnyway"), role: .destructive) {
+                        Task { await page.sendReply(ask: false) }
+                    }
+                    // Back to the box, with the text kept.
+                    Button(Loc.get("Feed_EditPost"), role: .cancel) {}
+                } message: {
+                    Text(Loc.get("Feed_MayOffendBody"))
+                }
                 .overlay {
                     if let reply = reportingReply {
                         ReportSheet(prompt: Loc.get("Album_ReportCommentPrompt"),
@@ -205,10 +265,25 @@ struct PersonScreen: View {
         }
     }
 
+    /// A mention tapped in the thread: the thread closes first, as for a name tapped there, and the page opens once
+    /// the sheet has gone.
+    private var threadMention: ((String) -> Void)? {
+        guard let openMention else { return nil }
+        return { username in
+            page.closeThread()
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(400))
+                openMention(username)
+            }
+        }
+    }
+
     private var threadActions: ThreadActions {
         var actions = ThreadActions()
         actions.onClose = { page.closeThread() }
-        actions.onSend = { Task { await page.sendReply() } }
+        actions.onSend = {
+            Task { if await page.sendReply() == .mayOffend { replyOffending = true } }
+        }
         actions.onReplyTo = { page.replyingTo = $0 }
         actions.onVotePost = { value in
             if let post = page.openPost { Task { await page.vote(post, value) } }
@@ -257,8 +332,8 @@ struct PersonScreen: View {
     }
 
     /// Opens what a notification is about. A reply or a vote opens the post, when it is on the
-    /// part of the page that has been read; a badge opens the edit page, where it can be chosen; everything else
-    /// opens the person who caused it.
+    /// part of the page that has been read; a badge opens the edit page, where it can be chosen; everything else,
+    /// a mention too, opens the person who caused it.
     private func open(_ note: RPMNotification) {
         showingNotices = false
         switch note.kind {
@@ -273,7 +348,7 @@ struct PersonScreen: View {
                 try? await Task.sleep(for: .milliseconds(400))
                 edit = ProfileEdit(profile: page.profile, isSample: page.isSample)
             }
-        case .friendRequest, .friendAccepted, .friendReview:
+        case .friendRequest, .friendAccepted, .friendReview, .mention:
             if !note.fromUserId.isEmpty { openAfterSheet(note.fromUserId) }
         case .other:
             break

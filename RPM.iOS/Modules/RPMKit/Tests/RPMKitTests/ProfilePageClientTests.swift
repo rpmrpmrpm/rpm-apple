@@ -95,9 +95,13 @@ private final class Seen: @unchecked Sendable {
     #expect(page.unread == 2)
     #expect(page.next == nil)
     #expect(page.items.map(\.kind) == [.vote, .reply, .friendReview, .friendRequest, .friendAccepted,
-                                       .other("mention")])
+                                       .mention])
     #expect(page.items[0].count == 3)
     #expect(page.items[2].albumTitle == "Remain in Light")
+
+    let json = #"{"id":"n1","kind":"following","createdAt":1}"#
+    let unknown = try RPMJSON.decoder.decode(RPMNotification.self, from: Data(json.utf8))
+    #expect(unknown.kind == .other("following"))
 }
 
 // ── writing ──

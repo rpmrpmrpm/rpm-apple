@@ -149,13 +149,15 @@ public struct ArtistWallSection: View {
 
             VStack(alignment: .leading, spacing: 4) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    // A supporter's name is in gold.
+                    // A supporter's name is in gold; a developer's in the developers' colour, with their mark.
                     Text(entry.authorShown)
                         .font(RPMFont.text(14, weight: .semibold))
-                        .foregroundStyle(entry.authorSupporter ? RPMInk.gold : .white)
+                        .foregroundStyle(authorInk(developer: entry.authorDeveloper, gold: entry.authorSupporter))
                         .lineLimit(1)
                         // The name opens the author's page. A deleted account has no page.
                         .onTapGesture { if !entry.authorDeleted { onAuthor(entry.userId) } }
+
+                    if entry.authorDeveloper { DeveloperMark() }
 
                     Text(when(entry))
                         .font(RPMFont.display(11))

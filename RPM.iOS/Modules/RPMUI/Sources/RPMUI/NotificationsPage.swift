@@ -135,6 +135,7 @@ public struct NotificationsPage: View {
         case .friendReview: return Loc.get("Rpm_Notify_FriendReview", who, note.albumTitle ?? "")
         case .badge:
             return note.badgeId.flatMap(RPMProfileBadges.byId).map { Loc.get("Rpm_Notify_Badge", $0.name) } ?? ""
+        case .mention: return Loc.get("Rpm_Notify_Mention", who)
         case .other: return ""
         }
     }

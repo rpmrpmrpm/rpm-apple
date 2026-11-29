@@ -26,8 +26,12 @@ public enum RPMInk {
     public static let gold = Color(red: 0xEB / 255, green: 0xC6 / 255, blue: 0x5A / 255)
 
     /// The one accent colour that the app has of its own. It is used rarely: for the supporter's
-    /// metal and nothing else. All other colour comes from the record that is playing.
+    /// metal and for an @mention in a post (``PostText``). All other colour comes from the record that is playing.
     public static let cyan = Color(red: 0x04 / 255, green: 0xC8 / 255, blue: 1)
+
+    /// The developers' colour, `#6CF0C2`: a developer's name and their code mark (``DeveloperMark``), where a
+    /// supporter's name is gold. The Android app's `DEVELOPER` is the same value.
+    public static let developer = Color(red: 0x6C / 255, green: 0xF0 / 255, blue: 0xC2 / 255)
 
     /// The wash on the selected key of a two-key switch: the desktop's `SelectedSegment`, the
     /// deep end of the brand gradient (`#0371D0`) at alpha 0x3A.
@@ -1024,6 +1028,9 @@ public enum Glyph {
     public static let outward = "\u{f35d}"
     public static let link = "\u{f0c1}"
     public static let code = "\u{f121}"
+
+    /// A padlock: a username chosen for good, on the edit page.
+    public static let lock = "\u{f023}"
     public static let radio = "\u{f519}"
 
     /// A radio set with its dial: the key on the radio home that opens the tuner.

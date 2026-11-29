@@ -110,17 +110,20 @@ public struct ThreadPage: View {
                 PersonPicture(ownerPhoto, name: post.authorShown, size: 40)
                     .onTapGesture { actions.onOpenPerson(post.ownerId) }
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(post.authorShown)
-                        .font(RPMFont.text(15, weight: .semibold))
-                        .foregroundStyle(post.authorSupporter || ownerSupporter ? RPMInk.gold : .white)
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(post.authorShown)
+                            .font(RPMFont.text(15, weight: .semibold))
+                            .foregroundStyle(authorInk(developer: post.authorDeveloper,
+                                                       gold: post.authorSupporter || ownerSupporter))
+                        if post.authorDeveloper { DeveloperMark() }
+                    }
                     Text(written(post.createdAt))
                         .font(RPMFont.display(11))
                         .foregroundStyle(RPMInk.white(0x77 / 255))
                 }
             }
 
-            Text(post.body)
-                .font(RPMFont.display(15))
+            PostText(post.body, size: 15)
                 .foregroundStyle(RPMInk.white(0xEE / 255))
                 .fixedSize(horizontal: false, vertical: true)
 
@@ -167,14 +170,14 @@ public struct ThreadPage: View {
                         HStack(spacing: 8) {
                             PersonPicture(reply.authorDeleted ? nil : pictureOf(reply.userId, reply.hasAvatar),
                                           name: reply.authorShown, size: 26)
-                            Byline(name: reply.authorShown, millis: reply.createdAt, gold: reply.authorSupporter)
+                            Byline(name: reply.authorShown, millis: reply.createdAt, gold: reply.authorSupporter,
+                                   developer: reply.authorDeveloper)
                         }
                         .padding(.trailing, reply.deleted ? 0 : 30)
                         .contentShape(Rectangle())
                         .onTapGesture { if !reply.authorDeleted { actions.onOpenPerson(reply.userId) } }
 
-                        Text(reply.body)
-                            .font(RPMFont.display(14))
+                        PostText(reply.body, size: 14)
                             .foregroundStyle(RPMInk.white(0xE6 / 255))
                             .fixedSize(horizontal: false, vertical: true)
 

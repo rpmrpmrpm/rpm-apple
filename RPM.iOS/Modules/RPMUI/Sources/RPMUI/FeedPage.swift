@@ -10,6 +10,10 @@ public struct FeedActions {
     /// Opens a post on its author's page, with its replies.
     public var onOpenPost: (RPMPost) -> Void = { _ in }
     public var onVote: (RPMPost, Int) -> Void = { _, _ in }
+    /// Reports someone else's post, from its corner menu.
+    public var onReportPost: (RPMPost) -> Void = { _ in }
+    /// Reports the author of someone else's post, from its corner menu. The post goes with the report.
+    public var onReportUser: (RPMPost) -> Void = { _ in }
     public var onVoteReview: (RPMFeedReview, Int) -> Void = { _, _ in }
     /// Opens a review whole: Read full review.
     public var onReadReview: (RPMFeedReview) -> Void = { _ in }
@@ -118,11 +122,16 @@ public struct FeedPage: View {
             ForEach(items) { item in
                 switch item {
                 case .post(let post):
+                    // Someone else's post has a corner menu to report it or its author; the reader's own has none,
+                    // and neither has a deleted account's.
+                    let others = post.ownerId != readerId && !post.authorDeleted
                     PostCard(post: post, photo: pictureOf(post.ownerId, post.hasAvatar),
                              isOwn: post.ownerId == readerId, gold: post.authorSupporter,
                              onVote: { actions.onVote(post, $0) },
                              onOpen: { actions.onOpenPost(post) },
-                             onPerson: { actions.onOpenPerson(post.ownerId) })
+                             onPerson: { actions.onOpenPerson(post.ownerId) },
+                             onReport: others ? { actions.onReportPost(post) } : nil,
+                             onReportUser: others ? { actions.onReportUser(post) } : nil)
                 case .review(let shown):
                     let review = shown.review
                     ReviewCard(shown: shown, isOwn: review.userId == readerId, coverFor: coverFor,
