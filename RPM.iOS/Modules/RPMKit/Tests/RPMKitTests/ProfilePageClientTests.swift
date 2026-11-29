@@ -241,7 +241,7 @@ private final class Seen: @unchecked Sendable {
         seen.keep(request)
         // What the server really answers for the badges: the badges alone, no profile around them.
         let body = request.url?.path == "/profile/badges"
-            ? #"{"badges":["first-spin"],"badge":"first-spin","badgeColour":"#7A1FD1"}"# : #"{"items":[]}"#
+            ? ##"{"badges":["first-spin"],"badge":"first-spin","badgeColour":"#7A1FD1"}"## : #"{"items":[]}"#
         return (HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!, Data(body.utf8))
     }
     _ = try await client.everyone(before: 7)
