@@ -18,6 +18,7 @@ public struct ReportSheet: View {
     private let sentSaid: String?
     private let onSend: (RPMReportReason, String) async -> String?
     private let onClose: () -> Void
+    private let onSent: (() -> Void)?
 
     /// - Parameters:
     ///   - person: the display name of the person reported, for a report on a person ("Report user"). The card then
@@ -25,13 +26,17 @@ public struct ReportSheet: View {
     ///   - sent: what the card says once the report is sent; nil for the usual sentence (`Album_ReportSent`).
     ///   - onSend: sends the report with the reason picked and the note as typed. Returns why it failed, or nil when
     ///     it was sent.
+    ///   - onSent: called once the report is sent, in place of the card's own thanks: the Feed tab closes the card and
+    ///     says thanks in the bar at its foot (``FeedNoteBar``). Nil keeps the thanks on the card.
     public init(person: String? = nil, sent: String? = nil,
                 onSend: @escaping (RPMReportReason, String) async -> String?,
-                onClose: @escaping () -> Void) {
+                onClose: @escaping () -> Void,
+                onSent: (() -> Void)? = nil) {
         self.person = person
         self.sentSaid = sent
         self.onSend = onSend
         self.onClose = onClose
+        self.onSent = onSent
     }
 
     @State private var reason: RPMReportReason?
@@ -211,6 +216,8 @@ public struct ReportSheet: View {
 
             if let trouble {
                 said = trouble
+            } else if let onSent {
+                onSent()
             } else {
                 sent = true
             }

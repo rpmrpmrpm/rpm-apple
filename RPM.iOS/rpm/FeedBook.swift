@@ -8,6 +8,9 @@ import RPMLibrary
 ///
 /// While the server has no feed (404, or the 401 it answers for a route it does not have), a test build shows the
 /// sample's posts and reviews, with the reader's own sample posts among them (``RPMProfileSample/everyone``).
+///
+/// The people the reader sees less of ("Show less from this user", ``lessFrom``) are kept on this phone only, and the
+/// feed shown keeps one in four of their entries (``shown``, ``RPMFeedThinning``).
 @MainActor
 @Observable
 final class FeedBook {
@@ -29,7 +32,16 @@ final class FeedBook {
         self.community = community
         self.sample = sample
         self.me = me
+        lessFrom = RPMFeedThinning.people(stored: store.string(forKey: RPMFeedThinning.key))
     }
+
+    private let store = UserDefaults.standard
+
+    /// The people the reader sees less of, by user id (`feed.less`). Kept on this phone only; nothing is sent.
+    private(set) var lessFrom: Set<String> = []
+
+    /// The feed as the Feed tab shows it: ``items`` with less of the people in ``lessFrom``.
+    var shown: [RPMFeedItem] { items.thinned(less: lessFrom) }
 
     private(set) var items: [RPMFeedItem] = []
     private(set) var next: Int64?
@@ -126,6 +138,44 @@ final class FeedBook {
         } catch {
             return (error as? RPMError)?.userMessage(refused: Loc.get("Rpm_Profile_Offline")) ?? Loc.get("Rpm_Profile_Offline")
         }
+    }
+
+    // ── the post's menu ──
+
+    /// Shows less from a person (`less`), or as much as before: Show less from this user, and its Undo.
+    func showLess(_ userId: String, _ less: Bool) {
+        if less { lessFrom.insert(userId) } else { lessFrom.remove(userId) }
+        store.set(RPMFeedThinning.stored(lessFrom), forKey: RPMFeedThinning.key)
+    }
+
+    /// Blocks a person: their posts and reviews leave the feed at once. Returns why the block failed, or nil when it
+    /// was taken. On the sample feed it is kept here only.
+    func block(_ userId: String) async -> String? {
+        if !isSample {
+            do { try await community.block(userId) } catch { return message(error) }
+        }
+        items.removeAll { $0.authorId == userId }
+        return nil
+    }
+
+    /// Takes a block back, from the bar's Undo, and reads the feed again so the person's posts return.
+    func unblock(_ userId: String) async {
+        if !isSample { try? await community.unblock(userId) }
+        await read()
+    }
+
+    /// Deletes one of the reader's own posts: it leaves the feed at once. Returns why the delete failed, or nil when it
+    /// is gone. On the sample feed it goes from here only.
+    func delete(_ post: RPMPost) async -> String? {
+        if !isSample {
+            do { try await community.deletePost(post.postId) } catch { return message(error) }
+        }
+        items.removeAll { $0.id == RPMFeedItem.post(post).id }
+        return nil
+    }
+
+    private func message(_ error: any Error) -> String {
+        (error as? RPMError)?.userMessage(refused: Loc.get("Rpm_Profile_Offline")) ?? Loc.get("Rpm_Profile_Offline")
     }
 
     private func replace(_ item: RPMFeedItem) {

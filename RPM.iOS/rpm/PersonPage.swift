@@ -3,12 +3,6 @@ import Observation
 import RPMKit
 import RPMUI
 
-/// How a post or a reply went: posted; held back because the server finds it may offend, for the writer to decide
-/// (``PersonPage/post(song:ask:)`` with `ask`); failed, and the page says why; or there was nothing to send.
-enum PostResult {
-    case posted, mayOffend, failed, nothing
-}
-
 /// One person's page: their profile, their feed, and the thread that is open on it. The reader's own page opens from
 /// the Feed tab's profile key; a name tapped on a post or a review opens one for that person.
 ///
@@ -176,10 +170,16 @@ final class PersonPage: Identifiable {
         return .posted
     }
 
-    func delete(_ post: RPMPost) async {
-        do { try await community.deletePost(post.postId) } catch { editTrouble = message(error); return }
+    /// Deletes one of the owner's posts, and closes its thread when it is open. Returns true when it is gone;
+    /// otherwise ``editTrouble`` says why. On the sample page it goes from here only.
+    @discardableResult
+    func delete(_ post: RPMPost) async -> Bool {
+        if !isSample {
+            do { try await community.deletePost(post.postId) } catch { editTrouble = message(error); return false }
+        }
         feed.removeAll { $0.id == RPMFeedItem.post(post).id }
         if openPost?.postId == post.postId { closeThread() }
+        return true
     }
 
     func vote(_ post: RPMPost, _ value: Int) async {

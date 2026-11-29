@@ -1061,6 +1061,9 @@ public enum Glyph {
 
     /// A cross, for a key that closes a sheet or cancels a choice.
     public static let close = "\u{f00d}"
+
+    /// A pencil: the photo still to be chosen on the last page of the Feed tab's introduction, and its setup key.
+    public static let pencil = "\u{f303}"
 }
 
 

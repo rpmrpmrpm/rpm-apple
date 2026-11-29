@@ -116,6 +116,19 @@ struct RootView: View {
     /// The reader's own page. Made when the Feed tab is first shown; it rises over the app from the tab's profile key.
     @State private var me: PersonPage?
 
+    /// A post from the Feed tab's box that the server found may offend, waiting on the writer.
+    @State private var feedOffending = false
+
+    /// The bar at the foot of the Feed tab that says what the reader just did there. The profile setup speaks through
+    /// it too, when it ends.
+    @State private var feedNotes = FeedNotes()
+
+    /// One of the reader's own posts on the Feed tab, waiting on "Delete this post?".
+    @State private var feedDeleting: RPMPost?
+
+    /// Whether the profile setup is open over the app, from the last page of the Feed tab's introduction.
+    @State private var settingUp = false
+
     /// Whether the reader's own page is open over the app.
     @State private var showingMe = false
 
@@ -587,10 +600,14 @@ struct RootView: View {
         // A shake of the phone opens Send feedback over whatever is on screen.
         .onReceive(NotificationCenter.default.publisher(for: .rpmShake)) { _ in openFeedback() }
         // The reader's own page and other people's pages rise over the app in one cover: someone else's page over
-        // the reader's own, newest on top, as the Android app lays them over each other.
-        .fullScreenCover(isPresented: Binding(get: { showingMe || !people.isEmpty },
-                                              set: { if !$0 { showingMe = false; people = [] } })) {
+        // the reader's own, newest on top, as the Android app lays them over each other. The profile setup rises in
+        // the same cover, alone.
+        .fullScreenCover(isPresented: Binding(get: { settingUp || showingMe || !people.isEmpty },
+                                              set: { if !$0 { settingUp = false; showingMe = false; people = [] } })) {
             ZStack {
+                if settingUp, let me {
+                    profileSetup(me)
+                }
                 if showingMe, let me {
                     PersonScreen(page: me, model: model, notices: notices,
                                  onBack: { showingMe = false },
@@ -632,6 +649,7 @@ struct RootView: View {
         .onChange(of: model.who?.userId) { _, _ in
             me = nil
             showingMe = false
+            settingUp = false
             notices = nil
             feed = nil
             people = []
@@ -819,7 +837,7 @@ struct RootView: View {
     private var nudgeIdle: Bool {
         FirstRun.shared.welcomed && model.standing == .showing && !covering && !opening && !staged && !onStage
             && !playing.up && !model.pickingLibrary && model.filing == nil && model.queueQuestion == nil
-            && !showingMe && people.isEmpty && feedback == nil && !showingSupport && !managingSubscription
+            && !showingMe && people.isEmpty && !settingUp && feedback == nil && !showingSupport && !managingSubscription
             && !showingDownloads && writing == nil && reporting == nil && feedReview == nil
             && !model.diagnostics.asksAboutCrashes && !nudging && !supportingFromNudge
     }
@@ -1475,15 +1493,32 @@ struct RootView: View {
                   onBack: { radioPath.removeLast() })
     }
 
-    /// The feed tab.
+    /// The feed tab. The first time it opens it shows what the groove is, and offers to set up a profile
+    /// (``FeedIntro``), until either key on the introduction's last page is pressed.
     @ViewBuilder
     private var feedTab: some View {
-        if let feed {
-            FeedPage(items: feed.items, answered: feed.answered, trouble: feed.trouble,
+        if !FirstRun.shared.feedIntroDone {
+            FeedIntro(canSetUp: model.who != nil,
+                      onSetUp: {
+                          withAnimation(.easeOut(duration: 0.25)) { FirstRun.shared.finishFeedIntro() }
+                          openSetup()
+                      },
+                      onDone: { withAnimation(.easeOut(duration: 0.25)) { FirstRun.shared.finishFeedIntro() } })
+                .footRoom(chrome, .underTheChrome)
+                // The reader's own page is made here too, for the setup the last page opens.
+                .task(id: model.who?.userId) { makeOwnPage() }
+        } else if let feed {
+            FeedPage(items: feed.shown, answered: feed.answered, trouble: feed.trouble,
                      hasMore: feed.next != nil, isSample: feed.isSample,
                      readerId: model.who?.userId ?? "", unread: notices?.unread ?? 0,
                      pictureOf: { model.community.avatar(userId: $0, hasAvatar: $1) ?? sampleFaces[$0] },
-                     coverFor: reviewCover, actions: feedActions(feed))
+                     coverFor: reviewCover, actions: feedActions(feed),
+                     postBox: me.map { own in
+                         AnyView(PostBox(draft: Binding(get: { own.draft }, set: { own.draft = $0 }),
+                                         withSong: Binding(get: { own.withSong }, set: { own.withSong = $0 }),
+                                         playing: feedPlaying, sending: own.sending,
+                                         onSend: { sendFeedPost(own, feed, ask: true) }))
+                     })
                 .environment(\.openMention, openMention)
                 .footRoom(chrome, .underTheChrome)
                 .overlay {
@@ -1493,8 +1528,28 @@ struct RootView: View {
                     }
                 }
                 .animation(.easeOut(duration: 0.18), value: feedReport)
+                // What the reader just did here, over the foot of the page and above the tab bar.
+                .overlay { FeedNoteBar(notes: feedNotes) }
                 .task { await feed.read() }
                 .task { await notices?.readUnread() }
+                // A post from the box that may offend: post it anyway, or go back and change it.
+                .confirmationDialog(Loc.get("Feed_MayOffendTitle"), isPresented: $feedOffending, titleVisibility: .visible) {
+                    Button(Loc.get("Feed_PostAnyway"), role: .destructive) {
+                        if let me { sendFeedPost(me, feed, ask: false) }
+                    }
+                    Button(Loc.get("Feed_EditPost"), role: .cancel) {}
+                } message: {
+                    Text(Loc.get("Feed_MayOffendBody"))
+                }
+                // Every delete of the reader's own post asks first.
+                .alert(Loc.get("Feed_DeleteTitle"), isPresented: Binding(get: { feedDeleting != nil },
+                                                                         set: { if !$0 { feedDeleting = nil } }),
+                       presenting: feedDeleting) { post in
+                    Button(Loc.get("Feed_Delete"), role: .destructive) { deleteFromFeed(post, feed) }
+                    Button(Loc.get("Common_Cancel"), role: .cancel) {}
+                } message: { _ in
+                    Text(Loc.get("Feed_DeleteBody"))
+                }
                 .sheet(isPresented: Binding(get: { feedReview != nil }, set: { if !$0 { feedReview = nil } })) {
                     feedReviewPage(feed)
                 }
@@ -2210,6 +2265,32 @@ struct RootView: View {
         }
     }
 
+    /// The song on this phone now, for the Feed tab's post box: what the reader's own page offers too.
+    private var feedPlaying: RPMSong? {
+        guard let track = model.player.current, let title = track.title, !title.isEmpty else { return nil }
+        return RPMSong(artist: track.artist ?? "", title: title, album: track.album ?? "", albumId: nil)
+    }
+
+    /// Sends the Feed tab's post box. A post goes out and the feed is read again, so it stands at the top, and the bar
+    /// at the foot says so; one the server finds may offend asks first (``feedOffending``); a failure is said in the
+    /// bar.
+    private func sendFeedPost(_ own: PersonPage, _ feed: FeedBook, ask: Bool) {
+        Task {
+            switch await own.post(song: feedPlaying, ask: ask) {
+            case .posted:
+                feedNotes.say(Loc.get("Feed_Posted"))
+                await feed.read()
+            case .mayOffend:
+                feedOffending = true
+            case .failed:
+                feedNotes.say(own.editTrouble ?? Loc.get("Rpm_Profile_Offline"))
+                own.editTrouble = nil
+            case .nothing:
+                break
+            }
+        }
+    }
+
     private func feedActions(_ feed: FeedBook) -> FeedActions {
         var actions = FeedActions()
         actions.onMyProfile = {
@@ -2222,6 +2303,13 @@ struct RootView: View {
         actions.onVote = { post, value in Task { await feed.vote(post, value) } }
         actions.onReportPost = { feedReport = FeedReport(post: $0, aboutPerson: false) }
         actions.onReportUser = { feedReport = FeedReport(post: $0, aboutPerson: true) }
+        // Kept on this phone; Undo shows the person as before.
+        actions.onShowLess = { post in
+            feed.showLess(post.ownerId, true)
+            feedNotes.say(Loc.get("Feed_ShownLess", post.authorShown), undo: { feed.showLess(post.ownerId, false) })
+        }
+        actions.onBlock = { post in blockFromFeed(post, feed) }
+        actions.onDeletePost = { feedDeleting = $0 }
         actions.onVoteReview = { shown, value in Task { await feed.voteReview(shown, value) } }
         actions.onReadReview = { feedReview = RPMFeedItem.review($0).id }
         actions.onMore = { Task { await feed.more() } }
@@ -2229,16 +2317,85 @@ struct RootView: View {
         return actions
     }
 
-    /// The report sheet for a post on the Feed tab, or for its author. Once the report is sent it says so as the Feed
-    /// tab always has: thanks for the post, or thanks by name for the person.
+    /// Blocks the author of a post on the Feed tab: their posts and reviews leave at once, and the bar says so, with
+    /// Undo, which takes the block back and reads the feed again.
+    private func blockFromFeed(_ post: RPMPost, _ feed: FeedBook) {
+        Task {
+            if let trouble = await feed.block(post.ownerId) {
+                feedNotes.say(trouble)
+            } else {
+                feedNotes.say(Loc.get("Feed_Blocked", post.authorShown),
+                              undo: { Task { await feed.unblock(post.ownerId) } })
+            }
+        }
+    }
+
+    /// Deletes one of the reader's own posts from the Feed tab, once they said so, and says in the bar that it went,
+    /// or why it did not.
+    private func deleteFromFeed(_ post: RPMPost, _ feed: FeedBook) {
+        Task {
+            let trouble = await feed.delete(post)
+            feedNotes.say(trouble ?? Loc.get("Feed_Deleted"))
+        }
+    }
+
+    /// The report sheet for a post on the Feed tab, or for its author. Once the report is sent the sheet closes, and
+    /// the bar at the foot says thanks for the post, or thanks by name for the person.
     private func feedReportSheet(_ report: FeedReport, _ feed: FeedBook) -> some View {
         let name = report.post.authorShown
         return ReportSheet(person: report.aboutPerson ? name : nil,
-                           sent: report.aboutPerson ? Loc.get("Feed_ReportedUser", name) : Loc.get("Feed_ReportedPost"),
                            onSend: { reason, note in
                                await feed.report(report.post, aboutPerson: report.aboutPerson, reason: reason, note: note)
                            },
-                           onClose: { feedReport = nil })
+                           onClose: { feedReport = nil },
+                           onSent: {
+                               feedReport = nil
+                               feedNotes.say(report.aboutPerson ? Loc.get("Feed_ReportedUser", name)
+                                                                : Loc.get("Feed_ReportedPost"))
+                           })
+    }
+
+    // ── the profile setup ──
+
+    /// Opens the profile setup over the app, from the last page of the Feed tab's introduction.
+    private func openSetup() {
+        makeOwnPage()
+        people = []
+        showingMe = false
+        settingUp = true
+    }
+
+    /// The profile setup for the reader's own page. When it has been gone through to the end, the feed is read again,
+    /// so a first post stands at the top, and the bar at the foot of the Feed tab says the profile is set up.
+    private func profileSetup(_ own: PersonPage) -> some View {
+        @Bindable var bound = own
+
+        return ProfileSetup(profile: own.profile, readTrouble: own.trouble, isSample: own.isSample,
+                            photo: own.photo, banner: own.banner,
+                            unlocked: Array(Set(own.profile?.badges ?? []).union(ownBadges)),
+                            trouble: own.editTrouble, saving: own.saving, sending: own.sending,
+                            draft: $bound.draft, withSong: $bound.withSong, playing: feedPlaying,
+                            artistPhoto: { artist, album in
+                                try? await model.cloud.artistPictures(artist: artist, album: album).backdrops.first
+                            },
+                            checkUsername: { await own.checkUsername($0) },
+                            save: { edit in
+                                if await own.save(edit, ownBadges: ownBadges) { return .saved(own.profile) }
+                                return .failed(own.editTrouble)
+                            },
+                            post: { ask in await own.post(song: feedPlaying, ask: ask) },
+                            onClearTrouble: { own.editTrouble = nil },
+                            onDone: { finished in finishSetup(own, finished) })
+            .task { if own.profile == nil { await own.read() } }
+    }
+
+    /// Ends the profile setup. Gone through to the end, the feed is read again and the bar says the profile is set up.
+    private func finishSetup(_ own: PersonPage, _ finished: Bool) {
+        own.editTrouble = nil
+        settingUp = false
+        guard finished else { return }
+        feedNotes.say(Loc.get("ProfileSetup_Done"))
+        Task { await feed?.read() }
     }
 
     /// A review on the Feed tab read in full. It is looked up in the feed each time, so a vote on it shows at once.

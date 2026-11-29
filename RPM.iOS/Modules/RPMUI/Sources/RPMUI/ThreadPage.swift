@@ -13,6 +13,9 @@ public struct ThreadActions {
     public var onReport: (RPMReply) -> Void = { _ in }
     /// Opens the page of the person with this user id.
     public var onOpenPerson: (String) -> Void = { _ in }
+    /// Asks to delete the post open here, from the ⋯ beside the cross. Nil leaves the ⋯ out; it is shown only on the
+    /// reader's own post.
+    public var onDeletePost: (() -> Void)?
 
     public init() {}
 }
@@ -71,8 +74,21 @@ public struct ThreadPage: View {
 
     public var body: some View {
         VStack(spacing: 0) {
-            HStack {
+            HStack(spacing: 0) {
                 Spacer()
+                // The reader's own post can be deleted from here, as from its card.
+                if let onDeletePost = actions.onDeletePost, post.ownerId == readerId {
+                    Menu {
+                        Button(Loc.get("Rpm_Profile_DeletePost"), role: .destructive, action: onDeletePost)
+                    } label: {
+                        Text(Glyph.more)
+                            .font(RPMFont.icon(15))
+                            .foregroundStyle(RPMInk.white(0xCC / 255))
+                            .frame(width: 40, height: 40)
+                            .contentShape(Rectangle())
+                    }
+                    .accessibilityLabel(Loc.get("Common_MoreOptions"))
+                }
                 CloseKey(action: actions.onClose)
             }
             .padding(.horizontal, 8)

@@ -14,6 +14,12 @@ public struct FeedActions {
     public var onReportPost: (RPMPost) -> Void = { _ in }
     /// Reports the author of someone else's post, from its corner menu. The post goes with the report.
     public var onReportUser: (RPMPost) -> Void = { _ in }
+    /// Shows less from the author of someone else's post: Show less from this user.
+    public var onShowLess: (RPMPost) -> Void = { _ in }
+    /// Blocks the author of someone else's post.
+    public var onBlock: (RPMPost) -> Void = { _ in }
+    /// Asks to delete one of the reader's own posts: Delete post, from its corner menu.
+    public var onDeletePost: (RPMPost) -> Void = { _ in }
     public var onVoteReview: (RPMFeedReview, Int) -> Void = { _, _ in }
     /// Opens a review whole: Read full review.
     public var onReadReview: (RPMFeedReview) -> Void = { _ in }
@@ -42,13 +48,16 @@ public struct FeedPage: View {
     private let coverFor: ReviewCoverSource
     private let actions: FeedActions
 
+    /// The reader's post box, at the top of the feed: a post written here goes out at once. Nil while signed out.
+    private let postBox: AnyView?
+
     /// - Parameters:
     ///   - readerId: the reader's user id, so their own posts and reviews cannot be voted on.
     ///   - unread: how many notifications wait, for the dot on the profile key.
     ///   - pictureOf: the address of a person's photo, from their user id and whether they have one.
     public init(items: [RPMFeedItem], answered: Bool, trouble: String?, hasMore: Bool, isSample: Bool,
                 readerId: String, unread: Int, pictureOf: @escaping (String, Bool) -> URL?,
-                coverFor: @escaping ReviewCoverSource, actions: FeedActions) {
+                coverFor: @escaping ReviewCoverSource, actions: FeedActions, postBox: AnyView? = nil) {
         self.items = items
         self.answered = answered
         self.trouble = trouble
@@ -59,12 +68,16 @@ public struct FeedPage: View {
         self.pictureOf = pictureOf
         self.coverFor = coverFor
         self.actions = actions
+        self.postBox = postBox
     }
 
     public var body: some View {
         VStack(spacing: 0) {
             DissolvingScroll {
                 LazyVStack(alignment: .leading, spacing: 12) {
+                    if let postBox {
+                        postBox.padding(.bottom, 2)
+                    }
                     rows
                 }
                 // The first answer fades in over the waiting wheel, so the page does not change at
@@ -122,16 +135,7 @@ public struct FeedPage: View {
             ForEach(items) { item in
                 switch item {
                 case .post(let post):
-                    // Someone else's post has a corner menu to report it or its author; the reader's own has none,
-                    // and neither has a deleted account's.
-                    let others = post.ownerId != readerId && !post.authorDeleted
-                    PostCard(post: post, photo: pictureOf(post.ownerId, post.hasAvatar),
-                             isOwn: post.ownerId == readerId, gold: post.authorSupporter,
-                             onVote: { actions.onVote(post, $0) },
-                             onOpen: { actions.onOpenPost(post) },
-                             onPerson: { actions.onOpenPerson(post.ownerId) },
-                             onReport: others ? { actions.onReportPost(post) } : nil,
-                             onReportUser: others ? { actions.onReportUser(post) } : nil)
+                    postCard(post)
                 case .review(let shown):
                     let review = shown.review
                     ReviewCard(shown: shown, isOwn: review.userId == readerId, coverFor: coverFor,
@@ -152,6 +156,26 @@ public struct FeedPage: View {
                     .onAppear(perform: actions.onMore)
             }
         }
+    }
+
+    /// A post as a card. Someone else's post has a corner menu to report it or its author, to see less of them or to
+    /// block them; the reader's own has Delete. A deleted account's post has no menu.
+    private func postCard(_ post: RPMPost) -> some View {
+        let isOwn = post.ownerId == readerId
+        let own = isOwn && !post.authorDeleted
+        let others = !isOwn && !post.authorDeleted
+        let onDelete: (() -> Void)? = own ? { actions.onDeletePost(post) } : nil
+        let onReport: (() -> Void)? = others ? { actions.onReportPost(post) } : nil
+        let onReportUser: (() -> Void)? = others ? { actions.onReportUser(post) } : nil
+        let onShowLess: (() -> Void)? = others ? { actions.onShowLess(post) } : nil
+        let onBlock: (() -> Void)? = others ? { actions.onBlock(post) } : nil
+        return PostCard(post: post, photo: pictureOf(post.ownerId, post.hasAvatar),
+                        isOwn: isOwn, gold: post.authorSupporter,
+                        onVote: { actions.onVote(post, $0) },
+                        onOpen: { actions.onOpenPost(post) },
+                        onPerson: { actions.onOpenPerson(post.ownerId) },
+                        onDelete: onDelete, onReport: onReport, onReportUser: onReportUser,
+                        onShowLess: onShowLess, onBlock: onBlock)
     }
 
     private func quiet(_ text: String) -> some View {

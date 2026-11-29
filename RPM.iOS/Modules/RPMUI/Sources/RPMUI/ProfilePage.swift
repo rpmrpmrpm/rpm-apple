@@ -404,66 +404,8 @@ public struct ProfilePage: View {
 
     // ── the post box, on the own page ──
 
-    private var canSend: Bool {
-        !sending && !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-    }
-
     private var box: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .bottom, spacing: 10) {
-                TextField("", text: $draft,
-                          prompt: Text(Loc.get("Rpm_Profile_PostPrompt"))
-                              .foregroundStyle(RPMInk.white(0x66 / 255)),
-                          axis: .vertical)
-                    .lineLimit(1...6)
-                    .font(RPMFont.display(15))
-                    .foregroundStyle(.white)
-                    .tint(.white)
-                    .padding(.vertical, 6)
-                    // The server takes no more than this, so a long post is not refused after it
-                    // was typed.
-                    .onChange(of: draft) { _, typed in
-                        if typed.count > RPMCommunityClient.longestWallPost {
-                            draft = String(typed.prefix(RPMCommunityClient.longestWallPost))
-                        }
-                    }
-
-                Button(action: actions.onSend) {
-                    if sending {
-                        ProgressView().tint(.white).scaleEffect(0.7)
-                    } else {
-                        Text(Loc.get("Rpm_Profile_Post"))
-                    }
-                }
-                .buttonStyle(RPMGlassButton(.primary, radius: 15, height: 32,
-                                            stretches: false, inset: 14, size: 13))
-                .disabled(!canSend)
-            }
-
-            // Only while something plays: there is nothing to add otherwise.
-            if let playing {
-                Toggle(isOn: $withSong) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(Loc.get("Rpm_Profile_WithSong"))
-                            .font(RPMFont.display(12))
-                            .foregroundStyle(RPMInk.white(0xB3 / 255))
-                        Text(songLine(playing))
-                            .font(RPMFont.display(11))
-                            .foregroundStyle(RPMInk.white(0x77 / 255))
-                            .lineLimit(1)
-                    }
-                }
-                .rpmControlTint()
-            }
-        }
-        .padding(.leading, 14)
-        .padding(.trailing, 8)
-        .padding(.vertical, 8)
-        .background {
-            let card = RoundedRectangle(cornerRadius: 14, style: .continuous)
-            card.fill(RPMInk.white(0x14 / 255))
-                .overlay { card.strokeBorder(RPMInk.glassEdge, lineWidth: 1) }
-        }
+        PostBox(draft: $draft, withSong: $withSong, playing: playing, sending: sending, onSend: actions.onSend)
     }
 
     // ── the feed ──
@@ -534,13 +476,16 @@ struct PostCard: View {
     var onPerson: (() -> Void)?
 
     /// What the corner menu offers: Delete on the reader's own post; on anyone else's, reporting the post and
-    /// reporting its author. With none, the card has no corner key.
+    /// reporting its author, and on the Feed tab also seeing less of the author and blocking them. With none, the card
+    /// has no corner key.
     var onDelete: (() -> Void)?
     var onReport: (() -> Void)?
     var onReportUser: (() -> Void)?
+    var onShowLess: (() -> Void)?
+    var onBlock: (() -> Void)?
 
     var body: some View {
-        let hasMenu = onDelete != nil || onReport != nil || onReportUser != nil
+        let hasMenu = onDelete != nil || onReport != nil || onReportUser != nil || onShowLess != nil || onBlock != nil
 
         ZStack(alignment: .topTrailing) {
             HStack(alignment: .top, spacing: 10) {
@@ -589,6 +534,12 @@ struct PostCard: View {
                     }
                     if let onReportUser {
                         Button(Loc.get("Feed_ReportUser"), action: onReportUser)
+                    }
+                    if let onShowLess {
+                        Button(Loc.get("Feed_ShowLess"), action: onShowLess)
+                    }
+                    if let onBlock {
+                        Button(Loc.get("Feed_Block"), role: .destructive, action: onBlock)
                     }
                 } label: {
                     MoreKey()

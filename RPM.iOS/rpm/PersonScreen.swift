@@ -43,6 +43,13 @@ struct PersonScreen: View {
     /// A report on the page's owner that the report sheet is open for.
     @State private var reportingUser: PersonReport?
 
+    /// One of the reader's own posts waiting on "Delete this post?": from its card, or from the open thread.
+    @State private var deleting: RPMPost?
+    @State private var deletingInThread: RPMPost?
+
+    /// The bar at the foot that says a post was deleted, as on the Feed tab.
+    @State private var notes = FeedNotes()
+
     /// Opens the page an @mention names; set by the root.
     @Environment(\.openMention) private var openMention
 
@@ -76,6 +83,24 @@ struct PersonScreen: View {
                 }
             }
             .animation(.easeOut(duration: 0.18), value: reportingUser)
+            // Every delete of the reader's own post asks first: it cannot be taken back, and takes the replies with it.
+            .alert(Loc.get("Feed_DeleteTitle"), isPresented: Binding(get: { deleting != nil },
+                                                                     set: { if !$0 { deleting = nil } }),
+                   presenting: deleting) { post in
+                Button(Loc.get("Feed_Delete"), role: .destructive) { delete(post) }
+                Button(Loc.get("Common_Cancel"), role: .cancel) {}
+            } message: { _ in
+                Text(Loc.get("Feed_DeleteBody"))
+            }
+            .overlay { FeedNoteBar(notes: notes) }
+    }
+
+    /// Deletes one of the reader's own posts, once they said so, and says it went in the bar. A failure is said by the
+    /// page's alert (``PersonPage/editTrouble``).
+    private func delete(_ post: RPMPost) {
+        Task {
+            if await page.delete(post) { notes.say(Loc.get("Feed_Deleted")) }
+        }
     }
 
     private var screen: some View {
@@ -179,7 +204,7 @@ struct PersonScreen: View {
         actions.onVote = { post, value in Task { await page.vote(post, value) } }
         actions.onVoteReview = { review, value in Task { await page.voteReview(review, value) } }
         actions.onOpenPost = { post in Task { await page.open(post) } }
-        actions.onDeletePost = { post in Task { await page.delete(post) } }
+        actions.onDeletePost = { deleting = $0 }
         actions.onReportPost = { reportingPost = $0 }
         actions.onReportUser = { reportingUser = PersonReport(from: nil) }
         actions.onReportPostAuthor = { post in reportingUser = PersonReport(from: post) }
@@ -260,6 +285,15 @@ struct PersonScreen: View {
                     }
                 }
                 .animation(.easeOut(duration: 0.18), value: reportingReply)
+                // Asked in the thread's own sheet: a question asked from the page under it would not show.
+                .alert(Loc.get("Feed_DeleteTitle"), isPresented: Binding(get: { deletingInThread != nil },
+                                                                         set: { if !$0 { deletingInThread = nil } }),
+                       presenting: deletingInThread) { post in
+                    Button(Loc.get("Feed_Delete"), role: .destructive) { delete(post) }
+                    Button(Loc.get("Common_Cancel"), role: .cancel) {}
+                } message: { _ in
+                    Text(Loc.get("Feed_DeleteBody"))
+                }
         }
     }
 
@@ -289,6 +323,8 @@ struct PersonScreen: View {
         actions.onVote = { reply, value in Task { await page.voteReply(reply, value) } }
         actions.onDelete = { reply in Task { await page.deleteReply(reply) } }
         actions.onReport = { reportingReply = $0 }
+        // The ⋯ beside the cross, on the reader's own post only (the thread page checks whose post it is).
+        actions.onDeletePost = page.isOwn ? { deletingInThread = page.openPost } : nil
         actions.onOpenPerson = { userId in
             guard userId != page.userId else { return }
             page.closeThread()
