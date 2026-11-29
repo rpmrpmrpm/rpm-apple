@@ -51,6 +51,27 @@ public struct RPMListening: Codable, Hashable, Sendable {
     }
 }
 
+/// What `PUT profile/badges` answers: every badge the server now holds for the caller, and the one shown with its
+/// colour. Each field may be missing; it then reads as empty.
+public struct RPMBadgesAnswer: Codable, Hashable, Sendable {
+    public let badges: [String]
+    public let badge: String
+    public let badgeColour: String
+
+    public init(badges: [String], badge: String, badgeColour: String) {
+        self.badges = badges
+        self.badge = badge
+        self.badgeColour = badgeColour
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        badges      = try c.decodeIfPresent([String].self, forKey: .badges) ?? []
+        badge       = try c.decodeIfPresent(String.self, forKey: .badge) ?? ""
+        badgeColour = try c.decodeIfPresent(String.self, forKey: .badgeColour) ?? ""
+    }
+}
+
 /// The size of a person's collection, as their app last reported it.
 public struct RPMCounts: Codable, Hashable, Sendable {
     public let albums: Int

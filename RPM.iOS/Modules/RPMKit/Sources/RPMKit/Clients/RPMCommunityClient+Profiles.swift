@@ -77,12 +77,15 @@ extension RPMCommunityClient {
     /// Sends the badges this phone worked out (``RPMProfileBadges/unlocked(albums:tracks:genreAlbums:)``) and the
     /// one to show. The server adds `unlocked` to what it holds, never removes one, and notifies the caller of each
     /// one it did not hold yet.
+    ///
+    /// The server answers with the badges alone (`{ badges, badge, badgeColour }`), not the whole profile: read as a
+    /// profile, the answer had no `userId`, and every badge save said the server sent something unreadable.
     @discardableResult
-    public func setBadges(_ unlocked: [String], badge: String, badgeColour: String) async throws -> RPMProfile {
+    public func setBadges(_ unlocked: [String], badge: String, badgeColour: String) async throws -> RPMBadgesAnswer {
         struct Body: Encodable { let unlocked: [String]; let badge: String; let badgeColour: String }
         return try await transport.send("PUT", "profile/badges",
                                         body: Body(unlocked: unlocked, badge: badge, badgeColour: badgeColour),
-                                        as: RPMProfile.self)
+                                        as: RPMBadgesAnswer.self)
     }
 
     /// Sets the caller's @username, once and for good. Send it as ``RPMUsername/normal(_:)`` gives it. The server

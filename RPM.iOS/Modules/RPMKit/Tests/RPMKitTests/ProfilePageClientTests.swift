@@ -239,7 +239,9 @@ private final class Seen: @unchecked Sendable {
     let seen = Seen()
     let client = community { request in
         seen.keep(request)
-        let body = request.url?.path == "/profile/badges" ? #"{"userId":"u1","badges":["first-spin"]}"# : #"{"items":[]}"#
+        // What the server really answers for the badges: the badges alone, no profile around them.
+        let body = request.url?.path == "/profile/badges"
+            ? #"{"badges":["first-spin"],"badge":"first-spin","badgeColour":"#7A1FD1"}"# : #"{"items":[]}"#
         return (HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!, Data(body.utf8))
     }
     _ = try await client.everyone(before: 7)
@@ -247,6 +249,8 @@ private final class Seen: @unchecked Sendable {
     #expect(seen.request?.url?.query == "limit=20&before=7")
     let stored = try await client.setBadges(["first-spin"], badge: "first-spin", badgeColour: "#7A1FD1")
     #expect(stored.badges == ["first-spin"])
+    #expect(stored.badge == "first-spin")
+    #expect(stored.badgeColour == "#7A1FD1")
     #expect(seen.request?.httpMethod == "PUT")
 }
 
