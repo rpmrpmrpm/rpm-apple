@@ -248,6 +248,13 @@ public struct RPMCommunityClient: Sendable {
         try await transport.sendVoid("POST", "reports", body: body)
     }
 
+    /// Files a report with the reason the reader picked on the report sheet and the note they wrote. The note goes
+    /// as ``RPMReportReason/note(_:)`` gives it: trimmed, and left out when it is empty. Every report the app sends
+    /// goes this way.
+    public func report(_ target: RPMReportTarget, reason: RPMReportReason, note: String) async throws {
+        try await report(target, reason: reason.rawValue, note: RPMReportReason.note(note))
+    }
+
     // Artists and their walls
 
     /// The artist RPM already holds under this name, without creating an entry.

@@ -2633,6 +2633,54 @@
 /* Bar at the foot of the feed after sending a post from the feed's post box. */
 "Feed_Posted" = "Publié ! Tout le monde peut le voir.";
 
+/* Title of the sheet that asks for a reason when a post, a reply, a review or a comment is reported. */
+"Report_WhyPost" = "Pourquoi signalez-vous ceci ?";
+
+/* Title of the sheet that asks for a reason when a person is reported. {0} is their display name. */
+"Report_WhyPerson" = "Pourquoi signalez-vous %1$@ ?";
+
+/* Under the title of the report sheet. */
+"Report_WhyBody" = "Votre signalement reste privé. Nous y jetterons un œil et agirons s'il enfreint les règles.";
+
+/* A reason on the report sheet. */
+"Report_ReasonSpam" = "Spam ou arnaque";
+
+/* A reason on the report sheet. */
+"Report_ReasonHarassment" = "Harcèlement ou intimidation";
+
+/* A reason on the report sheet. */
+"Report_ReasonHate" = "Discours ou symboles haineux";
+
+/* A reason on the report sheet. */
+"Report_ReasonSexual" = "Nudité ou contenu sexuel";
+
+/* A reason on the report sheet. */
+"Report_ReasonViolence" = "Violence ou menaces";
+
+/* A reason on the report sheet. */
+"Report_ReasonImpersonation" = "Se fait passer pour quelqu'un d'autre";
+
+/* A reason on the report sheet. */
+"Report_ReasonSelfHarm" = "Automutilation ou suicide";
+
+/* A reason on the report sheet. */
+"Report_ReasonOther" = "Autre chose";
+
+/* Placeholder of the note box on the report sheet. */
+"Report_NotePrompt" = "Autre chose à nous dire ? (facultatif)";
+
+/* The key that sends a report, once a reason is chosen. */
+"Report_Send" = "Envoyer le signalement";
+
+/* Heading of the description card on the edit page and the profile setup: a few lines shown under the badges. */
+"Profile_Bio" = "À propos de vous";
+
+/* Placeholder of the description field. */
+"Profile_BioPrompt" = "Parlez un peu de vous et de votre musique";
+
+/* Under the description field: how many characters are used. {0} is a number. */
+"Profile_BioCount" = "%1$@ sur 160";
+
 /* Title of the question asked before one of your own posts is deleted, on the feed, your profile page and the post's replies. */
 "Feed_DeleteTitle" = "Supprimer ce message ?";
 

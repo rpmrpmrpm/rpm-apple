@@ -95,6 +95,17 @@ extension RPMCommunityClient {
                                         as: RPMProfile.self)
     }
 
+    /// Sets the description under the caller's badges (``RPMProfile/bio``); an empty one removes it. Returns it as
+    /// the server keeps it (``RPMBio/clean(_:)``). The server refuses with 400 a description longer than
+    /// ``RPMBio/most`` characters or ``RPMBio/lines`` lines, or one with a word that is not allowed. See
+    /// ``RPMNameTrouble/bioKey(_:)``.
+    @discardableResult
+    public func setBio(_ bio: String) async throws -> String {
+        struct Body: Encodable { let bio: String }
+        struct Kept: Decodable { let bio: String? }
+        return try await transport.send("PUT", "profile/bio", body: Body(bio: bio), as: Kept.self).bio ?? ""
+    }
+
     /// Whether the caller could take `username` now. Nil when it could not be asked, for example from a server
     /// without the route: the save then decides, and the edit page does not stop the reader.
     public func usernameAvailable(_ username: String) async -> RPMNameAvailability? {

@@ -203,11 +203,11 @@ final class PersonPage: Identifiable {
         if let index = feed.firstIndex(where: { $0.id == item.id }) { feed[index] = item }
     }
 
-    /// Returns why the report failed, or nil when it was sent.
-    func report(_ post: RPMPost, note: String) async -> String? {
+    /// Reports one of the owner's posts, with the reason picked on the report sheet and the reader's note. Returns why
+    /// the report failed, or nil when it was sent.
+    func report(_ post: RPMPost, reason: RPMReportReason, note: String) async -> String? {
         do {
-            try await community.report(.post(ownerId: post.ownerId, postId: post.postId),
-                                       reason: "post", note: note.isEmpty ? nil : note)
+            try await community.report(.post(ownerId: post.ownerId, postId: post.postId), reason: reason, note: note)
             return nil
         } catch {
             return message(error)
@@ -216,15 +216,15 @@ final class PersonPage: Identifiable {
 
     // ── the person ──
 
-    /// Reports this person, not one thing they wrote. `post` is the post that made the reader report them, when the
-    /// report comes from a post's menu; it goes with the report. Returns why the report failed, or nil when it was
-    /// sent. On a sample page nothing is sent.
-    func reportPerson(from post: RPMPost? = nil) async -> String? {
+    /// Reports this person, not one thing they wrote, with the reason picked on the report sheet and the reader's
+    /// note. `post` is the post that made the reader report them, when the report comes from a post's menu; it goes
+    /// with the report. Returns why the report failed, or nil when it was sent. On a sample page nothing is sent.
+    func reportPerson(from post: RPMPost?, reason: RPMReportReason, note: String) async -> String? {
         guard !isOwn else { return nil }
         guard !isSample else { return nil }
         do {
             try await community.report(.user(userId: userId, ownerId: post?.ownerId, postId: post?.postId),
-                                       reason: "user", note: nil)
+                                       reason: reason, note: note)
             return nil
         } catch {
             return message(error)
@@ -267,13 +267,14 @@ final class PersonPage: Identifiable {
     /// when it is tried once more: the server would refuse it, as the reader has one now.
     private var usernameSaved = ""
 
-    /// Saves everything changed on the edit page: the username, the display name, the photo, the banner and where it
-    /// comes from, the background, and the badge with its colour. Each part is sent only when it changed. Returns true
-    /// when all of it was saved; otherwise ``editTrouble`` says why, and the edit page stays open with the changes, to
-    /// try again.
+    /// Saves everything changed on the edit page: the username, the display name, the description, the photo, the
+    /// banner and where it comes from, the background, and the badge with its colour. Each part is sent only when it
+    /// changed. Returns true when all of it was saved; otherwise ``editTrouble`` says why, and the edit page stays open
+    /// with the changes, to try again.
     ///
     /// The username goes first: somebody else can take it while the page is open, and it can never be changed after.
-    /// A name the server refuses gets its own sentence (``RPMNameTrouble``).
+    /// The description comes after the names. A name or a description the server refuses gets its own sentence
+    /// (``RPMNameTrouble``).
     ///
     /// On the sample page the banner's source, the background and the badge are kept here only, as the server cannot
     /// keep them yet; ``read()`` keeps them over the sample.
@@ -300,6 +301,14 @@ final class PersonPage: Identifiable {
                     try await community.setDisplayName(edit.trimmedName)
                 } catch {
                     editTrouble = RPMNameTrouble.displayNameKey(error).map { Loc.get($0) } ?? message(error)
+                    return false
+                }
+            }
+            if edit.bioChanged {
+                do {
+                    try await community.setBio(edit.cleanBio)
+                } catch {
+                    editTrouble = RPMNameTrouble.bioKey(error).map { Loc.get($0) } ?? message(error)
                     return false
                 }
             }
@@ -451,11 +460,13 @@ final class PersonPage: Identifiable {
         refreshFeed()
     }
 
-    func reportReply(_ reply: RPMReply, note: String) async -> String? {
+    /// Reports a reply in the open thread, with the reason picked on the report sheet and the reader's note. Returns
+    /// why the report failed, or nil when it was sent.
+    func reportReply(_ reply: RPMReply, reason: RPMReportReason, note: String) async -> String? {
         guard let post = openPost else { return nil }
         do {
             try await community.report(.reply(ownerId: post.ownerId, postId: post.postId, replyId: reply.replyId),
-                                       reason: "reply", note: note.isEmpty ? nil : note)
+                                       reason: reason, note: note)
             return nil
         } catch {
             return message(error)

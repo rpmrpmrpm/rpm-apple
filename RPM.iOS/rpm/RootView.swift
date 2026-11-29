@@ -129,8 +129,8 @@ struct RootView: View {
     /// Everyone's posts and reviews, for the Feed tab.
     @State private var feed: FeedBook?
 
-    /// What the Feed tab says after a report from a post's menu: that it was sent, or why it was not.
-    @State private var feedSaid: String?
+    /// A report from a post's menu on the Feed tab that the report sheet is open for.
+    @State private var feedReport: FeedReport?
 
     /// The photos the sample people borrow: an artist's each, found once a sample is shown. Empty in a listener's
     /// build.
@@ -229,6 +229,9 @@ struct RootView: View {
 
     /// The line on an artist's wall that the report card is open for.
     @State private var reporting: WallReport?
+
+    /// The review on an album page that the report card is open for.
+    @State private var reportingReview: ReviewReport?
 
     /// Whether the list of downloaded albums is up, over the settings tab.
     @State private var showingDownloads = false
@@ -1483,10 +1486,13 @@ struct RootView: View {
                      coverFor: reviewCover, actions: feedActions(feed))
                 .environment(\.openMention, openMention)
                 .footRoom(chrome, .underTheChrome)
-                .alert(feedSaid ?? "", isPresented: Binding(get: { feedSaid != nil },
-                                                            set: { if !$0 { feedSaid = nil } })) {
-                    Button(Loc.get("Common_OK"), role: .cancel) {}
+                .overlay {
+                    if let report = feedReport {
+                        feedReportSheet(report, feed)
+                            .transition(.opacity)
+                    }
                 }
+                .animation(.easeOut(duration: 0.18), value: feedReport)
                 .task { await feed.read() }
                 .task { await notices?.readUnread() }
                 .sheet(isPresented: Binding(get: { feedReview != nil }, set: { if !$0 { feedReview = nil } })) {
@@ -2069,8 +2075,7 @@ struct RootView: View {
             .overlay {
                 if let reporting, reporting.artist == artist.name,
                    let wall = artistWalls[artist.name] {
-                    ReportSheet(prompt: Loc.get("Album_ReportCommentPrompt"),
-                                onSend: { note in await wall.report(reporting.line, note: note) },
+                    ReportSheet(onSend: { reason, note in await wall.report(reporting.line, reason: reason, note: note) },
                                 onClose: { self.reporting = nil })
                         .transition(.opacity)
                 }
@@ -2138,6 +2143,14 @@ struct RootView: View {
                 }
             }
             .animation(.easeOut(duration: 0.18), value: writing)
+            .overlay {
+                if let reportingReview, reportingReview.album == album.key, let wall = walls[album.key] {
+                    ReportSheet(onSend: { reason, note in await wall.report(reportingReview.review, reason: reason, note: note) },
+                                onClose: { self.reportingReview = nil })
+                        .transition(.opacity)
+                }
+            }
+            .animation(.easeOut(duration: 0.18), value: reportingReview)
     }
 
     private func albumPage(_ album: CloudAlbum, back: @escaping () -> Void,
@@ -2207,19 +2220,25 @@ struct RootView: View {
         actions.onOpenPerson = { openPerson($0) }
         actions.onOpenPost = { post in openPerson(post.ownerId, post: post) }
         actions.onVote = { post, value in Task { await feed.vote(post, value) } }
-        actions.onReportPost = { post in
-            Task { feedSaid = await feed.report(post, aboutPerson: false) ?? Loc.get("Feed_ReportedPost") }
-        }
-        actions.onReportUser = { post in
-            Task {
-                feedSaid = await feed.report(post, aboutPerson: true) ?? Loc.get("Feed_ReportedUser", post.authorShown)
-            }
-        }
+        actions.onReportPost = { feedReport = FeedReport(post: $0, aboutPerson: false) }
+        actions.onReportUser = { feedReport = FeedReport(post: $0, aboutPerson: true) }
         actions.onVoteReview = { shown, value in Task { await feed.voteReview(shown, value) } }
         actions.onReadReview = { feedReview = RPMFeedItem.review($0).id }
         actions.onMore = { Task { await feed.more() } }
         actions.onRefresh = { await feed.read() }
         return actions
+    }
+
+    /// The report sheet for a post on the Feed tab, or for its author. Once the report is sent it says so as the Feed
+    /// tab always has: thanks for the post, or thanks by name for the person.
+    private func feedReportSheet(_ report: FeedReport, _ feed: FeedBook) -> some View {
+        let name = report.post.authorShown
+        return ReportSheet(person: report.aboutPerson ? name : nil,
+                           sent: report.aboutPerson ? Loc.get("Feed_ReportedUser", name) : Loc.get("Feed_ReportedPost"),
+                           onSend: { reason, note in
+                               await feed.report(report.post, aboutPerson: report.aboutPerson, reason: reason, note: note)
+                           },
+                           onClose: { feedReport = nil })
     }
 
     /// A review on the Feed tab read in full. It is looked up in the feed each time, so a vote on it shows at once.
@@ -2363,6 +2382,7 @@ struct RootView: View {
                         onWrite: { writing = album.key },
                         onVote: { review, value in Task { await wall.vote(review, value) } },
                         onAuthor: { review in openPerson(review.userId) },
+                        onReport: { review in reportingReview = ReviewReport(album: album.key, review: review) },
                         onMore: { Task { await wall.more() } }))
     }
 
@@ -2414,6 +2434,18 @@ private struct NudgeAsked: Hashable {
 struct WallReport: Equatable {
     let artist: String
     let line: RPMWallEntry
+}
+
+/// A review on an album page that is being reported, and which album's page it is on.
+struct ReviewReport: Equatable {
+    let album: String
+    let review: RPMReview
+}
+
+/// A post on the Feed tab that is being reported, or whose author is (`aboutPerson`), from the post's corner menu.
+struct FeedReport: Equatable {
+    let post: RPMPost
+    let aboutPerson: Bool
 }
 
 /// The screenshot a Send feedback sheet opens with. A new value for every opening, so the sheet

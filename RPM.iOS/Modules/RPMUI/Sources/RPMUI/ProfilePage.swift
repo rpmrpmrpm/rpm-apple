@@ -199,6 +199,18 @@ public struct ProfilePage: View {
                         .padding(.top, 6)
                 }
 
+                // What the owner wrote about themselves, under the badges and above the counts. An @mention in it
+                // opens that person's page, as in a post.
+                if !profile.bio.isEmpty {
+                    PostText(profile.bio, size: 14)
+                        .foregroundStyle(RPMInk.white(0xD9 / 255))
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity)
+                        .padding(.horizontal, RPMLayout.margin)
+                        .padding(.top, 10)
+                }
+
                 // The counts and the date as one block of two lines, close together.
                 VStack(spacing: 0) {
                     if let counts = counts(profile) {

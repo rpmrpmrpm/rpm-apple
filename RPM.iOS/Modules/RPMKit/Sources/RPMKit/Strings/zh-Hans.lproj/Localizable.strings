@@ -2633,6 +2633,54 @@
 /* Bar at the foot of the feed after sending a post from the feed's post box. */
 "Feed_Posted" = "已发布！大家现在都能看到了。";
 
+/* Title of the sheet that asks for a reason when a post, a reply, a review or a comment is reported. */
+"Report_WhyPost" = "你为什么要举报这条内容？";
+
+/* Title of the sheet that asks for a reason when a person is reported. {0} is their display name. */
+"Report_WhyPerson" = "你为什么要举报 %1$@？";
+
+/* Under the title of the report sheet. */
+"Report_WhyBody" = "你的举报是保密的。我们会查看，如有违规会处理。";
+
+/* A reason on the report sheet. */
+"Report_ReasonSpam" = "垃圾信息或诈骗";
+
+/* A reason on the report sheet. */
+"Report_ReasonHarassment" = "骚扰或欺凌";
+
+/* A reason on the report sheet. */
+"Report_ReasonHate" = "仇恨言论或符号";
+
+/* A reason on the report sheet. */
+"Report_ReasonSexual" = "裸露或色情内容";
+
+/* A reason on the report sheet. */
+"Report_ReasonViolence" = "暴力或威胁";
+
+/* A reason on the report sheet. */
+"Report_ReasonImpersonation" = "冒充他人";
+
+/* A reason on the report sheet. */
+"Report_ReasonSelfHarm" = "自残或自杀";
+
+/* A reason on the report sheet. */
+"Report_ReasonOther" = "其他原因";
+
+/* Placeholder of the note box on the report sheet. */
+"Report_NotePrompt" = "还有什么需要告诉我们的吗？（可选）";
+
+/* The key that sends a report, once a reason is chosen. */
+"Report_Send" = "发送举报";
+
+/* Heading of the description card on the edit page and the profile setup: a few lines shown under the badges. */
+"Profile_Bio" = "关于你";
+
+/* Placeholder of the description field. */
+"Profile_BioPrompt" = "向大家介绍一下你和你的音乐吧";
+
+/* Under the description field: how many characters are used. {0} is a number. */
+"Profile_BioCount" = "%1$@ / 160";
+
 /* Title of the question asked before one of your own posts is deleted, on the feed, your profile page and the post's replies. */
 "Feed_DeleteTitle" = "删除这条帖子？";
 

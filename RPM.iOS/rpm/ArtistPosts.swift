@@ -125,13 +125,14 @@ final class ArtistPosts {
         await read()
     }
 
-    /// Reports somebody else's line. Returns why it failed, or nil when it was sent.
-    func report(_ line: RPMWallEntry, note: String) async -> String? {
+    /// Reports somebody else's line, with the reason picked on the report sheet and the reader's note. Returns why it
+    /// failed, or nil when it was sent.
+    func report(_ line: RPMWallEntry, reason: RPMReportReason, note: String) async -> String? {
         guard let entry else { return Loc.get("Artists_WallOffline") }
 
         do {
             try await community.report(.wallPost(artistId: entry.artistId, entryId: line.entryId),
-                                       reason: "wallpost", note: note.isEmpty ? nil : note)
+                                       reason: reason, note: note)
             return nil
         } catch {
             return message(error)

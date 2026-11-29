@@ -173,4 +173,13 @@ public enum RPMNameTrouble {
         default: nil
         }
     }
+
+    /// A refused description (`PUT profile/bio`). 400 is a description too long or not allowed; the edit page already
+    /// holds the length (``RPMBio``), so it says not allowed.
+    public static func bioKey(_ error: any Error) -> String? {
+        switch error as? RPMError {
+        case .refused(status: 400, _): "Profile_NameNotAllowed"
+        default: nil
+        }
+    }
 }

@@ -40,8 +40,8 @@ struct PersonScreen: View {
     @State private var offending = false
     @State private var replyOffending = false
 
-    /// The sentence that says a report on the page's owner was sent.
-    @State private var reportedUser: String?
+    /// A report on the page's owner that the report sheet is open for.
+    @State private var reportingUser: PersonReport?
 
     /// Opens the page an @mention names; set by the root.
     @Environment(\.openMention) private var openMention
@@ -50,8 +50,8 @@ struct PersonScreen: View {
         asking(screen)
     }
 
-    /// The question asked when the server holds back a post that may offend, and the line that says a report on the
-    /// page's owner was sent. Apart from ``screen`` so the compiler checks the two in turn.
+    /// The question asked when the server holds back a post that may offend, and the report sheet for the page's
+    /// owner. Apart from ``screen`` so the compiler checks the two in turn.
     private func asking(_ content: some View) -> some View {
         content
             .confirmationDialog(Loc.get("Feed_MayOffendTitle"), isPresented: $offending, titleVisibility: .visible) {
@@ -63,10 +63,19 @@ struct PersonScreen: View {
             } message: {
                 Text(Loc.get("Feed_MayOffendBody"))
             }
-            .alert(reportedUser ?? "", isPresented: Binding(get: { reportedUser != nil },
-                                                            set: { if !$0 { reportedUser = nil } })) {
-                Button(Loc.get("Common_OK"), role: .cancel) {}
+            .overlay {
+                if let report = reportingUser {
+                    // The owner's name, or on a post whose page is not read yet the name on the post.
+                    let name = page.profile?.displayName ?? report.from?.authorShown ?? ""
+                    ReportSheet(person: name, sent: Loc.get("Feed_ReportedUser", name),
+                                onSend: { reason, note in
+                                    await page.reportPerson(from: report.from, reason: reason, note: note)
+                                },
+                                onClose: { reportingUser = nil })
+                        .transition(.opacity)
+                }
             }
+            .animation(.easeOut(duration: 0.18), value: reportingUser)
     }
 
     private var screen: some View {
@@ -98,8 +107,7 @@ struct PersonScreen: View {
             }
             .overlay {
                 if let post = reportingPost {
-                    ReportSheet(prompt: Loc.get("Album_ReportCommentPrompt"),
-                                onSend: { note in await page.report(post, note: note) },
+                    ReportSheet(onSend: { reason, note in await page.report(post, reason: reason, note: note) },
                                 onClose: { reportingPost = nil })
                         .transition(.opacity)
                 }
@@ -173,23 +181,12 @@ struct PersonScreen: View {
         actions.onOpenPost = { post in Task { await page.open(post) } }
         actions.onDeletePost = { post in Task { await page.delete(post) } }
         actions.onReportPost = { reportingPost = $0 }
-        actions.onReportUser = { reportPerson(from: nil) }
-        actions.onReportPostAuthor = { post in reportPerson(from: post) }
+        actions.onReportUser = { reportingUser = PersonReport(from: nil) }
+        actions.onReportPostAuthor = { post in reportingUser = PersonReport(from: post) }
         actions.onReadReview = { readingReview = RPMFeedItem.review($0).id }
         actions.onMore = { Task { await page.more() } }
         actions.onRefresh = { await page.read() }
         return actions
-    }
-
-    /// Reports the page's owner, from the menu key or from one of their posts, and says that it was sent.
-    private func reportPerson(from post: RPMPost?) {
-        Task {
-            if let trouble = await page.reportPerson(from: post) {
-                page.editTrouble = trouble
-            } else {
-                reportedUser = Loc.get("Feed_ReportedUser", page.profile?.displayName ?? post?.authorShown ?? "")
-            }
-        }
     }
 
     // ── the edit page ──
@@ -255,8 +252,9 @@ struct PersonScreen: View {
                 }
                 .overlay {
                     if let reply = reportingReply {
-                        ReportSheet(prompt: Loc.get("Album_ReportCommentPrompt"),
-                                    onSend: { note in await page.reportReply(reply, note: note) },
+                        ReportSheet(onSend: { reason, note in
+                                        await page.reportReply(reply, reason: reason, note: note)
+                                    },
                                     onClose: { reportingReply = nil })
                             .transition(.opacity)
                     }
@@ -354,4 +352,10 @@ struct PersonScreen: View {
             break
         }
     }
+}
+
+/// A report on a person's page owner that the report sheet is open for: from the menu key, or from one of their
+/// posts (`from`), which goes with the report.
+private struct PersonReport: Equatable {
+    let from: RPMPost?
 }

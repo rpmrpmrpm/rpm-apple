@@ -25,6 +25,13 @@ public final class ProfileEdit {
     /// What the server said of ``username`` while it was typed.
     public var usernameCheck: RPMUsernameCheck = .unchecked
 
+    /// The description as it was (``RPMProfile/bio``), as the server keeps it.
+    public let bioAtStart: String
+
+    /// What is typed in the description field. The field keeps it within ``RPMBio/most`` characters and
+    /// ``RPMBio/lines`` lines (``RPMBio/typed(_:)``).
+    public var bio: String
+
     /// A new photo, ready to send; nil to keep the one there is.
     public var photo: Data?
     public var dropPhoto = false
@@ -52,6 +59,8 @@ public final class ProfileEdit {
         name = nameAtStart
         nameNextChangeAt = profile?.nameNextChangeAt ?? 0
         usernameAtStart = profile?.username ?? ""
+        bioAtStart = profile?.bio ?? ""
+        bio = bioAtStart
         followsAtStart = profile?.bannerFollowsListening == true || (isSample && profile?.bannerSource != "photo")
         follows = followsAtStart
         groundAtStart = RPMPageGround(wire: profile?.pageGround ?? "")
@@ -80,18 +89,25 @@ public final class ProfileEdit {
     /// typed is ready.
     public var usernameOk: Bool { !usernameAtStart.isEmpty || normalUsername.isEmpty || usernameReady }
 
+    /// The description typed, as the server would keep it (``RPMBio/clean(_:)``). Spaces or blank lines added at the
+    /// end are no change.
+    public var cleanBio: String { RPMBio.clean(bio) ?? bio }
+
+    /// The description is to be saved: it differs from the one there was.
+    public var bioChanged: Bool { cleanBio != bioAtStart }
+
     public var changed: Bool {
         let names = trimmedName != nameAtStart || (usernameAtStart.isEmpty && !normalUsername.isEmpty)
         let pictures = photo != nil || dropPhoto || banner != nil || dropBanner
         let look = follows != followsAtStart || ground != groundAtStart || badge != badgeAtStart || colour != colourAtStart
-        return names || pictures || look
+        return names || bioChanged || pictures || look
     }
 }
 
 /// The reader's own page, to change: every part of it is a card on this one screen, one under the other: the
-/// username, the display name, the profile photo, the banner, the background and the badge. Save at the foot sends every change at
-/// once. The background behind the cards is the one chosen, so a choice can be seen. It is the Android app's
-/// `EditPage`.
+/// username, the display name, the description, the profile photo, the banner, the background and the badge. Save at
+/// the foot sends every change at once. The background behind the cards is the one chosen, so a choice can be seen.
+/// It is the Android app's `EditPage`.
 ///
 /// Closing with changes not saved asks first: apply them, or discard them.
 public struct EditPage: View {
@@ -163,6 +179,7 @@ public struct EditPage: View {
                 VStack(alignment: .leading, spacing: 12) {
                     usernameCard
                     nameCard
+                    bioCard
                     photoCard
                     bannerCard
                     backgroundCard
@@ -355,6 +372,30 @@ public struct EditPage: View {
                 }
 
             note(locked ? Loc.get("Profile_NameNextChange", nextChange) : Loc.get("Profile_NameEvery"))
+        }
+    }
+
+    /// The description: a few lines about the reader, shown on their page under the badges. What is typed beyond
+    /// ``RPMBio/most`` characters or ``RPMBio/lines`` lines is cut. The count under the field is counted as the
+    /// server counts it.
+    private var bioCard: some View {
+        card(Loc.get("Profile_Bio")) {
+            TextField("", text: $edit.bio,
+                      prompt: Text(Loc.get("Profile_BioPrompt"))
+                          .foregroundStyle(RPMInk.white(0x66 / 255)),
+                      axis: .vertical)
+                .lineLimit(3...6)
+                .font(RPMFont.display(15))
+                .foregroundStyle(.white)
+                .tint(.white)
+                .padding(12)
+                .background { well }
+                .onChange(of: edit.bio) { _, typed in
+                    let kept = RPMBio.typed(typed)
+                    if kept != typed { edit.bio = kept }
+                }
+
+            note(Loc.get("Profile_BioCount", RPMBio.count(edit.bio)))
         }
     }
 

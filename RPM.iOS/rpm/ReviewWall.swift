@@ -148,6 +148,21 @@ final class ReviewWall {
         }
     }
 
+    /// Reports another listener's review, with the reason the reader chose. Nil when it was sent, or why it failed.
+    func report(_ review: RPMReview, reason: RPMReportReason, note: String) async -> String? {
+        guard let entry else { return Loc.get("Rpm_Profile_Offline") }
+
+        do {
+            try await community.report(.review(albumId: entry.albumId, authorId: review.userId),
+                                       reason: reason, note: note)
+            return nil
+        } catch let error as RPMError {
+            return error.userMessage(refused: Loc.get("Rpm_Profile_Offline"))
+        } catch {
+            return Loc.get("Rpm_Profile_Offline")
+        }
+    }
+
     /// Votes on another listener's review, or withdraws a vote.
     ///
     /// **A reader cannot vote on their own review.** The row does not offer it, and this

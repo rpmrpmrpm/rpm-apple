@@ -39,6 +39,9 @@ public struct ReviewsWall: View {
 
     /// Opens the page of the review's author.
     private let onAuthor: (RPMReview) -> Void
+
+    /// Opens the report card for somebody else's review; nil draws no corner key.
+    private let onReport: ((RPMReview) -> Void)?
     private let onMore: () -> Void
 
     public init(average: Double, ratingCount: Int, myStars: Double,
@@ -49,6 +52,7 @@ public struct ReviewsWall: View {
                 onWrite: @escaping () -> Void,
                 onVote: @escaping (RPMReview, Int) -> Void,
                 onAuthor: @escaping (RPMReview) -> Void = { _ in },
+                onReport: ((RPMReview) -> Void)? = nil,
                 onMore: @escaping () -> Void) {
         self.average = average
         self.ratingCount = ratingCount
@@ -63,6 +67,7 @@ public struct ReviewsWall: View {
         self.onWrite = onWrite
         self.onVote = onVote
         self.onAuthor = onAuthor
+        self.onReport = onReport
         self.onMore = onMore
     }
 
@@ -204,6 +209,8 @@ public struct ReviewsWall: View {
                         vote("\u{f078}", face, -1)
                     }
                 }
+
+                menu(face)
             }
 
             if !face.review.body.isEmpty {
@@ -218,6 +225,24 @@ public struct ReviewsWall: View {
         .padding(.vertical, 12)
         .background {
             RoundedRectangle(cornerRadius: 12, style: .continuous).fill(RPMInk.white(0x12 / 255))
+        }
+    }
+
+    /// The key in the review's corner: Report, on somebody else's review. The reader's own has none (it is changed
+    /// with the key under the stars), nor has a deleted account's.
+    @ViewBuilder
+    private func menu(_ face: ReviewFace) -> some View {
+        if let onReport, !face.mine, !face.review.authorDeleted {
+            Menu {
+                Button(Loc.get("Album_ReportReview")) { onReport(face.review) }
+            } label: {
+                Text(Glyph.more)
+                    .font(RPMFont.icon(13))
+                    .foregroundStyle(RPMInk.white(0xAA / 255))
+                    .frame(width: 28, height: 34)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel(Loc.get("Common_MoreOptions"))
         }
     }
 

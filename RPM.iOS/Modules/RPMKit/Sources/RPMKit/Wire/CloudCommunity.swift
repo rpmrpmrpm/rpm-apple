@@ -217,6 +217,10 @@ public struct RPMProfile: Codable, Hashable, Sendable {
     /// One of rpm's developers. Only the admin site makes somebody one; nothing in the app sets it.
     public let developer: Bool
 
+    /// What the person wrote about themselves, shown under the badges on their page; empty when they wrote nothing.
+    /// Up to ``RPMBio/most`` characters on up to ``RPMBio/lines`` lines, as the server keeps it (``RPMBio/clean(_:)``).
+    public let bio: String
+
     /// Whether the banner is a photo of the artist the owner is playing.
     public var bannerFollowsListening: Bool { bannerSource == "listening" }
 
@@ -259,6 +263,7 @@ public struct RPMProfile: Codable, Hashable, Sendable {
         username        = try c.decodeIfPresent(String.self, forKey: .username) ?? ""
         displayNameChangedAt = try c.decodeIfPresent(Int64.self, forKey: .displayNameChangedAt) ?? 0
         developer       = try c.decodeIfPresent(Bool.self, forKey: .developer) ?? false
+        bio             = try c.decodeIfPresent(String.self, forKey: .bio) ?? ""
     }
 
     /// The same profile with the page's look changed: what the sample page keeps, as the server cannot. A nil
