@@ -641,6 +641,28 @@ public struct RPMCloudClient: Sendable {
                                         as: Said.self).receivedAt
     }
 
+    // ── what this listener has played of their lists ──
+    //
+    // The same shape as the play counts: one row per list per device, holding that device's
+    // own total. See the server's ListPlayStore.
+
+    /// Every list row this listener has on any device, or only the rows the store has changed
+    /// since a stamp this device has already taken in.
+    public func listPlays(since: Int64 = 0) async throws -> [CloudListPlays] {
+        struct Said: Decodable { let rows: [CloudListPlays]? }
+        return try await transport.get("cloud/list-plays?since=\(since)", as: Said.self)
+            .rows ?? []
+    }
+
+    /// Sends this device's list totals, at most 200. Returns the stamp the store wrote them under.
+    public func sendListPlays(deviceId: String, rows: [ListPlaysEntry]) async throws -> Int64 {
+        struct Body: Encodable { let deviceId: String; let lists: [ListPlaysEntry] }
+        struct Said: Decodable { let stamp: Int64 }
+        return try await transport.send("PUT", "cloud/list-plays",
+                                        body: Body(deviceId: deviceId, lists: rows),
+                                        as: Said.self).stamp
+    }
+
     // ── what this listener has heard on the radio ──
     //
     // The same shape as the play counts: one row per station per device, holding that

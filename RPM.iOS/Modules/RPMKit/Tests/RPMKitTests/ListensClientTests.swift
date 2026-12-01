@@ -47,6 +47,50 @@ private func status(_ request: URLRequest, _ code: Int, _ json: String) -> (HTTP
     #expect(listen["localDayOfWeek"] as? Int == 5)
 }
 
+// ── the plays of lists ──
+
+@Test func listTotalsArePutUnderTheDeviceAsLists() async throws {
+    let seen = Box<(String, String, Data)>()
+    let cloud = client { request in
+        seen.value = (request.httpMethod ?? "", request.url?.path ?? "", request.bodyData)
+        return ok(request, #"{"stamp":1790000000}"#)
+    }
+
+    let stamp = try await cloud.sendListPlays(deviceId: "phone-1", rows: [
+        ListPlaysEntry(key: "generated:Calm|Rock|0", plays: 3, lastPlayedAt: 1_790_000_000_123),
+    ])
+
+    #expect(stamp == 1_790_000_000)
+    let (method, path, body) = try #require(seen.value)
+    #expect(method == "PUT")
+    #expect(path == "/cloud/list-plays")
+    let json = try #require(JSONSerialization.jsonObject(with: body) as? [String: Any])
+    #expect(json["deviceId"] as? String == "phone-1")
+    let row = try #require((json["lists"] as? [[String: Any]])?.first)
+    #expect(row["key"] as? String == "generated:Calm|Rock|0")
+    #expect(row["plays"] as? Int64 == 3)
+    #expect(row["lastPlayedAt"] as? Int64 == 1_790_000_000_123)
+}
+
+@Test func listRowsAreReadSinceAStamp() async throws {
+    let seen = Box<URL>()
+    let cloud = client { request in
+        seen.value = request.url
+        return ok(request, #"""
+        {"rows":[{"key":"playlist:p1","deviceId":"desk","plays":2,"lastPlayedAt":1790000000123,"updatedAt":1790000001}]}
+        """#)
+    }
+
+    let rows = try await cloud.listPlays(since: 1_790_000_000)
+
+    #expect(rows == [CloudListPlays(key: "playlist:p1", deviceId: "desk", plays: 2,
+                                    lastPlayedAt: 1_790_000_000_123, updatedAt: 1_790_000_001)])
+    let url = try #require(seen.value)
+    #expect(url.path == "/cloud/list-plays")
+    let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+    #expect(query.first { $0.name == "since" }?.value == "1790000000")
+}
+
 // ── the generated lists ──
 
 @Test func theListsAreAskedForInTheAppsLanguageAndZone() async throws {

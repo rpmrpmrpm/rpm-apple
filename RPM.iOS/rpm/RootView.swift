@@ -2003,8 +2003,13 @@ struct RootView: View {
                      // conditions: the list belongs to this account and a user made it.
                      canReorder: adding.map { $0.isWritable && $0.missing == 0 } ?? false,
                      adding: adding, albums: model.albums,
-                     onPlay: { at, tapped in Task { await model.play(tracks, from: at, tapped: tapped) } },
-                     onShuffle: { Task { await model.shuffle(tracks) } },
+                     // `showing` is the list itself, so Play, Shuffle and a tapped song each count
+                     // one play of it (`LibrarySession.countPlay`). The songs played lately have
+                     // none and count nothing.
+                     onPlay: { at, tapped in
+                         Task { await model.play(tracks, from: at, tapped: tapped, list: showing) }
+                     },
+                     onShuffle: { Task { await model.shuffle(tracks, list: showing) } },
                      onRemove: { _ in },
                      onMove: { from, to in
                          guard let set = adding else { return }

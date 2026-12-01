@@ -150,6 +150,10 @@ final class AppModel {
     /// The listens not yet sent to the store's listening log, which cuts the lists that read it.
     let listens = ListenLog()
 
+    /// How often each list has been started, here and on the listener's other devices. Counted
+    /// through ``LibrarySession/countPlay(of:)``; read by home's quick selection.
+    let listPlays = ListPlays()
+
     /// What has been heard on the radio, on this phone and on the listener's other devices. It is
     /// held here for the same two users as the play log: the player, which counts, and the home
     /// screen.
@@ -364,7 +368,7 @@ final class AppModel {
         // Made before the player, which asks its classical marks about every track it hands over.
         session = LibrarySession(auth: auth, cloud: cloud, community: community,
                                  library: library, plays: plays, listens: listens, radioListens: radioListens,
-                                 playDevice: PlayDevice(store: .standard),
+                                 listPlays: listPlays, playDevice: PlayDevice(store: .standard),
                                  additions: LibrarySession.nothingAdded)
 
         // The three records that stand in for an own collection with no music (`StarterTracks`).
@@ -637,6 +641,7 @@ final class AppModel {
         // before the counts arrive would say that this listener has played nothing.
         await plays.load()
         await listens.load()
+        await listPlays.load()
         Task { await self.syncPlays() }
 
         // Which stations are hidden and whether a logo changed. The first request skips the URL
@@ -1077,13 +1082,25 @@ final class AppModel {
 
     /// Any list of songs: a record, a playlist, the marked songs. It replaces the queue,
     /// or asks first if the user changed the songs that are still to come. See ``queueQuestion``.
-    func play(_ tracks: [CloudTrack], from: Int, tapped: Tapped) async {
+    ///
+    /// - Parameter list: the list these songs are, when a list is being started (its Play key,
+    ///   Shuffle, or a song tapped on its page). It is counted as one play of the list when the
+    ///   songs start, and not when the question is cancelled. Nil for anything else.
+    func play(_ tracks: [CloudTrack], from: Int, tapped: Tapped, list: PlaylistSet? = nil) async {
         songRadio = nil
         switch player.replacing(with: tracks, from: from, tapped: tapped) {
-        case .clear(let start): await startPlaying(start)
-        case .asks(let question): queueQuestion = question
+        case .clear(let start):
+            askedList = nil
+            session.countPlay(of: list)
+            await startPlaying(start)
+        case .asks(let question):
+            askedList = list
+            queueQuestion = question
         }
     }
+
+    /// The list that the open ``queueQuestion`` would start, counted when it is answered.
+    @ObservationIgnored private var askedList: PlaylistSet?
 
     /// The song radio that is on, or nil. Dropped by every other way of starting a queue, so
     /// starting an album or a list ends the radio without saying so. See `SongRadioRun`.
@@ -1126,6 +1143,9 @@ final class AppModel {
     /// Discard, or Play now and keep the queue: the start that the answer chose.
     func answer(_ start: QueueStart) async {
         queueQuestion = nil
+        // Both answers start the songs, so both count the list.
+        session.countPlay(of: askedList)
+        askedList = nil
         await startPlaying(start)
     }
 
@@ -1162,9 +1182,9 @@ final class AppModel {
     /// on the tap and none of them needs to know why.
     var nowPlaying: String? { asked ?? player.current?.rpmId }
 
-    func shuffle(_ tracks: [CloudTrack]) async {
+    func shuffle(_ tracks: [CloudTrack], list: PlaylistSet? = nil) async {
         guard !tracks.isEmpty else { return }
-        await play(tracks.shuffled(), from: 0, tapped: .list)
+        await play(tracks.shuffled(), from: 0, tapped: .list, list: list)
     }
 
     /// The Shuffle key on the Now playing page: the queue in another order. It is a reorder

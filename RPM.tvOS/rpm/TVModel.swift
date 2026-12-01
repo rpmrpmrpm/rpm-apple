@@ -66,6 +66,10 @@ final class TVModel {
 
     /// The listens not yet sent to the store's listening log, which cuts the lists that read it.
     let listens = ListenLog()
+
+    /// How often each list has been started, here and on the listener's other devices. Counted
+    /// through ``LibrarySession/countPlay(of:)``; read by home's quick selection.
+    let listPlays = ListPlays()
     /// The last queue. It is stored between runs and restored at the next launch.
     let keptQueue = KeptQueueFile(folder: KeptFiles.folder)
     let radioListens = RadioListens(file: RadioListens.defaultFile)
@@ -113,7 +117,8 @@ final class TVModel {
         homeNetwork = home
         session = LibrarySession(
             auth: auth, cloud: cloud, community: community, library: library,
-            plays: plays, listens: listens, radioListens: radioListens, playDevice: PlayDevice(store: .standard),
+            plays: plays, listens: listens, radioListens: radioListens, listPlays: listPlays,
+            playDevice: PlayDevice(store: .standard),
             additions: { read in
                 let catalogs = Array(home.here.values)
                 guard !catalogs.isEmpty else { return read }
@@ -232,6 +237,7 @@ final class TVModel {
 
         await plays.load()
         await listens.load()
+        await listPlays.load()
         Task { await self.syncPlays() }
         Task { await self.stations.radioState.refresh() }
 
@@ -335,8 +341,13 @@ final class TVModel {
 
     /// Plays `tracks` from the index `from`. The TV replaces the queue without asking, as the
     /// Android TV app does, because a remote control cannot show the phone's question.
-    func play(_ tracks: [CloudTrack], from: Int) {
+    ///
+    /// - Parameter list: the list these songs are, when a list is being started (its Play key,
+    ///   Shuffle, or a song chosen on its page). It counts one play of the list
+    ///   (`LibrarySession.countPlay`). Nil for anything else.
+    func play(_ tracks: [CloudTrack], from: Int, list: PlaylistSet? = nil) {
         guard tracks.indices.contains(from) else { return }
+        session.countPlay(of: list)
         songRadio = nil
         let start: QueueStart
         switch player.replacing(with: tracks, from: from, tapped: .list) {
@@ -367,9 +378,9 @@ final class TVModel {
         }
     }
 
-    func shuffle(_ tracks: [CloudTrack]) {
+    func shuffle(_ tracks: [CloudTrack], list: PlaylistSet? = nil) {
         guard !tracks.isEmpty else { return }
-        play(tracks.shuffled(), from: 0)
+        play(tracks.shuffled(), from: 0, list: list)
     }
 
     func playNext(_ track: CloudTrack) {

@@ -97,4 +97,39 @@ public enum HomeLists {
         let lent = shelf.isOwn ? [] : sets.filter { $0.origin == .stored }.map(\.name)
         return Array(generated) + lent
     }
+
+    /// The names of the lists in the quick selection, in order.
+    ///
+    /// On the listener's own shelf: the lists last played first, on any of their devices, generated
+    /// lists and their own playlists alike (the desktop's `QueryMostPlayedPlaylists(count,
+    /// newestFirst: true)`). Then the lists of ``offered(_:on:)`` that are not in it yet, until there
+    /// are ``generatedCount``. So a listener who has played no list sees what the lists row offers.
+    ///
+    /// On a borrowed shelf the plays are the borrower's, not the owner's, so the selection is
+    /// ``offered(_:on:)`` as it is.
+    ///
+    /// - Parameter played: every list's plays, by its key (``ListPlays/key(of:)``), merged over the
+    ///   listener's devices (``ListPlays/everythingPlayed()``).
+    public static func quick(_ sets: [PlaylistSet], on shelf: CloudShelf,
+                             played: [String: ListPlays.Played]) -> [String] {
+        let fill = Self.offered(sets, on: shelf)
+        guard shelf.isOwn else { return fill }
+
+        // Ties are broken by name, so two reads of the same plays give the same order.
+        var heard: [(name: String, at: Int64)] = []
+        for set in sets {
+            guard let key = ListPlays.key(of: set), let at = played[key]?.lastPlayedAt, at > 0
+            else { continue }
+            heard.append((name: set.name, at: at))
+        }
+        heard.sort { $0.at != $1.at ? $0.at > $1.at : $0.name < $1.name }
+
+        // Each name once: the screen finds a list by its name (``set(named:in:)``).
+        var names: [String] = []
+        for name in heard.map({ $0.name }) + fill {
+            if names.count >= generatedCount { break }
+            if !names.contains(name) { names.append(name) }
+        }
+        return names
+    }
 }

@@ -30,6 +30,10 @@ public final class LibrarySession {
     /// What has been heard on the radio, on this device and the listener's other devices.
     public let radioListens: RadioListens
 
+    /// How often each list has been started, on this device and the listener's other devices.
+    /// Counted through ``countPlay(of:)``.
+    public let listPlays: ListPlays
+
     /// Which records are classical, filed by shelf.
     public let classical = ClassicalMarks()
 
@@ -82,7 +86,7 @@ public final class LibrarySession {
     ///   ``nothingAdded``.
     public init(auth: AuthClient, cloud: RPMCloudClient, community: RPMCommunityClient,
                 library: CloudLibrary, plays: PlayLog, listens: ListenLog, radioListens: RadioListens,
-                playDevice: PlayDevice, additions: @escaping Additions) {
+                listPlays: ListPlays, playDevice: PlayDevice, additions: @escaping Additions) {
         self.additions = additions
         self.auth = auth
         self.cloud = cloud
@@ -91,6 +95,7 @@ public final class LibrarySession {
         self.plays = plays
         self.listens = listens
         self.radioListens = radioListens
+        self.listPlays = listPlays
         self.playDevice = playDevice
     }
 
@@ -324,6 +329,7 @@ public final class LibrarySession {
         // were kept, the next account would send the previous account's unsent plays as its own.
         await plays.forget()
         await listens.forget()
+        await listPlays.forget()
         playDevice.forget()
 
         albums = []
@@ -398,6 +404,9 @@ public final class LibrarySession {
 
         let listened = await radioListens.top(QuickPicks.count)
 
+        // The lists started on every device, for the quick selection's lists.
+        let listsPlayed = await listPlays.everythingPlayed()
+
         // Read here, before the records are looked at. Everything after this line runs after the
         // last `await`, so the records, the playlists and the shelf come from the same moment.
         let clock = await momentNow()
@@ -439,7 +448,8 @@ public final class LibrarySession {
                                 lists: HomeLists.offered(playlists, on: viewing),
                                 stations: heard.map(\.station.uuid), draw: homeDraw, radios: radios,
                                 songRecords: songRecords,
-                                moment: viewing.isOwn ? clock : nil, sets: playlists)
+                                moment: viewing.isOwn ? clock : nil, sets: playlists,
+                                quickLists: HomeLists.quick(playlists, on: viewing, played: listsPlayed))
     }
 
     /// Reads the collection's playlists if they have not been read, and works home out again with
@@ -462,10 +472,24 @@ public final class LibrarySession {
         await PlaysSync.run(log: plays, client: cloud, mine: playDevice.id)
         await ListensSync.run(log: listens, client: cloud, mine: playDevice.id)
         await StationListensSync.run(log: radioListens, client: cloud)
+        // The lists' plays under the same id as the listens, as every app sends them.
+        await ListPlaysSync.run(log: listPlays, client: cloud, mine: playDevice.id)
 
         // Counts that arrive after home is settled change the answer for every row, so home is
         // worked out again.
         if !albums.isEmpty { await settleHome() }
+    }
+
+    /// Counts one start of a list: its Play key, Shuffle, or a song tapped on its own page. The
+    /// one place every head counts a list's play; see ``ListPlays``. A list on another account's
+    /// shelf, and nil, count nothing.
+    ///
+    /// The count is written by a task of its own, so it never holds up the play.
+    public func countPlay(of set: PlaylistSet?) {
+        guard let set, let key = ListPlays.key(of: set) else { return }
+        let at = Int64(Date().timeIntervalSince1970 * 1000)
+        let log = listPlays
+        Task { await log.note(key, at: at) }
     }
 
     // ── the playlists ──

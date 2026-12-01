@@ -47,6 +47,17 @@ struct RecordPage: View {
         }
     }
 
+    /// The list this page starts, or nil for a record. Play, Shuffle and a song chosen here count
+    /// one play of it (`LibrarySession.countPlay`). The favourite songs count as the computer's
+    /// Favourite tracks list, as the phone shows them.
+    private var counted: PlaylistSet? {
+        switch of {
+        case .album: return nil
+        case .list(let set): return set
+        case .favourites(let tracks): return GeneratedLists.marked(tracks, among: model.session.playlists)
+        }
+    }
+
     /// The list's order while a row is being moved, with the row where the keys have carried it.
     @State private var working: [CloudTrack]?
     /// The row being moved: where it started and where it is now.
@@ -221,7 +232,7 @@ struct RecordPage: View {
             // same three.
             HStack(spacing: 28) {
                 Button {
-                    model.shuffle(tracks)
+                    model.shuffle(tracks, list: counted)
                     screens.playerShown = true
                 } label: {
                     Image(systemName: "shuffle")
@@ -233,7 +244,7 @@ struct RecordPage: View {
                 .accessibilityLabel(isAlbum ? Loc.get("AlbumGrid_Shuffle") : Loc.get("AlbumMenu_Shuffle"))
 
                 Button {
-                    model.play(tracks, from: 0)
+                    model.play(tracks, from: 0, list: counted)
                     screens.playerShown = true
                 } label: {
                     Image(systemName: "play.fill")
@@ -251,7 +262,7 @@ struct RecordPage: View {
                 // Rate album.
                 Menu {
                     Button(isAlbum ? Loc.get("AlbumGrid_Shuffle") : Loc.get("AlbumMenu_Shuffle"), systemImage: "shuffle") {
-                        model.shuffle(tracks)
+                        model.shuffle(tracks, list: counted)
                         screens.playerShown = true
                     }
                     Button(Loc.get("Tv_Album_AddToQueue"), systemImage: "text.append") {
@@ -400,7 +411,7 @@ struct RecordPage: View {
                     TrackRow(track: track,
                              number: isAlbum ? ((track.tags?.trackNumber ?? 0) > 0 ? track.tags!.trackNumber : at + 1) : at + 1,
                              album: albums[AlbumGrouping.key(for: track)],
-                             line: rowLine, queue: tracks, at: at, move: rowMove(at: at))
+                             line: rowLine, queue: tracks, at: at, move: rowMove(at: at), list: counted)
                         .focused($focusedRow, equals: at)
                 }
             }
@@ -517,6 +528,9 @@ struct TrackRow: View {
     let at: Int
     /// How this row moves in its list, on a list that may be rearranged; nil everywhere else.
     var move: RowMove? = nil
+    /// The list these rows are, on a list's page: choosing a row counts one play of it. Nil
+    /// everywhere else.
+    var list: PlaylistSet? = nil
 
     var body: some View {
         let playing = model.player.current?.rpmId == track.rpmId
@@ -524,7 +538,7 @@ struct TrackRow: View {
         Button {
             // Select places a row being moved; otherwise it plays the list from here.
             if moving { move?.place(); return }
-            model.play(queue, from: at)
+            model.play(queue, from: at, list: list)
             screens.playerShown = true
         } label: {
             HStack(spacing: 22) {
@@ -586,7 +600,7 @@ struct TrackRow: View {
         }
         .contextMenu {
             if !moving {
-                TrackMenu(track: track, queue: queue, at: at)
+                TrackMenu(track: track, queue: queue, at: at, list: list)
                 if let move {
                     Button(Loc.get("Viz_QueueMove"), systemImage: "arrow.up.arrow.down") { move.begin() }
                 }
@@ -613,10 +627,12 @@ struct TrackMenu: View {
     let track: CloudTrack
     let queue: [CloudTrack]
     let at: Int
+    /// The list `queue` is, on a list's page: Play counts one play of it. Nil everywhere else.
+    var list: PlaylistSet? = nil
 
     var body: some View {
         Button(Loc.get("AlbumMenu_Play"), systemImage: "play.fill") {
-            model.play(queue, from: at)
+            model.play(queue, from: at, list: list)
             screens.playerShown = true
         }
         Button(Loc.get("AlbumMenu_PlayNext"), systemImage: "text.line.first.and.arrowtriangle.forward") {

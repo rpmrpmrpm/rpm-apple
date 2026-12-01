@@ -643,8 +643,8 @@ private struct QuickEntry: View {
             }
         case .playlist:
             if let set = HomeLists.set(named: pick.key, in: model.session.playlists) {
-                Button(Loc.get("Playlists_Play"), systemImage: "play.fill") { model.play(set.tracks, from: 0) }
-                Button(Loc.get("AlbumMenu_Shuffle"), systemImage: "shuffle") { model.shuffle(set.tracks) }
+                Button(Loc.get("Playlists_Play"), systemImage: "play.fill") { model.play(set.tracks, from: 0, list: set) }
+                Button(Loc.get("AlbumMenu_Shuffle"), systemImage: "shuffle") { model.shuffle(set.tracks, list: set) }
             }
         case .station:
             if let station = model.session.homeStations[pick.key] { StationMenu(station: station) }

@@ -136,10 +136,13 @@ public struct HomeScreen: Sendable, Equatable {
     ///   desktop.
     /// - Parameter sets: The playlists the names in `lists` stand for, generated lists among them,
     ///   for the clock to choose from. Read only when `moment` is given.
+    /// - Parameter quickLists: The lists the quick selection deals, by name, the last played first
+    ///   (``HomeLists/quick(_:on:played:)``). Nil deals `lists`.
     public static func build(shelf: [HomeAlbum], songs: [String], lists: [String],
                              stations: [String], draw: Int, radios: [String] = [],
                              songRecords: [String: String] = [:],
-                             moment: HomeMoment? = nil, sets: [PlaylistSet] = []) -> HomeScreen {
+                             moment: HomeMoment? = nil, sets: [PlaylistSet] = [],
+                             quickLists: [String]? = nil) -> HomeScreen {
         let gate = HomeGate.of(albums: shelf.count)
         let length = HomeShelf.rowLength
 
@@ -203,7 +206,7 @@ public struct HomeScreen: Sendable, Equatable {
         return HomeScreen(gate: gate, strip: strip, rows: rows, lists: rowLists,
                           quickPicks: picks(songs: songs,
                                             played: HomeShelf.listened(shelf, count: QuickPicks.count * 3),
-                                            lists: lists, stations: stations, radios: radios,
+                                            lists: quickLists ?? lists, stations: stations, radios: radios,
                                             recordOf: recordOf(shelf: shelf, songRecords: songRecords)))
     }
 

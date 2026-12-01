@@ -86,4 +86,88 @@ struct HomeListsTests {
 
         #expect(HomeLists.offered(sets, on: .own).count == HomeLists.generatedCount)
     }
+
+    // ── the lists in the quick selection ──
+
+    /// A generated list with its cut, so it has a key to be counted under.
+    private func mood(_ name: String, _ kind: String, genre: String? = nil, decade: Int = 0,
+                      shelf: CloudShelf = .own) -> PlaylistSet {
+        PlaylistSet(id: "\u{1}mood/" + name, name: name, tracks: [], missing: 0, folder: [], stamp: 0,
+                    shelf: shelf, origin: .generated,
+                    cut: GeneratedCut(kind: kind, genre: genre, decade: decade))
+    }
+
+    private func played(_ at: Int64, plays: Int = 1) -> ListPlays.Played {
+        ListPlays.Played(plays: plays, lastPlayedAt: at)
+    }
+
+    /// The key is the same on every app: the kind as the desktop spells it, the genre or nothing,
+    /// the decade or 0. A playlist somebody made is keyed on its cloud id.
+    @Test func everyListIsCountedUnderTheKeyEveryAppUses() {
+        #expect(ListPlays.key(of: mood("Calm", "Calm")) == "generated:Calm||0")
+        #expect(ListPlays.key(of: mood("Calm Rock", "Calm", genre: "Rock")) == "generated:Calm|Rock|0")
+        #expect(ListPlays.key(of: mood("1980s", "Decade", decade: 1980)) == "generated:Decade||1980")
+        #expect(ListPlays.key(of: set("Road trip", id: "p1", origin: .stored)) == "playlist:p1")
+    }
+
+    /// Only the listener's own lists are counted: a borrowed shelf's plays are not the owner's. A
+    /// generated list without a cut, and a key longer than the store takes, are not counted either.
+    @Test func aBorrowedListOrAListWithNoCutHasNoKey() {
+        #expect(ListPlays.key(of: mood("Calm", "Calm", shelf: .of("lender"))) == nil)
+        #expect(ListPlays.key(of: set("Road trip", id: "p1", origin: .stored, shelf: .of("lender"))) == nil)
+        #expect(ListPlays.key(of: set("Chill")) == nil)
+        #expect(ListPlays.key(of: set("Long", id: String(repeating: "x", count: 300), origin: .stored)) == nil)
+    }
+
+    /// The lists last played come first, on any device, the listener's own playlists among them.
+    @Test func theQuickSelectionsListsAreTheLastPlayedFirst() {
+        let sets = [mood("Calm", "Calm"), mood("Focus", "Focus"), mood("Party", "Party"),
+                    set("Road trip", id: "p1", origin: .stored)]
+        let plays = ["generated:Focus||0": played(100),
+                     "playlist:p1": played(300),
+                     "generated:Party||0": played(200)]
+
+        let quick = HomeLists.quick(sets, on: .own, played: plays)
+
+        #expect(Array(quick.prefix(3)) == ["Road trip", "Party", "Focus"])
+    }
+
+    /// Fewer lists played than the selection holds: the rest is what the lists row offers, in its
+    /// own order, each list once.
+    @Test func theRestIsFilledWithTheOfferedListsWithoutRepeats() {
+        let sets = [mood("Calm", "Calm"), mood("Focus", "Focus"), mood("Party", "Party")]
+
+        let quick = HomeLists.quick(sets, on: .own, played: ["generated:Party||0": played(200)])
+
+        #expect(quick == ["Party", "Calm", "Focus"])
+    }
+
+    /// Nothing played: the selection is exactly what is offered today.
+    @Test func nothingPlayedDealsWhatIsOffered() {
+        let sets = (1...10).map { mood("List \($0)", "Kind\($0)") }
+
+        #expect(HomeLists.quick(sets, on: .own, played: [:]) == HomeLists.offered(sets, on: .own))
+    }
+
+    /// Never more lists than the lists row offers, however many have been played.
+    @Test func noMoreListsThanTheRowOffers() {
+        let sets = (1...12).map { mood("List \($0)", "Kind\($0)") }
+        var plays: [String: ListPlays.Played] = [:]
+        for i in 1...12 { plays["generated:Kind\(i)||0"] = played(Int64(i)) }
+
+        let quick = HomeLists.quick(sets, on: .own, played: plays)
+
+        #expect(quick.count == HomeLists.generatedCount)
+        #expect(quick.first == "List 12")
+    }
+
+    /// On a borrowed shelf the plays are the borrower's, so the lists are offered as they are.
+    @Test func aBorrowedShelfIgnoresThePlays() {
+        let lender = CloudShelf.of("lender")
+        let sets = [mood("Calm", "Calm", shelf: lender), mood("Party", "Party", shelf: lender)]
+
+        let quick = HomeLists.quick(sets, on: lender, played: ["generated:Party||0": played(200)])
+
+        #expect(quick == HomeLists.offered(sets, on: lender))
+    }
 }

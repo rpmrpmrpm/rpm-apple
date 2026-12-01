@@ -325,6 +325,7 @@ struct PlaylistReadOrderTests {
             plays: PlayLog(inMemory: true),
             listens: ListenLog(inMemory: true),
             radioListens: RadioListens(file: nil),
+            listPlays: ListPlays(inMemory: true),
             playDevice: PlayDevice(store: defaults),
             additions: additions)
     }
