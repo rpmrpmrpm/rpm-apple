@@ -5343,6 +5343,111 @@
 /* Explains the artwork cache on the iPhone profile, under its size. */
 "Rpm_Profile_ArtCacheDetail" = "封面保存在这台手机上，因此会立即显示。需要时会重新下载。";
 
+/* Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): the tab with everything the person posted. */
+"Rpm_Profile_TabAll" = "全部动态";
+
+/* Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): the tab with the person's album reviews. */
+"Rpm_Profile_TabReviews" = "评论";
+
+/* Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): the tab with the songs, albums and stations the person hearted. */
+"Rpm_Profile_TabFavorites" = "收藏";
+
+/* Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): the tab with the replies the person wrote. */
+"Rpm_Profile_TabReplies" = "回复";
+
+/* Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): the tab with the songs, albums and stations the person recommends. */
+"Rpm_Profile_TabRecommendations" = "推荐";
+
+/* Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): shown in a tab whose server answer is not available yet. */
+"Rpm_Profile_TabNotReady" = "页面的这一部分还没准备好，请稍后再试。";
+
+/* Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): the Reviews tab on your own page when it is empty. */
+"Rpm_Profile_ReviewsEmptyOwn" = "你还没有评论过专辑。打开一张你喜欢的专辑，告诉大家为什么。";
+
+/* Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): the Reviews tab on someone else's page when it is empty. */
+"Rpm_Profile_ReviewsEmpty" = "还没有评论。";
+
+/* Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): the Replies tab on your own page when it is empty. */
+"Rpm_Profile_RepliesEmptyOwn" = "你的回复会显示在这里。去动态里加入一段对话吧。";
+
+/* Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): the Replies tab on someone else's page when it is empty. */
+"Rpm_Profile_RepliesEmpty" = "还没有回复。";
+
+/* Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): the line over a reply in the Replies tab; {0} is the name of the person replied to. */
+"Rpm_Profile_RepliedTo" = "回复了 %1$@";
+
+/* Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): the Recommendations tab on your own page when it is empty. */
+"Rpm_Profile_RecommendationsEmptyOwn" = "分享你停不下来的音乐。推荐一首歌、一张专辑或一个电台，它就会出现在这里。";
+
+/* Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): the Recommendations tab on someone else's page when it is empty. */
+"Rpm_Profile_RecommendationsEmpty" = "还没有推荐。";
+
+/* Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): the button on your own Recommendations tab that starts a recommendation. */
+"Rpm_Profile_RecommendSomething" = "推荐点什么";
+
+/* Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): menu item on a song, album or station that recommends it on your page. */
+"Rpm_Profile_Recommend" = "推荐";
+
+/* Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): the line over a recommended song. */
+"Rpm_Profile_RecommendsSong" = "推荐了一首歌";
+
+/* Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): the line over a recommended album. */
+"Rpm_Profile_RecommendsAlbum" = "推荐了一张专辑";
+
+/* Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): the line over a recommended radio station. */
+"Rpm_Profile_RecommendsStation" = "推荐了一个电台";
+
+/* Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): placeholder of the note under a recommendation. */
+"Rpm_Profile_RecommendNote" = "说说为什么（可选）";
+
+/* Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): the button that sends a recommendation. */
+"Rpm_Profile_RecommendSend" = "推荐";
+
+/* Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): the bar shown after a recommendation was sent. */
+"Rpm_Profile_RecommendSent" = "已推荐，现在在你的主页上了。";
+
+/* Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): title of the panel that picks what to recommend. */
+"Rpm_Profile_RecommendPick" = "你想推荐什么？";
+
+/* Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): placeholder of the search in the recommend panel. */
+"Rpm_Profile_RecommendSearch" = "搜索你的收藏和电台";
+
+/* Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): the recommend panel's shortcut to what is playing now. */
+"Rpm_Profile_RecommendPlaying" = "正在播放";
+
+/* Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): desktop hint on your own Recommendations tab. */
+"Rpm_Profile_RecommendHowDesktop" = "右键点击一首歌、一张专辑或一个电台，然后选择“推荐”。";
+
+/* Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): shown when sending a recommendation failed. */
+"Rpm_Profile_RecommendFailed" = "你的推荐没能发送。请检查网络后再试一次。";
+
+/* Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): the switch on your own Favourites tab. */
+"Rpm_Profile_FavoritesShare" = "在我的主页上显示我的收藏";
+
+/* Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): the line under the switch on your own Favourites tab. */
+"Rpm_Profile_FavoritesShareHint" = "任何打开你主页的人都能看到你点过爱心的歌曲、专辑和电台。关闭后，它们会从你的主页上移除。";
+
+/* Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): the Favourites tab on your own page when it is empty. */
+"Rpm_Profile_FavoritesEmptyOwn" = "给你喜欢的歌曲、专辑和电台点个爱心，它们就会出现在这里。";
+
+/* Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): the Favourites tab on someone else's page when it is empty. */
+"Rpm_Profile_FavoritesEmpty" = "还没有收藏。";
+
+/* Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): the Favourites tab on someone's page who keeps favourites private; {0} is their name. */
+"Rpm_Profile_FavoritesHidden" = "%1$@ 没有分享收藏。";
+
+/* Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): section heading in the Favourites tab. */
+"Rpm_Profile_FavoritesSongs" = "歌曲";
+
+/* Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): section heading in the Favourites tab. */
+"Rpm_Profile_FavoritesAlbums" = "专辑";
+
+/* Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): section heading in the Favourites tab. */
+"Rpm_Profile_FavoritesStations" = "电台";
+
+/* Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): the link that opens a whole Favourites section. */
+"Rpm_Profile_ShowAll" = "显示全部";
+
 /* Subtitle of the iPhone queue panel when one track is left after this one. */
 "Rpm_Queue_ToComeOne" = "还有 1 首";
 
