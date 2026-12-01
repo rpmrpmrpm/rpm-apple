@@ -5,9 +5,10 @@ import RPMLibrary
 /// What goes behind a generated list's frame, in the same order as the desktop. The rule is kept in
 /// one place, so every screen gives the same answer.
 struct ListBehindTests {
-    /// The five lists that stand on the room take that place before anything stored for them is used.
-    @Test func theFiveRoomedListsStandOnTheRoom() {
-        for kind in ["RightNow", "OnRepeat", "FavoriteTracks", "FirstListens", "LovedAndForgotten"] {
+    /// Every list made from listening stands on the room, before anything stored for it is used.
+    @Test func everyListeningListStandsOnTheRoom() {
+        for kind in ["RightNow", "OnRepeat", "FavoriteTracks", "FirstListens", "LovedAndForgotten", "Rediscover", "LateNight",
+                     "MostPlayed", "RecentlyAdded", "RecentlyPlayed", "NeverPlayed", "PlayedNotLoved", "KeepSkipping"] {
             #expect(ListBehind.of(GeneratedCut(kind: kind, genre: nil, decade: 0)) == .room, "\(kind)")
         }
     }
@@ -22,7 +23,8 @@ struct ListBehindTests {
     /// A generated list with neither shows the picture the computer stored for it. So does a list
     /// somebody made.
     @Test func everythingElseShowsItsStoredPicture() {
-        let bare = GeneratedCut(kind: "Calm", genre: nil, decade: 1990)
+        // Every mood list ships a photograph now; a genre no shelf has is the one left without.
+        let bare = GeneratedCut(kind: "Calm", genre: "No such shelf", decade: 0)
         #expect(!PlaylistPhotos.has(bare))
         #expect(ListBehind.of(bare) == .stored)
         #expect(ListBehind.of(nil) == .stored)

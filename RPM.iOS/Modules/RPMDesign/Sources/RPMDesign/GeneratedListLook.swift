@@ -90,12 +90,14 @@ public enum GeneratedListLook {
 
     /// Which lists stand on the room, and which keep the picture they already have.
     ///
-    /// **Not the same question as whether a list is framed.** Every generated list is framed. These five have
-    /// nothing else to put behind the window. They get the frame and its styling only, and not the metaball
-    /// picture.
+    /// **Not the same question as whether a list is framed.** Every generated list is framed. Every list made
+    /// from listening stands on the room (the desktop's `CoverOverlay.Roomed`): they get the frame and its
+    /// styling, and not a picture. The mood lists keep their photograph or figure.
     public static func roomed(kind: String) -> Bool {
         switch kind {
-        case "RightNow", "OnRepeat", "FavoriteTracks", "FirstListens", "LovedAndForgotten": return true
+        case "RightNow", "OnRepeat", "FavoriteTracks", "FirstListens", "LovedAndForgotten", "Rediscover", "LateNight",
+             "MostPlayed", "RecentlyAdded", "RecentlyPlayed", "NeverPlayed", "PlayedNotLoved", "KeepSkipping":
+            return true
         default: return false
         }
     }

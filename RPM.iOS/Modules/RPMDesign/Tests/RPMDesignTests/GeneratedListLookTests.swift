@@ -185,14 +185,15 @@ struct GeneratedListLookTests {
 
     // ── which lists stand on the room ──
 
-    /// The five lists that stand on the room, and no others. Every generated list gets a frame.
-    /// These five have no picture of their own to put behind the window.
-    @Test func fiveListsStandOnTheRoom() {
-        for kind in ["RightNow", "OnRepeat", "FavoriteTracks", "FirstListens", "LovedAndForgotten"] {
+    /// Every list made from listening stands on the room, and no mood list does. Every generated list
+    /// gets a frame.
+    @Test func everyListeningListStandsOnTheRoom() {
+        for kind in ["RightNow", "OnRepeat", "FavoriteTracks", "FirstListens", "LovedAndForgotten", "Rediscover", "LateNight",
+                     "MostPlayed", "RecentlyAdded", "RecentlyPlayed", "NeverPlayed", "PlayedNotLoved", "KeepSkipping"] {
             #expect(GeneratedListLook.roomed(kind: kind), "\(kind) should stand on the room")
         }
 
-        for kind in ["Calm", "Decade", "MostPlayed", "LateNight", "NeverPlayed"] {
+        for kind in ["Calm", "Decade", "Melancholy", "Happy", "Zen", "Classical"] {
             #expect(!GeneratedListLook.roomed(kind: kind), "\(kind) keeps its own picture")
         }
     }
