@@ -8497,6 +8497,9 @@
 /* Heading over the row of the listener's country's most played stations on the phone's radio home. */
 "Radio_HomeLocal" = "Local stations";
 
+/* Heading over the row of all the listener's saved (hearted) stations on the phone's radio home, drawn like the Local stations row (Radio_HomeLocal). */
+"Radio_HomeSavedStations" = "Your saved stations";
+
 /* Heading over the row of the world's most played stations on the phone's radio home. */
 "Radio_HomePopular" = "Most popular";
 

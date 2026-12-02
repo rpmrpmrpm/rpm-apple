@@ -8497,6 +8497,9 @@
 /* Heading over the row of the listener's country's most played stations on the phone's radio home. */
 "Radio_HomeLocal" = "本地电台";
 
+/* Heading over the row of all the listener's saved (hearted) stations on the phone's radio home, drawn like the Local stations row (Radio_HomeLocal). */
+"Radio_HomeSavedStations" = "你保存的电台";
+
 /* Heading over the row of the world's most played stations on the phone's radio home. */
 "Radio_HomePopular" = "最受欢迎";
 

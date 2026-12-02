@@ -18,6 +18,8 @@ import RPMArt
 ///   stations, then stations suggested from the genres they listen to
 ///   (``RadioHomePicks/quick(pinned:saved:suggested:most:)``). A long press on any station pins it
 ///   here (``Holds``).
+/// - **A row of the saved stations**: every one of them, in the order they were saved, drawn as
+///   the local stations are. Left out while there are none.
 /// - **A row of local stations**: the most played stations of the listener's country. Left out
 ///   when the directory has none for that country: the stations read then are the world's, and the
 ///   last row already shows those.
@@ -103,6 +105,8 @@ public struct RadioHome: View {
 
     /// Everything the page draws, worked out once per body.
     private struct Shown {
+        /// Every saved station, in the order they were saved.
+        let saved: [RadioStation]
         let local: [RadioStation]
         let popular: [RadioStation]
         let banner: [StationPick]
@@ -155,8 +159,8 @@ public struct RadioHome: View {
         let suggested = RadioHomePicks.suggested(from, known: theirs)
         let quick = RadioHomePicks.quick(pinned: pinned, saved: savedShown, suggested: suggested)
 
-        return Shown(local: localShown, popular: popularShown, banner: banner, quick: quick,
-                     genres: genres,
+        return Shown(saved: savedShown, local: localShown, popular: popularShown, banner: banner,
+                     quick: quick, genres: genres,
                      why: Dictionary(banner.map { ($0.station.uuid, $0.why) },
                                      uniquingKeysWith: { first, _ in first }))
     }
@@ -205,6 +209,11 @@ public struct RadioHome: View {
                 banner(shown)
 
                 quickSelection(shown.quick)
+
+                if !shown.saved.isEmpty {
+                    StationShelf(heading: Loc.get("Radio_HomeSavedStations"), stations: shown.saved,
+                                 onTune: onTune)
+                }
 
                 if !shown.local.isEmpty {
                     StationShelf(heading: Loc.get("Radio_HomeLocal"), stations: shown.local,
