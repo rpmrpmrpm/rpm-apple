@@ -715,6 +715,10 @@ struct RootView: View {
         } message: {
             Text(Loc.get("Crash_PromptBody"))
         }
+        // The online heartbeat beats while the app is on the screen (or playing; see `playerWatch`).
+        .onChange(of: phase, initial: true) { _, now in
+            model.presence.set(foreground: now != .background)
+        }
         // **Returning to the foreground reads the playlists again.** Only the playlists are read:
         // the wall has its own key, and reading a whole library is expensive, while reading the
         // playlists when nothing changed is one request. The read does not change the screen
@@ -1309,9 +1313,11 @@ struct RootView: View {
                     // came from.
                     tab = model.player.wasTheRadio ? .radio : .library
                 }
-                // The opening sound gives way to the music, as the desktop's does.
+                // The opening sound gives way to the music, as the desktop's does. The online heartbeat goes on in
+                // the background while something plays.
                 .onChange(of: model.player.isPlaying) { _, playing in
                     if playing { OpeningSound.stop() }
+                    model.presence.set(playing: playing)
                 }
         }
     }
@@ -1636,6 +1642,13 @@ struct RootView: View {
                     onFeedback: model.diagnostics.offersFeedback ? { openFeedback() } : nil,
                     sharesListening: Binding(get: { model.sharesListening },
                                              set: { on in Task { await model.setSharesListening(on) } }),
+                    sharesPresence: Binding(get: { model.sharesPresence },
+                                            set: { on in Task { await model.setSharesPresence(on) } }),
+                    // Only a supporter has the glow, so only a supporter is offered the switch.
+                    profileGlow: model.offersGlow
+                        ? Binding<Bool>(get: { model.profileGlow },
+                                        set: { on in Task { await model.setProfileGlow(on) } })
+                        : nil,
                     backToTop: settingsTops)
             .task { await model.readCacheSize() }
             .task { await model.readSharing() }
@@ -2429,6 +2442,8 @@ struct RootView: View {
                                 return .failed(own.editTrouble)
                             },
                             post: { ask in await own.post(song: feedPlaying, ask: ask) },
+                            sharesPresence: model.sharesPresence,
+                            setSharesPresence: { on in await model.setSharesPresence(on) },
                             onClearTrouble: { own.editTrouble = nil },
                             onDone: { finished in finishSetup(own, finished) })
             .task { if own.profile == nil { await own.read() } }

@@ -34,26 +34,36 @@ struct FeedIntroPageTests {
 /// The profile setup: its steps in order, and the step that saves.
 @Suite("The profile setup")
 struct ProfileSetupStepTests {
-    @Test("five steps, numbered from one: name, pictures, badge, background, first post")
+    @Test("six steps, numbered from one: name, pictures, badge, background, online, first post")
     func order() {
-        #expect(ProfileSetupStep.allCases == [.name, .pictures, .badge, .background, .post])
-        #expect(ProfileSetupStep.count == 5)
+        #expect(ProfileSetupStep.allCases == [.name, .pictures, .badge, .background, .online, .post])
+        #expect(ProfileSetupStep.count == 6)
         #expect(ProfileSetupStep.name.number == 1)
-        #expect(ProfileSetupStep.post.number == 5)
+        #expect(ProfileSetupStep.online.number == 5)
+        #expect(ProfileSetupStep.post.number == 6)
     }
 
     @Test("each step leads to the next and back to the one before")
     func walk() {
         #expect(ProfileSetupStep.name.previous == nil)
         #expect(ProfileSetupStep.name.next == .pictures)
-        #expect(ProfileSetupStep.background.next == .post)
+        #expect(ProfileSetupStep.background.next == .online)
+        #expect(ProfileSetupStep.online.next == .post)
         #expect(ProfileSetupStep.post.next == nil)
-        #expect(ProfileSetupStep.post.previous == .background)
+        #expect(ProfileSetupStep.post.previous == .online)
+        #expect(ProfileSetupStep.online.previous == .background)
     }
 
-    @Test("only going on from the background saves")
+    @Test("only going on from the background saves the page, and only the online step saves its switch")
     func saves() {
         #expect(ProfileSetupStep.allCases.filter(\.saves) == [.background])
+        #expect(ProfileSetupStep.allCases.filter(\.savesOnline) == [.online])
+    }
+
+    @Test("the online step has its own title and words")
+    func onlineWords() {
+        #expect(ProfileSetupStep.online.titleKey == "ProfileSetup_OnlineTitle")
+        #expect(ProfileSetupStep.online.bodyKey == "ProfileSetup_OnlineBody")
     }
 
     @Test("a refused name sends the setup back to the name step")

@@ -83,6 +83,13 @@ public struct ProfilePage: View {
     /// decides, because the reader's own profile does not say; their plan does.
     private let supporter: Bool
 
+    /// The dot left of the name: true online, false offline, nil no dot at all (the owner does not show it). The
+    /// caller decides: on the reader's own page it follows their own switch at once.
+    private let online: Bool?
+
+    /// Whether a supporter's photo sparkles. The gold ring stays either way.
+    private let glow: Bool
+
     /// The tab shown under the header, and what the tabs other than All posts hold.
     @Binding private var tab: ProfileTab
     private let tabs: ProfileTabsShown
@@ -102,6 +109,7 @@ public struct ProfilePage: View {
                 draft: Binding<String>, withSong: Binding<Bool>,
                 coverFor: @escaping ReviewCoverSource,
                 actions: ProfileActions, isSample: Bool = false, supporter: Bool = false,
+                online: Bool? = nil, glow: Bool = true,
                 tab: Binding<ProfileTab> = .constant(.all), tabs: ProfileTabsShown = ProfileTabsShown()) {
         self.profile = profile
         self.isOwn = isOwn
@@ -120,6 +128,8 @@ public struct ProfilePage: View {
         self.actions = actions
         self.isSample = isSample
         self.supporter = supporter
+        self.online = online
+        self.glow = glow
         self._tab = tab
         self.tabs = tabs
     }
@@ -197,6 +207,11 @@ public struct ProfilePage: View {
 
             if let profile {
                 HStack(spacing: 8) {
+                    // Whether the owner is online, left of the name; nothing at all when they do not show it.
+                    if let online {
+                        PresenceDot(online: online)
+                    }
+
                     // A supporter's name is in gold, with the supporter's heart beside it. A developer's name is in
                     // the developers' colour, with their mark.
                     Text(profile.displayName)
@@ -278,9 +293,9 @@ public struct ProfilePage: View {
                 }
             }
         }
-        // The glow is laid over the lines under the photo too, so it can drift over the name.
+        // The glow is laid over the lines under the photo too, so it can drift over the name. The owner can turn it off.
         .overlay(alignment: .top) {
-            if supporter {
+            if supporter && glow {
                 SupporterSparkles(photo: Self.photoSize)
                     .offset(y: Self.bannerTall - Self.photoLift - Self.photoSize * SupporterSparkles.above)
             }
@@ -663,6 +678,22 @@ struct PostCard: View {
         .background { RoundedRectangle(cornerRadius: 12, style: .continuous).fill(RPMInk.white(0x12 / 255)) }
         .contentShape(Rectangle())
         .onTapGesture(perform: onOpen)
+    }
+}
+
+/// The dot left of a name on a profile page: green while the person is online, a faint white while they are not.
+struct PresenceDot: View {
+    let online: Bool
+
+    /// The green of the dot while the person is online, `#34C759`, as on the other apps.
+    static let green = Color(red: 0x34 / 255, green: 0xC7 / 255, blue: 0x59 / 255)
+
+    var body: some View {
+        Circle()
+            .fill(online ? Self.green : RPMInk.white(0.35))
+            .frame(width: 10, height: 10)
+            .accessibilityElement()
+            .accessibilityLabel(Loc.get(online ? "Rpm_Profile_PresenceOnline" : "Rpm_Profile_PresenceOffline"))
     }
 }
 

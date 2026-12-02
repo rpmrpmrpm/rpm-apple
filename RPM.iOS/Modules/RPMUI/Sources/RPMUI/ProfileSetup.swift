@@ -24,7 +24,9 @@ public enum SetupSave {
 /// 3. **Badge**: the badge under the name and its colour.
 /// 4. **Background**: what the page is drawn on. Every step stands on the background chosen, so a choice shows at
 ///    once.
-/// 5. **First post**: the post box without its own Post key, and three first words to start from (``SetupIdeas``).
+/// 5. **Online**: one switch for the dot beside the name that shows when the reader is online. Off unless it is on
+///    already; going on with it changed saves it (`PUT profile/presence-sharing`).
+/// 6. **First post**: the post box without its own Post key, and three first words to start from (``SetupIdeas``).
 ///    The key at the foot posts and ends the setup; Skip for now ends it without posting.
 ///
 /// Going on from the background saves the steps before it (the edit page's save), so the first post goes out under
@@ -48,6 +50,8 @@ public struct ProfileSetup: View {
     private let checkUsername: (String) async -> RPMNameAvailability?
     private let save: @MainActor (ProfileEdit) async -> SetupSave
     private let post: @MainActor (_ ask: Bool) async -> PostResult
+    private let sharesPresence: Bool
+    private let setSharesPresence: @MainActor (Bool) async -> Void
     private let onClearTrouble: () -> Void
     private let onDone: (_ finished: Bool) -> Void
 
@@ -63,6 +67,11 @@ public struct ProfileSetup: View {
     /// A photo of the artist the reader is playing, for a banner that follows what they play.
     @State private var playingPhoto: URL?
 
+    /// The online step's switch, and what it was when the step was shown: it is saved only when it changed.
+    @State private var online = false
+    @State private var onlineAtStart = false
+    @State private var savingOnline = false
+
     /// - Parameters:
     ///   - profile: the reader's own profile; nil while it is read. ``readTrouble`` says why it could not be.
     ///   - isSample: the page shows the sample, as the edit page is told.
@@ -74,6 +83,8 @@ public struct ProfileSetup: View {
     ///   - artistPhoto: finds a photo of an artist (and the record playing), for the banner card.
     ///   - save: saves what was changed (the edit page's save).
     ///   - post: posts the draft; with `ask`, a post the server finds may offend is held back.
+    ///   - sharesPresence: whether the reader shows when they are online now, for the online step's switch.
+    ///   - setSharesPresence: saves the online step's switch, when it was changed.
     ///   - onClearTrouble: forgets ``trouble``, as a step is left.
     ///   - onDone: ends the setup; true when it was gone through to the end, false when it was closed early.
     public init(profile: RPMProfile?, readTrouble: String?, isSample: Bool, photo: URL?, banner: URL?,
@@ -83,6 +94,8 @@ public struct ProfileSetup: View {
                 checkUsername: @escaping (String) async -> RPMNameAvailability?,
                 save: @escaping @MainActor (ProfileEdit) async -> SetupSave,
                 post: @escaping @MainActor (_ ask: Bool) async -> PostResult,
+                sharesPresence: Bool = false,
+                setSharesPresence: @escaping @MainActor (Bool) async -> Void = { _ in },
                 onClearTrouble: @escaping () -> Void,
                 onDone: @escaping (_ finished: Bool) -> Void) {
         self.profile = profile
@@ -101,6 +114,8 @@ public struct ProfileSetup: View {
         self.checkUsername = checkUsername
         self.save = save
         self.post = post
+        self.sharesPresence = sharesPresence
+        self.setSharesPresence = setSharesPresence
         self.onClearTrouble = onClearTrouble
         self.onDone = onDone
     }
@@ -236,6 +251,7 @@ public struct ProfileSetup: View {
         case .pictures: cards(edit, [.photo, .banner])
         case .badge: cards(edit, [.badges])
         case .background: cards(edit, [.background])
+        case .online: onlineSwitch
         case .post: firstPost
         }
     }
@@ -244,6 +260,21 @@ public struct ProfileSetup: View {
         ProfileEditCards(edit: edit, profile: profile, photo: photo, banner: banner, playingPhoto: playingPhoto,
                          unlocked: unlocked, checkUsername: checkUsername, parts: parts,
                          pictureFailed: $pictureFailed)
+    }
+
+    /// The online step: one switch in a card, as the edit page's cards are drawn.
+    private var onlineSwitch: some View {
+        Toggle(isOn: $online) {
+            Text(Loc.get("Rpm_Settings_ShowOnline"))
+                .font(RPMFont.display(15))
+                .foregroundStyle(.white)
+        }
+        .rpmControlTint()
+        .onChange(of: online) { _, _ in Haptics.pick() }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background { RoundedRectangle(cornerRadius: 22, style: .continuous).fill(RPMInk.white(0x12 / 255)) }
     }
 
     /// The last step: the post box, and the first words to start from. A tap on one puts it in the box.
@@ -277,7 +308,7 @@ public struct ProfileSetup: View {
     /// server takes; the last step's says whether it posts, and has Skip for now under it.
     private func foot(_ edit: ProfileEdit) -> some View {
         let last = step == .post
-        let busy = saving || sending
+        let busy = saving || sending || savingOnline
         let label = last ? Loc.get(SetupIdeas.finishKey(draft: draft)) : Loc.get("Wizard_Next")
         let ready = step != .name || (edit.nameValid && edit.usernameChosen)
 
@@ -332,6 +363,11 @@ public struct ProfileSetup: View {
     // ── going on ──
 
     private func go(to next: ProfileSetupStep) {
+        // The online switch starts where the reader's switch stands: off, or on when it is on already.
+        if next == .online, step != .online {
+            online = sharesPresence
+            onlineAtStart = sharesPresence
+        }
         Haptics.pick()
         withAnimation(.easeInOut(duration: 0.25)) { step = next }
     }
@@ -351,6 +387,18 @@ public struct ProfileSetup: View {
                     let names = ProfileSetupStep.nameTroubleKeys.map { Loc.get($0) }
                     if let said, names.contains(said) { go(to: .name) }
                 }
+            }
+        } else if from.savesOnline {
+            let chosen = online
+            let changed = chosen != onlineAtStart
+            Task {
+                if changed {
+                    savingOnline = true
+                    await setSharesPresence(chosen)
+                    savingOnline = false
+                    onlineAtStart = chosen
+                }
+                if let next = from.next { go(to: next) }
             }
         } else if from == .post {
             Task {
@@ -377,8 +425,13 @@ public struct ProfileSetup: View {
         return said
     }
 
-    /// Closing with changes not saved asks first.
+    /// Closing with changes not saved asks first. The online switch, changed on its step, is saved as the step is left.
     private func close(_ edit: ProfileEdit) {
+        if step.savesOnline, online != onlineAtStart {
+            let chosen = online
+            onlineAtStart = chosen
+            Task { await setSharesPresence(chosen) }
+        }
         if edit.changed { asking = true } else { onDone(false) }
     }
 

@@ -62,6 +62,30 @@ extension RPMCommunityClient {
         try await transport.sendVoid("DELETE", "profile/listening")
     }
 
+    /// Turns the dot beside the caller's name on or off (``RPMProfile/sharesPresence``). On also marks the caller
+    /// online now; off clears when they were last seen, so the dot goes at once.
+    public func setSharesPresence(_ on: Bool) async throws {
+        struct Body: Encodable { let sharesPresence: Bool }
+        try await transport.sendVoid("PUT", "profile/presence-sharing", body: Body(sharesPresence: on))
+    }
+
+    /// The heartbeat: the caller is here, with rpm running. The server keeps it only while the dot is on, so it may be
+    /// sent without knowing the switch.
+    public func notePresence() async throws {
+        try await transport.sendVoid("PUT", "profile/presence")
+    }
+
+    /// The caller is gone: signed out. The dot turns grey at once rather than after five minutes.
+    public func clearPresence() async throws {
+        try await transport.sendVoid("DELETE", "profile/presence")
+    }
+
+    /// Turns the sparkles around a supporter's photo on or off (``RPMProfile/glow``).
+    public func setGlow(_ on: Bool) async throws {
+        struct Body: Encodable { let glow: Bool }
+        try await transport.sendVoid("PUT", "profile/glow", body: Body(glow: on))
+    }
+
     /// What the caller's page is drawn on. See ``RPMPageGround``.
     public func setPageGround(_ ground: RPMPageGround) async throws {
         struct Body: Encodable { let ground: String }

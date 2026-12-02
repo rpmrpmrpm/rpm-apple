@@ -229,6 +229,18 @@ public struct RPMProfile: Codable, Hashable, Sendable {
     /// it. A phone that has not sent its hearts under this time sends them all (the first publish).
     public let favoritesSince: Int64
 
+    /// Whether the person shows when they are online: the dot beside their name. Off until they turn it on; only the
+    /// caller's own profile (`GET profile`) carries it, and a profile without it reads false.
+    public let sharesPresence: Bool
+
+    /// Whether the person is online now: signed in with rpm running, seen by the server in the last five minutes. Nil
+    /// when they do not share it (or a block stands between the two), and on a server without the dot: no dot then.
+    public let online: Bool?
+
+    /// Whether a supporter's photo sparkles on their page. On unless they turned it off; a profile without it reads
+    /// true. The gold ring stays either way.
+    public let glow: Bool
+
     /// Whether the banner is a photo of the artist the owner is playing.
     public var bannerFollowsListening: Bool { bannerSource == "listening" }
 
@@ -274,6 +286,9 @@ public struct RPMProfile: Codable, Hashable, Sendable {
         bio             = try c.decodeIfPresent(String.self, forKey: .bio) ?? ""
         sharesFavorites = try c.decodeIfPresent(Bool.self, forKey: .sharesFavorites) ?? false
         favoritesSince  = try c.decodeIfPresent(Int64.self, forKey: .favoritesSince) ?? 0
+        sharesPresence  = try c.decodeIfPresent(Bool.self, forKey: .sharesPresence) ?? false
+        online          = try c.decodeIfPresent(Bool.self, forKey: .online)
+        glow            = try c.decodeIfPresent(Bool.self, forKey: .glow) ?? true
     }
 
     /// The same profile with the page's look changed: what the sample page keeps, as the server cannot. A nil

@@ -117,6 +117,12 @@ public struct SettingsPage: View {
     /// Whether the profile shows what is playing. Nil hides the switch.
     private let sharesListening: Binding<Bool>?
 
+    /// Whether the dot beside the name on the profile shows when the reader is online. Nil hides the switch.
+    private let sharesPresence: Binding<Bool>?
+
+    /// Whether a supporter's photo sparkles on their profile. Nil hides the switch: only a supporter has the glow.
+    private let profileGlow: Binding<Bool>?
+
     /// Raised by one each time the Settings key in the tab bar is tapped while this page is shown.
     /// The section shown is then built again, so it is back at its top.
     private let backToTop: Int
@@ -152,6 +158,8 @@ public struct SettingsPage: View {
                 crashReports: Binding<Bool>,
                 onFeedback: (() -> Void)?,
                 sharesListening: Binding<Bool>? = nil,
+                sharesPresence: Binding<Bool>? = nil,
+                profileGlow: Binding<Bool>? = nil,
                 backToTop: Int = 0) {
         self.name = name
         self.email = email
@@ -175,6 +183,8 @@ public struct SettingsPage: View {
         self.crashReports = crashReports
         self.onFeedback = onFeedback
         self.sharesListening = sharesListening
+        self.sharesPresence = sharesPresence
+        self.profileGlow = profileGlow
         self.backToTop = backToTop
     }
 
@@ -334,19 +344,43 @@ public struct SettingsPage: View {
         }
     }
 
-    /// The switch for "listening to" on the profile page. It applies to every device of the
-    /// account, because the server keeps it.
+    /// The profile's switches: "listening to", the online dot, and for a supporter the sparkles around the photo. They
+    /// apply to every device of the account, because the server keeps them.
     @ViewBuilder
     private var sharing: some View {
-        if let sharesListening {
+        if sharesListening != nil || sharesPresence != nil || profileGlow != nil {
             card(Glyph.play, Loc.get("Rpm_Tab_Profile")) {
-                Toggle(isOn: sharesListening) {
-                    Text(Loc.get("Rpm_Settings_ShareListening"))
-                        .font(RPMFont.display(13))
-                        .foregroundStyle(RPMInk.white(0xB3 / 255))
+                if let sharesListening {
+                    profileSwitch(Loc.get("Rpm_Settings_ShareListening"), hint: nil, sharesListening)
                 }
-                .rpmControlTint()
-                .onChange(of: sharesListening.wrappedValue) { _, _ in Haptics.pick() }
+                if let sharesPresence {
+                    profileSwitch(Loc.get("Rpm_Settings_ShowOnline"), hint: Loc.get("Rpm_Settings_ShowOnlineHint"),
+                                  sharesPresence)
+                }
+                if let profileGlow {
+                    profileSwitch(Loc.get("Rpm_Settings_ProfileGlow"), hint: Loc.get("Rpm_Settings_ProfileGlowHint"),
+                                  profileGlow)
+                }
+            }
+        }
+    }
+
+    /// One of the profile's switches, with the line that says what it does under it.
+    private func profileSwitch(_ title: String, hint: String?, _ on: Binding<Bool>) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Toggle(isOn: on) {
+                Text(title)
+                    .font(RPMFont.display(13))
+                    .foregroundStyle(RPMInk.white(0xB3 / 255))
+            }
+            .rpmControlTint()
+            .onChange(of: on.wrappedValue) { _, _ in Haptics.pick() }
+
+            if let hint {
+                Text(hint)
+                    .font(RPMFont.display(11))
+                    .foregroundStyle(RPMInk.white(0x88 / 255))
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }

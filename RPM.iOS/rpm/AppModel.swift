@@ -50,6 +50,21 @@ final class AppModel {
     /// Whether the reader's profile shows what they are playing. Read from their profile by
     /// ``readSharing()``; true until then, as the server's own default.
     private(set) var sharesListening = true
+
+    /// Whether the dot beside the reader's name shows when they are online. Read from their profile by
+    /// ``readSharing()``; off until then, as the server's own default: it is opt-in.
+    private(set) var sharesPresence = false
+
+    /// Whether the reader's photo sparkles on their page, when they are a supporter. Read by ``readSharing()``; on
+    /// until then, as the server's own default.
+    private(set) var profileGlow = true
+
+    /// Whether the reader's own profile says they are a supporter, for the glow switch. Read by ``readSharing()``.
+    private(set) var profileSupporter = false
+
+    /// Tells the server the reader is here while the dot is on. See ``PresenceBeat``.
+    let presence: PresenceBeat
+
     /// Send feedback and the crash reports: the scope, the outbox and the consent prompt.
     let diagnostics: Diagnostics
 
@@ -347,6 +362,7 @@ final class AppModel {
         songCovers = SongCovers(cloud: cloud)
         community = RPMCommunityClient(transport: transport)
         listening = ListeningShare(community: community)
+        presence = PresenceBeat(community: community)
         favoritesPublish = FavoritesPublisher(community: community)
         diagnostics = Diagnostics(transport: transport)
         articles = ArticleStore(
@@ -782,8 +798,42 @@ final class AppModel {
         }
     }
 
+    /// Reads the profile's switches: what is playing, the online dot and the glow. The heartbeat follows the dot.
     func readSharing() async {
-        if let mine = try? await community.profile() { sharesListening = mine.sharesListening }
+        guard who != nil, let mine = try? await community.profile() else { return }
+        sharesListening = mine.sharesListening
+        sharesPresence = mine.sharesPresence
+        profileGlow = mine.glow
+        profileSupporter = mine.supporter
+        presence.set(on: sharesPresence)
+    }
+
+    /// Whether the settings offer the glow switch: to a supporter, as the sparkles on the own page are decided.
+    var offersGlow: Bool { profileSupporter || quota?.wearsMark == true }
+
+    /// Turns the online dot on or off. On, the heartbeat starts once the server has the switch (it marks the reader
+    /// online itself); off, it stops at once, as the server forgets when the reader was seen.
+    func setSharesPresence(_ on: Bool) async {
+        let before = sharesPresence
+        sharesPresence = on
+        if !on { presence.set(on: false) }
+        do {
+            try await community.setSharesPresence(on)
+            presence.set(on: on)
+        } catch {
+            sharesPresence = before
+            presence.set(on: before)
+        }
+    }
+
+    func setProfileGlow(_ on: Bool) async {
+        let before = profileGlow
+        profileGlow = on
+        do {
+            try await community.setGlow(on)
+        } catch {
+            profileGlow = before
+        }
     }
 
     func setSharesListening(_ on: Bool) async {
@@ -841,6 +891,16 @@ final class AppModel {
     }
 
     private func forgetTheAccount(_ downloadsWhen: DownloadsWhenForgotten) async {
+        // The dot goes grey at once on a sign-out, while the token still works. A session the server ended has no
+        // token left: the heartbeat only stops, and the dot greys after five minutes.
+        switch downloadsWhen {
+        case .remove: await presence.signedOut()
+        case .keepForTheAccount: presence.set(on: false)
+        }
+        sharesPresence = false
+        profileGlow = true
+        profileSupporter = false
+
         player.forget()
         record.forget()
 
@@ -885,6 +945,9 @@ final class AppModel {
         settleTheRate()
 
         Task { await self.syncSupport() }
+
+        // The profile's switches, and with them the online heartbeat.
+        Task { await self.readSharing() }
 
         #if DEBUG
         // The welcome again, on the page `RPM_WELCOME_PAGE` names (see `Welcome`). Debug builds only;

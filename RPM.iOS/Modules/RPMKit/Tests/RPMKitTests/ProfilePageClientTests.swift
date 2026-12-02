@@ -261,3 +261,74 @@ private final class Seen: @unchecked Sendable {
     #expect(RPMPageGround(wire: "color:red") == .standard)
     #expect(RPMPageGround.colour(0x2A0A5E).wire == "color:#2A0A5E")
 }
+
+// ── the online dot and the glow ──
+
+/// The dot is opt-in and the glow is not: a profile without the fields shares no presence, has no dot, and glows.
+@Test func presenceIsOffAndTheGlowOnWhenAServerSaysNothing() throws {
+    let profile = try RPMJSON.decoder.decode(RPMProfile.self, from: Data(#"{"userId":"u1"}"#.utf8))
+    #expect(!profile.sharesPresence)
+    #expect(profile.online == nil)
+    #expect(profile.glow)
+}
+
+@Test func presenceAndTheGlowRead() throws {
+    let json = #"{"userId":"u1","sharesPresence":true,"online":false,"glow":false}"#
+    let profile = try RPMJSON.decoder.decode(RPMProfile.self, from: Data(json.utf8))
+    #expect(profile.sharesPresence)
+    #expect(profile.online == false)
+    #expect(!profile.glow)
+
+    let here = try RPMJSON.decoder.decode(RPMProfile.self, from: Data(#"{"userId":"u1","online":true}"#.utf8))
+    #expect(here.online == true)
+
+    // A server that withholds the dot sends null.
+    let hidden = try RPMJSON.decoder.decode(RPMProfile.self, from: Data(#"{"userId":"u1","online":null}"#.utf8))
+    #expect(hidden.online == nil)
+}
+
+@Test func theOnlineSwitchGoesToPresenceSharing() async throws {
+    let seen = Seen()
+    let client = community { request in
+        seen.keep(request)
+        return ok(request, #"{"userId":"u1","sharesPresence":true}"#)
+    }
+
+    try await client.setSharesPresence(true)
+    let request = try #require(seen.request)
+    #expect(request.httpMethod == "PUT")
+    #expect(request.url?.path == "/profile/presence-sharing")
+    let body = try #require(JSONSerialization.jsonObject(with: request.bodyData) as? [String: Any])
+    #expect(body["sharesPresence"] as? Bool == true)
+}
+
+@Test func theHeartbeatPutsAndSignOutDeletesPresence() async throws {
+    let seen = Seen()
+    let client = community { request in
+        seen.keep(request)
+        return (HTTPURLResponse(url: request.url!, statusCode: 204, httpVersion: nil, headerFields: nil)!, Data())
+    }
+
+    try await client.notePresence()
+    #expect(seen.request?.httpMethod == "PUT")
+    #expect(seen.request?.url?.path == "/profile/presence")
+
+    try await client.clearPresence()
+    #expect(seen.request?.httpMethod == "DELETE")
+    #expect(seen.request?.url?.path == "/profile/presence")
+}
+
+@Test func theGlowSwitchGoesToGlow() async throws {
+    let seen = Seen()
+    let client = community { request in
+        seen.keep(request)
+        return ok(request, #"{"userId":"u1","glow":false}"#)
+    }
+
+    try await client.setGlow(false)
+    let request = try #require(seen.request)
+    #expect(request.httpMethod == "PUT")
+    #expect(request.url?.path == "/profile/glow")
+    let body = try #require(JSONSerialization.jsonObject(with: request.bodyData) as? [String: Any])
+    #expect(body["glow"] as? Bool == false)
+}

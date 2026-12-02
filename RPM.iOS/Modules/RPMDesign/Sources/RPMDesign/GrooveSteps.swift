@@ -62,9 +62,11 @@ public enum FeedIntroPage: Int, CaseIterable, Sendable {
 /// 2. **Pictures**: the profile photo and the banner.
 /// 3. **Badge**: the badge under the name and its colour.
 /// 4. **Background**: what the page is drawn on. Going on from it saves the steps before it (``saves``).
-/// 5. **Post**: the first post, with ideas to start from (``SetupIdeas``).
+/// 5. **Online**: whether a dot beside the name shows when the reader is online. Off until they turn it on; going on
+///    from it with the switch changed saves the switch (``savesOnline``).
+/// 6. **Post**: the first post, with ideas to start from (``SetupIdeas``).
 public enum ProfileSetupStep: Int, CaseIterable, Sendable {
-    case name, pictures, badge, background, post
+    case name, pictures, badge, background, online, post
 
     /// The number in "Step 2 of 5".
     public var number: Int { rawValue + 1 }
@@ -82,6 +84,9 @@ public enum ProfileSetupStep: Int, CaseIterable, Sendable {
     /// first post then goes out under the new name.
     public var saves: Bool { self == .background }
 
+    /// Whether going on from this step saves the online switch, when it was changed there.
+    public var savesOnline: Bool { self == .online }
+
     /// The string keys of the step's title and the words under it.
     public var titleKey: String {
         switch self {
@@ -89,6 +94,7 @@ public enum ProfileSetupStep: Int, CaseIterable, Sendable {
         case .pictures: "ProfileSetup_PicturesTitle"
         case .badge: "ProfileSetup_BadgeTitle"
         case .background: "ProfileSetup_BackgroundTitle"
+        case .online: "ProfileSetup_OnlineTitle"
         case .post: "ProfileSetup_PostTitle"
         }
     }
@@ -99,6 +105,7 @@ public enum ProfileSetupStep: Int, CaseIterable, Sendable {
         case .pictures: "ProfileSetup_PicturesBody"
         case .badge: "ProfileSetup_BadgeBody"
         case .background: "ProfileSetup_BackgroundBody"
+        case .online: "ProfileSetup_OnlineBody"
         case .post: "ProfileSetup_PostBody"
         }
     }

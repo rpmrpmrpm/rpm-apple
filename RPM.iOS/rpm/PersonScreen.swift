@@ -121,6 +121,7 @@ struct PersonScreen: View {
                     draft: $bound.draft, withSong: $bound.withSong,
                     coverFor: coverFor,
                     actions: actions, isSample: page.isSample, supporter: supporter,
+                    online: online, glow: glow,
                     tab: $bound.tab, tabs: page.tabs)
             // Each tab is read the first time it is shown.
             .task(id: page.tab) { await page.readTab(page.tab) }
@@ -192,6 +193,18 @@ struct PersonScreen: View {
     /// their plan does. The sample page shows it, so the look can be seen.
     private var supporter: Bool {
         page.profile?.supporter == true || (page.isOwn && model.quota?.wearsMark == true) || page.isSample
+    }
+
+    /// The dot left of the name. On the reader's own page it follows their own switch at once: on is green (they are
+    /// here), off is no dot. On anyone else's page it is what the server says; nil when they do not show it.
+    private var online: Bool? {
+        if page.isOwn { return model.sharesPresence ? true : nil }
+        return page.profile?.online
+    }
+
+    /// Whether the photo sparkles, for a supporter. The reader's own page follows their own switch at once.
+    private var glow: Bool {
+        page.isOwn ? model.profileGlow : (page.profile?.glow ?? true)
     }
 
     /// The song on this phone now, for the post box's switch.

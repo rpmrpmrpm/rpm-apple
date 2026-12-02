@@ -831,3 +831,71 @@ final class ListeningShare {
         }
     }
 }
+
+/// Tells the server the reader is here, for the green dot beside their name: once straight away and then every two
+/// minutes, while they are signed in with the dot on, and the app is in the foreground or playing. Otherwise it is
+/// quiet, and the server lets the dot go grey five minutes after the last beat. A failed beat is not tried again before
+/// the next one.
+@MainActor
+final class PresenceBeat {
+    private let community: RPMCommunityClient
+    private var beating: Task<Void, Never>?
+
+    /// Signed in with the dot on.
+    private var on = false
+
+    /// The app is on the screen. A scene that is only inactive (the control centre pulled down) still counts.
+    private var foreground = true
+    private var playing = false
+
+    /// How often the server hears from the reader. The server counts them online for five minutes after each.
+    static let every: Duration = .seconds(120)
+
+    /// The most a sign-out waits for the server to forget the reader was seen.
+    static let signOutWait: Duration = .seconds(2)
+
+    init(community: RPMCommunityClient) { self.community = community }
+
+    func set(on: Bool) {
+        self.on = on
+        settle()
+    }
+
+    func set(foreground: Bool) {
+        self.foreground = foreground
+        settle()
+    }
+
+    func set(playing: Bool) {
+        self.playing = playing
+        settle()
+    }
+
+    /// Signed out: the heartbeat stops and the server forgets when the reader was seen, so the dot greys at once. It
+    /// waits at most ``signOutWait``, so the sign-out never hangs on it.
+    func signedOut() async {
+        set(on: false)
+        let clearing = Task { [community] in try? await community.clearPresence() }
+        let cap = Task {
+            try? await Task.sleep(for: Self.signOutWait)
+            clearing.cancel()
+        }
+        await clearing.value
+        cap.cancel()
+    }
+
+    private func settle() {
+        let wanted = on && (foreground || playing)
+        if wanted, beating == nil {
+            beating = Task { [community] in
+                while !Task.isCancelled {
+                    try? await community.notePresence()
+                    try? await Task.sleep(for: Self.every)
+                }
+            }
+        } else if !wanted, let beating {
+            beating.cancel()
+            self.beating = nil
+        }
+    }
+}
