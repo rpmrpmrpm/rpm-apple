@@ -364,7 +364,8 @@ private struct QueuePanel: View {
             .rpmKicker()
             .textCase(.uppercase)
             .lineLimit(1)
-            .padding(.leading, 22)
+            // Where the rows' titles start.
+            .padding(.leading, SongRowMark.edge + SongRowMark.room + SongRowMark.gap)
             .padding(.trailing, 18)
             .padding(.top, 14)
             .padding(.bottom, 4)
@@ -373,14 +374,12 @@ private struct QueuePanel: View {
     private func row(_ row: QueueRow) -> some View {
         let track = row.track
 
-        return HStack(spacing: 12) {
-            // The playing mark sits in the list's own left margin, so every title starts at the
-            // same x position whether it is the one playing or not.
-            Rectangle()
-                .fill(row.state == .playing ? Color.white : .clear)
-                .frame(width: 3, height: 26)
-                .clipShape(Capsule())
-                .padding(.leading, 7)
+        return HStack(spacing: SongRowMark.gap) {
+            // The slot of every song row, at its place, so every title starts at the same x
+            // position whether it is the one playing or not. The queue can hold one song twice,
+            // so the row's place says which one plays, not the song. See ``PlayingSlot``.
+            PlayingSlot(playing: row.state == .playing, tall: 26)
+                .padding(.leading, SongRowMark.edge)
 
             VStack(alignment: .leading, spacing: 1) {
                 Text(track.title ?? "")

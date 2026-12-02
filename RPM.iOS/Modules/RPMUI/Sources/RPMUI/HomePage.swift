@@ -866,7 +866,7 @@ struct HomePicksRow: View {
                     line(title: track.title ?? "",
                          subtitle: songLine == .record ? track.album : track.artist,
                          glyph: Glyph.song, track: track, list: nil,
-                         explicit: track.isExplicit)
+                         explicit: track.isExplicit, mark: track.rpmId)
                 }
                 .buttonStyle(.plain)
                 // **The menu only, with this line as its preview.** Every line of the panels is
@@ -919,6 +919,10 @@ struct HomePicksRow: View {
             if let station = stations[pick.key] {
                 Button { onTune(station) } label: {
                     HStack(spacing: 12) {
+                        // The bars while the station plays, in the slot every line has.
+                        StationRowMark(station: station)
+                            .padding(.trailing, SongRowMark.gap - 12)
+
                         stationSquare(station)
 
                         VStack(alignment: .leading, spacing: 1) {
@@ -980,12 +984,22 @@ struct HomePicksRow: View {
         return Loc.get("Home_QuickKindJoin", Loc.get(kindKey), rest)
     }
 
-    /// - Parameter explicit: whether the E goes after the title: on a song and on a record. A
-    ///   mixtape is a radio and not the song it starts from, so it has none.
+    /// - Parameters:
+    ///   - explicit: whether the E goes after the title: on a song and on a record. A mixtape is a
+    ///     radio and not the song it starts from, so it has none.
+    ///   - mark: the song whose marks the line's slot shows: the bars while it plays, else the
+    ///     tick while it is on the phone. Nil on a record, a list and a mixtape, whose slot stays
+    ///     empty so every line's square starts at the same place.
     private func line(title: String, subtitle: String?, glyph: String,
                       track: CloudTrack?, list: ListPicture?,
-                      framed: FramedList? = nil, explicit: Bool = false) -> some View {
+                      framed: FramedList? = nil, explicit: Bool = false,
+                      mark: String? = nil) -> some View {
         HStack(spacing: 12) {
+            // The mark slot of every song row, on the line an album page has. See
+            // ``SongRowMark``.
+            SongRowMark(rpmId: mark, loose: true)
+                .padding(.trailing, SongRowMark.gap - 12)
+
             PlaylistSleeve(list: list, track: track, glyph: glyph,
                            edge: Self.art, mark: 15, covers: covers, framed: framed)
 

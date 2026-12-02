@@ -14,8 +14,8 @@ import RPMDesign
 /// same station.
 ///
 /// A station plays through the player, like everything else here: tapping a row tunes
-/// it in, and the mark in the gutter shows which one is on, as for a track in the
-/// library. Pausing is done by the strip, which also shows for a station.
+/// it in, and the playing bars in front of the row show which one is on, as for a track
+/// in the library. Pausing is done by the strip, which also shows for a station.
 ///
 /// The stations can also be shown as a wall of their squares, as the playlists can. The key
 /// for this is on the title's line, with the order and the saved stations.
@@ -397,7 +397,7 @@ public struct RadioPage: View {
 
     /// One station on the wall: its square, as the radio home draws it, and its name under it in
     /// the room of a record's two lines. **The station that is playing has a white edge**, as
-    /// the row has its white mark in the gutter. A wall has no gutter to put it in.
+    /// the row has the playing bars in front. A wall has no slot to put them in.
     private func tile(_ station: RadioStation, caption: AlbumCaption) -> some View {
         let art = caption.art
         let well = RoundedRectangle(cornerRadius: CoverCorner.radius(art), style: .continuous)
@@ -434,14 +434,11 @@ public struct RadioPage: View {
     // ── one row ──
 
     private func row(_ station: RadioStation) -> some View {
-        HStack(spacing: 10) {
-            // The playing mark is in the list's own left inset and not in front of
-            // the row. The marks stay on one line and the mark has the gutter to
-            // itself. It is the same three points of white that the album's track list uses.
-            Rectangle()
-                .fill(station.uuid == tuned ? Color.white : .clear)
-                .frame(width: 3, height: 26)
-                .clipShape(Capsule())
+        HStack(spacing: SongRowMark.gap) {
+            // The playing bars while the station plays, in the slot an album page's rows have,
+            // at its place and with its gap, so the bars stand on one line on every page. See
+            // ``SongRowMark``.
+            PlayingSlot(playing: station.uuid == tuned, tall: 26)
 
             // The station's own mark, as the Uno head draws it. An antenna is shown
             // if a station has no mark or its link no longer works.
@@ -492,7 +489,7 @@ public struct RadioPage: View {
                 Color.clear.frame(width: 40, height: 44)
             }
         }
-        .padding(.leading, 6)
+        .padding(.leading, SongRowMark.edge)
         .padding(.trailing, 14)
         .frame(minHeight: 58)
         .contentShape(Rectangle())

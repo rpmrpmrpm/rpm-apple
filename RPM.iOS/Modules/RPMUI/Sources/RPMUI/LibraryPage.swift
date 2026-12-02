@@ -776,14 +776,13 @@ public struct LibraryPage: View {
         @ViewBuilder picture: () -> Picture,
         @ViewBuilder end: () -> End
     ) -> some View {
-        HStack(spacing: 10) {
-            // The playing bars sit in the padding, so the pictures start on the same line as
-            // the header and the field above them. They read which song plays by themselves. See
-            // ``SongRowMark``.
-            SongRowMark(rpmId: song, tall: 26)
+        HStack(spacing: SongRowMark.gap) {
+            // The slot, its place and its gap are an album page's rows', so the bars stand on the
+            // same line. A song found also shows the tick there while it is on the phone. It reads
+            // which song plays by itself. See ``SongRowMark``.
+            SongRowMark(rpmId: song, loose: true, tall: 26)
 
             picture()
-                .padding(.leading, 9)
 
             VStack(alignment: .leading, spacing: 1) {
                 // The E after an explicit song's or record's title. See ``MarkedTitle``.
@@ -802,7 +801,7 @@ public struct LibraryPage: View {
 
             end()
         }
-        .padding(.leading, 8)
+        .padding(.leading, SongRowMark.edge)
         .padding(.trailing, 16)
         .frame(minHeight: 58)
         .contentShape(Rectangle())

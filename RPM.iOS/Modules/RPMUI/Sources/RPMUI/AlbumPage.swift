@@ -727,7 +727,7 @@ public struct AlbumPage: View {
     /// Where a line's number starts: the row's own inset, the playing mark, and the
     /// gap after it. A work heading starts here too, so a piece's number and a
     /// heading's first letter are on one vertical and only movements are set in.
-    private static let numberEdge: CGFloat = 8 + 3 + 14
+    private static let numberEdge: CGFloat = SongRowMark.edge + SongRowMark.room + SongRowMark.gap
 
     /// The line that opens a work: its name, who wrote it, and how long the whole
     /// piece runs. Not a control: nothing plays from it, as on the desktop.
@@ -764,13 +764,11 @@ public struct AlbumPage: View {
     private func row(_ song: AlbumSongLine) -> some View {
         let track = song.track
 
-        return HStack(spacing: 14) {
-            // The mark out in the margin: the playing bars on the song that plays, else the
-            // song's download mark. Never indented with a movement, so it stays in the margin
-            // on every line. The slot is three points wide and the mark is drawn over it, so a
-            // mark never pushes the numbers and titles away from the header's line. It reads
-            // which song plays by itself, so a change of track does not draw the page again.
-            // See ``SongRowMark``.
+        return HStack(spacing: SongRowMark.gap) {
+            // The mark in front: the playing bars on the song that plays, else the song's download
+            // mark. Never indented with a movement, so it stays on one line on every row. It
+            // reads which song plays by itself, so a change of track does not draw the page
+            // again. See ``SongRowMark``.
             SongRowMark(rpmId: track.rpmId, download: download)
             // Blank, not a dash, on a row the catalogue has not reached: a column of
             // dashes looks like data. Left-aligned in a fixed column, so a single digit
@@ -818,7 +816,7 @@ public struct AlbumPage: View {
                 .font(RPMFont.display(13))
                 .foregroundStyle(RPMInk.white(0x66 / 255))
         }
-        .padding(.leading, 8)
+        .padding(.leading, SongRowMark.edge)
         .padding(.trailing, 20)
         .frame(minHeight: 56)
         // A swipe narrows the cell; this row is not narrowed with it. See

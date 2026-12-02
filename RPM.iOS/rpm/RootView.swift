@@ -27,9 +27,14 @@ struct RootView: View {
         }, toggleSaved: { [model] station in
             model.save(station)
         }))
-        // The bars on the playing song move while it plays and stand still while it is paused.
+        // The bars on the playing song move while it plays and stand still while it is paused. A
+        // station's row has them while the station plays. Songs on the listener's own shelf that
+        // are on the phone have the tick in lists with no download key of their own.
         _playingMark = State(initialValue: PlayingMark({ [model] in model.nowPlaying },
-                                                       playing: { [model] in model.player.isPlaying }))
+                                                       playing: { [model] in model.player.isPlaying },
+                                                       station: { [model] in model.player.station?.uuid },
+                                                       own: { [model] in model.viewing.isOwn },
+                                                       track: { [model] in model.downloads.track($0) }))
     }
 
     /// Quick selection's own picks, the pinned playlists and the long-press menus on records and

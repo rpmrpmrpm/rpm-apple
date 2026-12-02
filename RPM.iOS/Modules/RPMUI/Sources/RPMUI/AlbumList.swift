@@ -137,7 +137,9 @@ struct AlbumList: View {
     /// One song of a record: its number, its title, the artist where it is not the record's, and
     /// its length.
     private func line(_ track: CloudTrack, at: Int, of album: CloudAlbum) -> some View {
-        HStack(spacing: 10) {
+        HStack(spacing: SongRowMark.gap) {
+            playingMark(track)
+
             // White on the song that plays. It reads which song that is by itself. See
             // ``IfPlaying``.
             IfPlaying(rpmId: track.rpmId) { on in
@@ -168,7 +170,6 @@ struct AlbumList: View {
                 .foregroundStyle(RPMInk.white(0x66 / 255))
         }
         .frame(minHeight: 40)
-        .overlay(alignment: .leading) { playingMark(track).offset(x: -12) }
         .contentShape(Rectangle())
     }
 
@@ -183,7 +184,9 @@ struct AlbumList: View {
     /// A song on its own row: its record's cover, its title, its artist and record, and its length.
     private func songRow(_ track: CloudTrack) -> some View {
         Button { onPlay(track) } label: {
-            HStack(spacing: 14) {
+            HStack(spacing: SongRowMark.gap) {
+                playingMark(track)
+
                 PlaylistSleeve(track: track, glyph: Glyph.record, edge: 44, mark: 16,
                                covers: covers)
 
@@ -206,7 +209,6 @@ struct AlbumList: View {
                     .foregroundStyle(RPMInk.white(0x66 / 255))
             }
             .frame(minHeight: 58)
-            .overlay(alignment: .leading) { playingMark(track).offset(x: -12) }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -216,11 +218,13 @@ struct AlbumList: View {
         .padding(.trailing, Self.railRoom)
     }
 
-    /// The playing mark in the margin: the three bars, which is what playing looks like
-    /// everywhere in this app. It reads which song plays by itself, so a change of track draws
-    /// the mark again and not the list. See ``SongRowMark``.
+    /// The slot at the front of a song's row, at the list's margin as the length's end is at the
+    /// right, as on an album page: the three bars on the song that plays, which is what playing
+    /// looks like everywhere in this app; else the tick while the song is on the phone; else
+    /// nothing, so every row's title starts at the same place. It reads which song plays by
+    /// itself, so a change of track draws the mark again and not the list. See ``SongRowMark``.
     private func playingMark(_ track: CloudTrack) -> some View {
-        SongRowMark(rpmId: track.rpmId, tall: 24)
+        SongRowMark(rpmId: track.rpmId, loose: true)
     }
 }
 
