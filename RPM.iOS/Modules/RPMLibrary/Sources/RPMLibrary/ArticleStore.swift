@@ -8,7 +8,10 @@ import RPMKit
 /// article is kept for 30 days, and "there is no article" for 5, so a record that gets written up
 /// next week is found next week. A request that failed is not kept at all: offline is a condition
 /// of the moment, and writing it down would blank the page after the network came back. Nor is an
-/// answer the API marked as partial, because the API is still completing it.
+/// answer the API marked as partial, because the API is still completing it. A partial answer is
+/// asked once more after the wait the API names (``ArticleAnswer/later``). While that re-ask runs,
+/// the partial article is given out again without a request. A whole re-ask is kept and its
+/// subject's ``Subject/id`` is sent on ``arrivals``, so a page that shows the part can read again.
 ///
 /// **Two reads, for the two moments a page needs one.** ``cached(_:)`` answers on the frame the
 /// page is built, from memory or a small file, and never asks the network, so a page opened before
@@ -77,6 +80,12 @@ public final class ArticleStore {
     /// In flight, keyed like the caches, so two pages asking about one record make one request.
     private var running: [String: Task<ArticleAnswer, any Error>] = [:]
 
+    /// Partial answers, held only while their re-ask runs. Keyed like the caches.
+    private var settling: [String: ArticleAnswer] = [:]
+
+    /// The ``Subject/id`` of each subject whose whole answer arrived after a partial one.
+    public let arrivals = Arrivals<String>()
+
     /// - Parameter languages: which Wikipedias to read, best first. Part of every key, so a
     ///   different language is a different answer. See ``Encyclopedia/languages(preferred:)``.
     /// - Parameter directory: where the answers are written, or nil to keep them in memory only.
@@ -119,7 +128,7 @@ public final class ArticleStore {
     /// article and when nobody has asked yet.
     public func cached(_ subject: Subject) -> EncyclopediaArticle? {
         guard let key = key(subject) else { return nil }
-        return known(key)?.article
+        return known(key)?.article ?? settling[key]?.article
     }
 
     /// The article, from the caches where they have an answer and from the network where not.
@@ -130,6 +139,7 @@ public final class ArticleStore {
         guard let key = key(subject) else { return nil }
 
         if let kept = known(key) { return kept.article }
+        if let shown = settling[key] { return shown.article }
         if let joined = running[key] { return (try? await joined.value)?.article }
 
         let fetch = self.fetch
@@ -141,14 +151,30 @@ public final class ArticleStore {
         do {
             let answer = try await asking.value
 
-            // Part of an answer is shown and kept nowhere, not even in memory: the API is finishing it,
-            // and the next time the page opens it is asked again and served the rest.
+            // Part of an answer is shown and kept nowhere: the API is finishing it. It is held only
+            // while its one re-ask runs.
             if !answer.partial {
                 keep(key, Kept(article: answer.article))
+            } else if let later = answer.later {
+                settle(key, subject, showing: answer, later)
             }
             return answer.article
         } catch {
             return nil
+        }
+    }
+
+    /// Holds the partial answer while the re-ask runs, and keeps the re-ask's answer when it is whole.
+    private func settle(_ key: String, _ subject: Subject, showing part: ArticleAnswer,
+                        _ later: Task<ArticleAnswer?, Never>) {
+        settling[key] = part
+        Task { [weak self] in
+            let second = await later.value
+            guard let self else { return }
+            self.settling[key] = nil
+            guard let second, !second.partial else { return }
+            self.keep(key, Kept(article: second.article))
+            self.arrivals.send(subject.id)
         }
     }
 

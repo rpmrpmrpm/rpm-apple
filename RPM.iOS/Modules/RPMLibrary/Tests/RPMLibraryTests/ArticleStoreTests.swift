@@ -23,7 +23,7 @@ private func store(_ directory: URL? = nil, languages: [String] = ["nl", "en"],
     -> ArticleStore {
     ArticleStore(languages: languages, directory: directory) { _, _ in
         asked.bump()
-        return ArticleAnswer(article: try answer(), partial: partial)
+        return ArticleAnswer(article: try answer(), partial: partial, later: nil)
     }
 }
 
@@ -56,7 +56,7 @@ private func age(_ directory: URL, days: Double) throws {
     let articles = ArticleStore(languages: ["en"], directory: nil) { _, _ in
         asked.bump()
         try await Task.sleep(for: .milliseconds(50))
-        return ArticleAnswer(article: written, partial: false)
+        return ArticleAnswer(article: written, partial: false, later: nil)
     }
 
     async let first = articles.article(girl)
@@ -91,6 +91,56 @@ private func age(_ directory: URL, days: Double) throws {
     #expect(asked.value == 2)
 }
 
+/// The one re-ask brings the whole answer: it is kept, and the pages are told.
+@MainActor
+@Test func aWholeReAskIsKeptAndTold() async {
+    let articles = ArticleStore(languages: ["en"], directory: nil) { _, _ in
+        ArticleAnswer(article: nil, partial: true,
+                      later: Task { ArticleAnswer(article: written, partial: false, later: nil) })
+    }
+    var told = articles.arrivals.stream().makeAsyncIterator()
+
+    #expect(await articles.article(girl) == nil)
+    #expect(await told.next() == girl.id)
+    #expect(articles.cached(girl) == written)
+}
+
+/// While the re-ask runs, the part is given again without a second request.
+@MainActor
+@Test func whileTheReAskRunsThePartIsNotAskedAgain() async {
+    let asked = Counter()
+    let articles = ArticleStore(languages: ["en"], directory: nil) { _, _ in
+        asked.bump()
+        return ArticleAnswer(article: written, partial: true, later: Task {
+            try? await Task.sleep(for: .seconds(5))
+            return nil
+        })
+    }
+
+    #expect(await articles.article(girl) == written)
+    #expect(await articles.article(girl) == written)
+    #expect(asked.value == 1)
+}
+
+/// A re-ask that is still partial keeps nothing, not even "no article".
+@MainActor
+@Test func aReAskThatIsStillPartialKeepsNothing() async {
+    let asked = Counter()
+    let articles = ArticleStore(languages: ["en"], directory: nil) { _, _ in
+        asked.bump()
+        return ArticleAnswer(article: nil, partial: true,
+                             later: Task { ArticleAnswer(article: nil, partial: true, later: nil) })
+    }
+
+    _ = await articles.article(girl)
+    for _ in 0..<200 where asked.value < 2 {
+        try? await Task.sleep(for: .milliseconds(5))
+        _ = await articles.article(girl)
+    }
+
+    #expect(asked.value == 2)
+}
+
 /// A failed request is not an answer. The next caller asks again.
 @MainActor
 @Test func aFailureIsNotKept() async {
@@ -110,7 +160,7 @@ private func age(_ directory: URL, days: Double) throws {
     let articles = ArticleStore(languages: ["en"], directory: nil) { _, _ in
         asked.bump()
         try? await Task.sleep(for: .milliseconds(50))
-        return ArticleAnswer(article: written, partial: false)
+        return ArticleAnswer(article: written, partial: false, later: nil)
     }
 
     let page = Task { await articles.article(girl) }

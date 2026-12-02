@@ -48,31 +48,49 @@ public struct PapersClient: Sendable {
                              languages: [String]) async throws -> ArticleAnswer {
         guard !Self.blank(artist), !Self.blank(album) else { return .none }
 
-        let (papers, partial) = try await papers(artist: artist, album: album, tracks: tracks)
+        let papers = try await papers(artist: artist, album: album, tracks: tracks)
+        return ArticleAnswer(article: try await albumAnswer(papers.value, languages: languages),
+                             partial: papers.partial,
+                             later: rest(papers) { [self] in try await albumAnswer($0, languages: languages) })
+    }
 
+    private func albumAnswer(_ papers: CatalogPapers, languages: [String]) async throws -> EncyclopediaArticle? {
         // The desktop app drops a record with no title before it looks for the article
         // (`EncyclopediaLookup.Profile`). This code does the same.
-        guard let record = papers.album, !Self.blank(record.title) else {
-            return ArticleAnswer(article: nil, partial: partial)
-        }
-
-        return ArticleAnswer(article: try await article(entity: nil, links: record.links ?? [], languages: languages),
-                             partial: partial)
+        guard let record = papers.album, !Self.blank(record.title) else { return nil }
+        return try await article(entity: nil, links: record.links ?? [], languages: languages)
     }
 
     /// The article about one act, asked with the name alone, as the desktop app's artist page asks.
     public func artistArticle(artist: String, languages: [String]) async throws -> ArticleAnswer {
         guard !Self.blank(artist) else { return .none }
 
-        let (papers, partial) = try await papers(artist: artist, album: nil, tracks: 0)
-        guard let act = papers.artist else { return ArticleAnswer(article: nil, partial: partial) }
+        let papers = try await papers(artist: artist, album: nil, tracks: 0)
+        return ArticleAnswer(article: try await artistAnswer(papers.value, languages: languages),
+                             partial: papers.partial,
+                             later: rest(papers) { [self] in try await artistAnswer($0, languages: languages) })
+    }
+
+    private func artistAnswer(_ papers: CatalogPapers, languages: [String]) async throws -> EncyclopediaArticle? {
+        guard let act = papers.artist else { return nil }
 
         // The desktop app reads the entity from the act whether or not it has a name, and reads the
         // links only when it has a name (`EncyclopediaLookup.ArticlesForAsync`). This code does the
         // same.
         let links = Self.blank(act.name) ? [] : act.links ?? []
-        return ArticleAnswer(article: try await article(entity: act.wikidataId, links: links, languages: languages),
-                             partial: partial)
+        return try await article(entity: act.wikidataId, links: links, languages: languages)
+    }
+
+    /// The re-ask after partial papers, as an article. Nil when the papers were whole.
+    private func rest(_ papers: Marked<CatalogPapers>,
+                      build: @escaping @Sendable (CatalogPapers) async throws -> EncyclopediaArticle?)
+        -> Task<ArticleAnswer?, Never>? {
+        guard let later = papers.later else { return nil }
+        return Task {
+            guard let second = await later.value,
+                  let article = try? await build(second.value) else { return nil }
+            return ArticleAnswer(article: article, partial: second.partial, later: nil)
+        }
     }
 
     /// What is said about a genre: the opening of the English Wikipedia article ``GenreArticles``
@@ -80,18 +98,17 @@ public struct PapersClient: Sendable {
     /// English only). It returns nothing for a genre that the table does not name.
     public func genreArticle(_ genre: String) async throws -> ArticleAnswer {
         guard let title = GenreArticles.title(genre) else { return .none }
-        return ArticleAnswer(article: try await extract(language: "en", title: title), partial: false)
+        return ArticleAnswer(article: try await extract(language: "en", title: title), partial: false, later: nil)
     }
 
     // ── the catalogue half ──
 
-    private func papers(artist: String, album: String?, tracks: Int) async throws -> (CatalogPapers, Bool) {
+    private func papers(artist: String, album: String?, tracks: Int) async throws -> Marked<CatalogPapers> {
         var path = "metadata/papers?artist=" + escaped(artist)
         if let album, !Self.blank(album) { path += "&album=" + escaped(album) }
         if tracks > 0 { path += "&tracks=\(tracks)" }
 
-        let (papers, partial) = try await transport.getMarked(path, as: CatalogPapers.self)
-        return (papers, partial)
+        return try await transport.getMarked(path, as: CatalogPapers.self)
     }
 
     // ── the encyclopedia half ──
@@ -164,11 +181,16 @@ public struct ArticleAnswer: Sendable, Equatable {
     public let article: EncyclopediaArticle?
     public let partial: Bool
 
-    public init(article: EncyclopediaArticle?, partial: Bool) {
+    /// The one re-ask after partial papers, as an article; nil for a whole answer and for the re-ask's
+    /// own answer. Gives nil when the re-ask was not answered.
+    public let later: Task<ArticleAnswer?, Never>?
+
+    public init(article: EncyclopediaArticle?, partial: Bool, later: Task<ArticleAnswer?, Never>?) {
         self.article = article
         self.partial = partial
+        self.later = later
     }
 
     /// No question was asked, because there was nothing to ask about.
-    public static let none = ArticleAnswer(article: nil, partial: false)
+    public static let none = ArticleAnswer(article: nil, partial: false, later: nil)
 }

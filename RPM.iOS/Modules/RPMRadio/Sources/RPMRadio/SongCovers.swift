@@ -10,23 +10,29 @@ import RPMKit
 /// One ask per song for the life of the app, keyed on the artist and title folded (``SongAsk``). Two
 /// asks while the first is running share its answer. A song the API found no cover for is kept as
 /// having none. An ask that failed (offline, refused) is forgotten, so the song is asked again the
-/// next time it plays.
+/// next time it plays. A busy answer (503, or no cover in a partial answer) is asked once more after
+/// the API's Retry-After; still busy then, it is forgotten like a failure.
 public final class SongCovers: Sendable {
     /// The size the cover is asked for, in pixels: the player's sleeve on a large screen, which the
     /// mini player shares.
     public static let size = 600
 
-    /// How long a busy answer is waited out before the one more ask: the API's Retry-After.
-    private static let busyWait: Duration = .seconds(5)
-
-    private let cloud: RPMCloudClient
+    private let ask: @Sendable (SongAsk) async -> SongCoverAnswer
+    private let wait: @Sendable (TimeInterval) async -> Void
     private let asks = Asks()
 
     /// The covers found so far, by ``SongAsk/key``, for ``peek(_:)``.
     private let found = OSAllocatedUnfairLock<[String: URL]>(initialState: [:])
 
-    public init(cloud: RPMCloudClient) {
-        self.cloud = cloud
+    public convenience init(cloud: RPMCloudClient) {
+        self.init(ask: { song in await cloud.songCover(artist: song.artist, title: song.title, size: Self.size) },
+                  wait: { try? await Task.sleep(for: .seconds($0)) })
+    }
+
+    init(ask: @escaping @Sendable (SongAsk) async -> SongCoverAnswer,
+         wait: @escaping @Sendable (TimeInterval) async -> Void) {
+        self.ask = ask
+        self.wait = wait
     }
 
     /// The cover already found for this song, without asking.
@@ -38,14 +44,14 @@ public final class SongCovers: Sendable {
     /// The address of this song's cover, or nil where there is none or it could not be asked.
     public func cover(_ song: SongAsk) async -> URL? {
         let key = song.key
-        let cloud = cloud
+        let (ask, wait) = (self.ask, self.wait)
         let answer = await asks.answer(for: key) {
-            let first = await cloud.songCover(artist: song.artist, title: song.title, size: Self.size)
-            guard first == .busy else { return first }
+            let first = await ask(song)
+            guard case .busy(let retryAfter) = first else { return first }
             // A song nobody has asked about is looked up while the ask waits. One that takes
             // longer than the API waits comes back busy, and is asked once more after the wait.
-            try? await Task.sleep(for: Self.busyWait)
-            return await cloud.songCover(artist: song.artist, title: song.title, size: Self.size)
+            await wait(retryAfter)
+            return await ask(song)
         }
         guard case .found(let url) = answer else { return nil }
         found.withLock { $0[key] = url }

@@ -120,4 +120,50 @@ struct ArtistPortraitsTests {
         await portraits.forget()
         #expect(await portraits.bytesOnDisk() == 0)
     }
+
+    // ── part of an answer ──
+
+    private let other = URL(string: "https://assets.fanart.tv/fanart/music/x/artistbackground/other.jpg")!
+
+    /// A thumbnail cut from part of a list is drawn, and not written to the disk.
+    @Test func aThumbnailFromPartOfAListIsNotWrittenToTheDisk() async {
+        let shelf = Shelf(has: ArtistPictures(backdrops: [backdrop], squares: [], logo: nil, partial: true,
+                                              later: Task { try? await Task.sleep(for: .seconds(5)); return nil }))
+        let portraits = ArtistPortraits(source: shelf, disk: emptyDisk())
+
+        #expect(await portraits.portrait(of: "Enya", edge: 256) != nil)
+        #expect(await portraits.bytesOnDisk() == 0)
+    }
+
+    /// The whole list's first photo replaces the one cut from the part, is written to the disk, and the
+    /// wall is told.
+    @Test func aWholeReAskReplacesTheThumbnailAndIsTold() async {
+        let whole = ArtistPictures(backdrops: [other], squares: [], logo: nil, partial: false)
+        let shelf = Shelf(has: ArtistPictures(backdrops: [backdrop], squares: [], logo: nil, partial: true,
+                                              later: Task { whole }))
+        let portraits = ArtistPortraits(source: shelf, disk: emptyDisk())
+        var told = portraits.arrivals.stream().makeAsyncIterator()
+
+        #expect(await portraits.portrait(of: "Enya", edge: 256) != nil)
+        #expect(await told.next() == "Enya")
+        #expect(await shelf.fetched == [backdrop, other])
+        #expect(portraits.portraitInMemory(of: "Enya", edge: 256) != nil)
+        #expect(await portraits.bytesOnDisk() > 0)
+    }
+
+    /// A re-ask that is still partial drops the thumbnail cut from the part, so the next box asks again.
+    @Test func aReAskThatIsStillPartialDropsTheThumbnail() async throws {
+        let part = ArtistPictures(backdrops: [backdrop], squares: [], logo: nil, partial: true)
+        let shelf = Shelf(has: ArtistPictures(backdrops: [backdrop], squares: [], logo: nil, partial: true,
+                                              later: Task { part }))
+        let portraits = ArtistPortraits(source: shelf, disk: emptyDisk())
+
+        #expect(await portraits.portrait(of: "Enya", edge: 256) != nil)
+        for _ in 0..<50 where portraits.portraitInMemory(of: "Enya", edge: 256) != nil {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+
+        #expect(portraits.portraitInMemory(of: "Enya", edge: 256) == nil)
+        #expect(await portraits.bytesOnDisk() == 0)
+    }
 }

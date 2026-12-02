@@ -252,7 +252,7 @@ private let dutch = #"""
         case "api.example.com":
             let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: "HTTP/1.1",
                                            headerFields: ["Content-Type": "application/json",
-                                                          Transport.partialHeader: "1"])!
+                                                          AnswerMarks.partialHeader: "1"])!
             return (response, Data(#"{"artist":{"name":"Pharrell Williams"}}"#.utf8))
         default:
             return ok(request, "{}")

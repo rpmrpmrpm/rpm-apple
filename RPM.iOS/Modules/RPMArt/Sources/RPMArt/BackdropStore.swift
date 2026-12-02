@@ -33,6 +33,17 @@ public actor BackdropStore {
     /// ``ArtistPictures/squares``.
     private var found: [String: ArtistPictures] = [:]
 
+    /// Partial answers, held only while their one re-ask runs (``ArtistPictures/later``), so the screens
+    /// asking meanwhile do not ask the API again. Keyed like ``found``.
+    private var settling: [String: ArtistPictures] = [:]
+
+    /// Raised by ``forget()``. A re-ask started before it is not kept.
+    private var account = 0
+
+    /// The artists whose whole answer arrived after a partial one was used. A screen that drew from the
+    /// part asks again for that artist.
+    public nonisolated let arrivals = Arrivals<String>()
+
     /// One of the artist's photographs: what arrived, and the last window cut out of it.
     private struct Kept {
         let url: URL
@@ -163,13 +174,14 @@ public actor BackdropStore {
             guard let picture else { continue }
 
             keep(square, bytes: data, cut: (scene, .fillFromTop, picture))
-            if allRead { portraits[ask] = Portrait(url: square, fit: .fillFromTop) }
+            if allRead && !said.partial { portraits[ask] = Portrait(url: square, fit: .fillFromTop) }
             return picture
         }
 
         if let backdrop = said.backdrops.first,
            let picture = await fetch(backdrop, cutFor: scene, fit: .findTheFace) {
-            if allRead { portraits[ask] = Portrait(url: backdrop, fit: .findTheFace) }
+            // A list that is only part of one may lack a square the whole list has.
+            if allRead && !said.partial { portraits[ask] = Portrait(url: backdrop, fit: .findTheFace) }
             return picture
         }
 
@@ -210,7 +222,8 @@ public actor BackdropStore {
         guard let artist, !artist.isEmpty else { return .init(at: 0, of: 0, fetched: 0, decoded: 0, judged: 0, weighed: 0, why: "nobody") }
         guard scene.isLaidOut else { return .init(at: 0, of: 0, fetched: 0, decoded: 0, judged: 0, weighed: 0, why: "no frame yet") }
 
-        let urls = await pictures(of: artist, album: album).backdrops
+        let said = await pictures(of: artist, album: album)
+        let urls = said.backdrops
         guard urls.count > 1 else {
             return .init(at: 0, of: urls.count, fetched: 0, decoded: 0, judged: 0, weighed: 0, why: "nothing to choose from")
         }
@@ -254,7 +267,8 @@ public actor BackdropStore {
                          judged: 0, weighed: weighed, why: "nothing could be read")
         }
 
-        picks.remember(urls[bestAt], for: artist)
+        // The best of part of a list is shown, not saved: the whole list may hold a better one.
+        if !said.partial { picks.remember(urls[bestAt], for: artist) }
         return .init(at: bestAt, of: urls.count, fetched: fetched, decoded: decoded,
                      judged: judged, weighed: weighed, why: "judged")
     }
@@ -334,6 +348,8 @@ public actor BackdropStore {
     /// not still hold the last person's pictures.
     public func forget() {
         found = [:]
+        settling = [:]
+        account += 1
         held = []
         portraits = [:]
         marks = []
@@ -348,6 +364,7 @@ public actor BackdropStore {
     private func pictures(of artist: String, album: String?) async -> ArtistPictures {
         let key = artist.lowercased()
         if let known = found[key] { return known }
+        if let shown = settling[key] { return shown }
 
         // One request per artist at a time. The artist page asks for the photograph and the logo as it opens.
         // Both arrive here before either answer is back.
@@ -366,11 +383,28 @@ public actor BackdropStore {
         guard let said = answer else { return .none }
 
         // A partial answer is not kept either. The API marks it as unfinished. If it were kept for the session, it
-        // would stand in for the whole answer until the app restarts.
+        // would stand in for the whole answer until the app restarts. It is held while its re-ask runs.
         if !said.partial {
             found[key] = said
+        } else if let later = said.later, settling[key] == nil {
+            settle(artist, showing: said, later)
         }
         return said
+    }
+
+    /// Holds a partial answer while its re-ask runs, and keeps the re-ask's answer when it is whole.
+    private func settle(_ artist: String, showing part: ArtistPictures, _ later: Task<ArtistPictures?, Never>) {
+        let key = artist.lowercased()
+        settling[key] = part
+        let account = self.account
+        Task {
+            let second = await later.value
+            guard account == self.account else { return }
+            settling[key] = nil
+            guard let second, !second.partial else { return }
+            found[key] = second
+            arrivals.send(artist)
+        }
     }
 
     // ── the picture ──

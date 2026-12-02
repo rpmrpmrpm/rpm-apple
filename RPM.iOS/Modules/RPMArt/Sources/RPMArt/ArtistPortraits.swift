@@ -49,6 +49,22 @@ public actor ArtistPortraits {
     /// for example one made before sign-in finished, must not be remembered as "no pictures".
     private var found: [String: [URL]] = [:]
 
+    /// Partial lists, held only while their one re-ask runs (``ArtistPictures/later``). Keyed like
+    /// ``found``.
+    private var settling: [String: [URL]] = [:]
+
+    /// The rungs held in memory that were cut from a partial list, by artist. When the whole list
+    /// arrives they are cut again from it; when it does not, they are dropped. They are never
+    /// written to the disk.
+    private var provisional: [String: Set<Int>] = [:]
+
+    /// Raised by ``forget()``. A re-ask started before it is not kept.
+    private var account = 0
+
+    /// The artists whose whole list arrived after a box was drawn from part of one. A wall that
+    /// shows the artist reads the box again.
+    public nonisolated let arrivals = Arrivals<String>()
+
     private final class Entry {
         let picture: CGImage
         init(_ picture: CGImage) { self.picture = picture }
@@ -113,9 +129,35 @@ public actor ArtistPortraits {
             return picture
         }
 
-        guard let picture = await fetch(artist, rung: rung, named: named) else { return nil }
-        hold(picture, key)
-        return picture
+        guard let cut = await fetch(artist, rung: rung, named: named) else { return nil }
+        return await place(cut, artist, rung: rung)
+    }
+
+    /// Holds a thumbnail in memory and returns the picture to draw.
+    ///
+    /// One cut from a partial list is held only while that list is still settling, and is marked so
+    /// the settle cuts it again or drops it. The re-ask can finish while the photo downloads, so this
+    /// reads where the list is now instead of trusting the order: settled whole, the thumbnail is cut
+    /// again from the whole list; settled any other way, it is drawn once and not held.
+    private func place(_ cut: (picture: CGImage, whole: Bool), _ artist: String, rung: Int) async -> CGImage {
+        let key = Self.key(artist, rung)
+        let name = artist.lowercased()
+
+        if cut.whole {
+            hold(cut.picture, key)
+            return cut.picture
+        }
+        if settling[name] != nil {
+            hold(cut.picture, key)
+            provisional[name, default: []].insert(rung)
+            return cut.picture
+        }
+        if found[name] != nil, let again = await fetch(artist, rung: rung, named: Self.diskKey(artist, rung)),
+           again.whole {
+            hold(again.picture, key)
+            return again.picture
+        }
+        return cut.picture
     }
 
     /// The picture of this artist kept in memory or on the disk, at any age, without asking the
@@ -134,19 +176,19 @@ public actor ArtistPortraits {
         return picture
     }
 
-    /// Asks the catalogue for the artist's first backdrop, decodes it at this rung, and keeps it on
-    /// the disk under the current period.
-    private func fetch(_ artist: String, rung: Int, named: String) async -> CGImage? {
-        let urls = await pictures(of: artist)
+    /// Asks the catalogue for the artist's first backdrop and decodes it at this rung. Kept on the
+    /// disk under the current period only when it comes from a whole list.
+    private func fetch(_ artist: String, rung: Int, named: String) async -> (picture: CGImage, whole: Bool)? {
+        let (urls, whole) = await pictures(of: artist)
         guard let first = urls.first,
               let data = try? await source.artwork(at: first),
               let picture = Thumbnail.of(data, edge: rung)
         else { return nil }
 
-        if let disk, let keeping = Thumbnail.encoded(picture, .cover) {
+        if whole, let disk, let keeping = Thumbnail.encoded(picture, .cover) {
             await disk.hold(albumKey: named, stamp: Self.period(Date()), keeping)
         }
-        return picture
+        return (picture, whole)
     }
 
     /// Asks again for an artist whose kept thumbnail is old. The memory is updated only when a
@@ -157,7 +199,7 @@ public actor ArtistPortraits {
         Task {
             let fresh = await fetch(artist, rung: rung, named: named)
             refreshing.remove(named)
-            if let fresh { hold(fresh, Self.key(artist, rung)) }
+            if let fresh { _ = await place(fresh, artist, rung: rung) }
         }
     }
 
@@ -216,6 +258,9 @@ public actor ArtistPortraits {
     /// artists a phone has pictures of say what the last person's collection held.
     public func forget() async {
         found = [:]
+        settling = [:]
+        provisional = [:]
+        account += 1
         held.removeAllObjects()
         await disk?.empty()
     }
@@ -226,18 +271,53 @@ public actor ArtistPortraits {
         rungs.first { $0 >= edge } ?? rungs[rungs.count - 1]
     }
 
-    private func pictures(of artist: String) async -> [URL] {
+    /// The artist's backdrops, and whether the list is whole.
+    private func pictures(of artist: String) async -> (urls: [URL], whole: Bool) {
         let key = artist.lowercased()
-        if let known = found[key] { return known }
+        if let known = found[key] { return (known, true) }
+        if let shown = settling[key] { return (shown, false) }
 
         guard let said = try? await source.artistPictures(artist: artist, album: nil) else {
-            return []
+            return ([], false)
         }
 
-        // A partial answer is used but not kept. The next box that asks about this artist gets the rest.
+        // A partial answer is used but not kept. It is held while its re-ask runs.
         if !said.partial {
             found[key] = said.backdrops
+            return (said.backdrops, true)
         }
-        return said.backdrops
+        if let later = said.later, settling[key] == nil {
+            settle(artist, showing: said.backdrops, later)
+        }
+        return (said.backdrops, false)
+    }
+
+    /// Holds a partial list while its re-ask runs. A whole re-ask is kept, the thumbnails cut from the
+    /// part are cut again from it, and the wall is told. Anything else drops those thumbnails.
+    private func settle(_ artist: String, showing urls: [URL], _ later: Task<ArtistPictures?, Never>) {
+        let key = artist.lowercased()
+        settling[key] = urls
+        let account = self.account
+        Task {
+            let second = await later.value
+            guard account == self.account else { return }
+            settling[key] = nil
+            let rungs = provisional.removeValue(forKey: key) ?? []
+
+            guard let second, !second.partial else {
+                for rung in rungs { held.removeObject(forKey: Self.key(artist, rung)) }
+                return
+            }
+
+            found[key] = second.backdrops
+            for rung in rungs {
+                if let cut = await fetch(artist, rung: rung, named: Self.diskKey(artist, rung)) {
+                    hold(cut.picture, Self.key(artist, rung))
+                } else {
+                    held.removeObject(forKey: Self.key(artist, rung))
+                }
+            }
+            arrivals.send(artist)
+        }
     }
 }

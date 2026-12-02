@@ -19,7 +19,8 @@ public struct RPMCommunityClient: Sendable {
 
     /// The album's RPM id. RPM creates the id if it has not seen this record before.
     ///
-    /// Every id sent here is also stored as an alias. So a copy linked to one catalogue and a copy linked to
+    /// Every id sent here is also stored as an alias. An rpm id is never sent as a MusicBrainz id
+    /// (``EntryIds``). So a copy linked to one catalogue and a copy linked to
     /// another end up on the same page. Sending the ids that are already known costs nothing, and it is what
     /// joins the two.
     public func resolveAlbum(
@@ -37,8 +38,8 @@ public struct RPMCommunityClient: Sendable {
         return try await transport.send("POST", "albums/resolve", body: Body(
             artist: artist, title: title, year: year, catno: catno,
             discogsReleaseId: discogsReleaseId, trackCount: trackCount,
-            musicBrainzReleaseId: musicBrainzReleaseId,
-            musicBrainzReleaseGroupId: musicBrainzReleaseGroupId,
+            musicBrainzReleaseId: EntryIds.musicBrainzOnly(musicBrainzReleaseId),
+            musicBrainzReleaseGroupId: EntryIds.musicBrainzOnly(musicBrainzReleaseGroupId),
             barcode: barcode, discId: discId), as: RPMAlbum.self)
     }
 
@@ -60,8 +61,8 @@ public struct RPMCommunityClient: Sendable {
         return try await transport.send("POST", "albums/link", body: Body(
             artist: artist, title: title, year: year, catno: catno,
             discogsReleaseId: discogsReleaseId,
-            musicBrainzReleaseId: musicBrainzReleaseId,
-            musicBrainzReleaseGroupId: musicBrainzReleaseGroupId,
+            musicBrainzReleaseId: EntryIds.musicBrainzOnly(musicBrainzReleaseId),
+            musicBrainzReleaseGroupId: EntryIds.musicBrainzOnly(musicBrainzReleaseGroupId),
             barcode: barcode, discId: discId), as: RPMAlbum.self)
     }
 

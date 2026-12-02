@@ -12,6 +12,7 @@ public enum SongCoverAnswer: Equatable, Sendable {
     /// The ask got no answer about the song: no network, a refusal, or a body that could not be read.
     case failed
 
-    /// The API is still looking (503). It finishes in the background and answers the next ask.
-    case busy
+    /// The API is still looking (503, or a partial answer with no cover yet). It finishes in the
+    /// background and answers an ask after `retryAfter` seconds.
+    case busy(retryAfter: TimeInterval)
 }

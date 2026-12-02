@@ -2531,8 +2531,17 @@ struct RootView: View {
             address = known
         } else {
             do {
-                address = try await model.cloud.searchCover(artist: shown.albumArtist, album: shown.albumTitle)
-                foundCovers[key] = .some(address)
+                let said = try await model.cloud.searchCover(artist: shown.albumArtist, album: shown.albumTitle)
+                address = said.value
+                // A cover a partial answer names is real. No cover in one is not "no cover": it is not kept, and
+                // the re-ask's answer is kept when it is whole. Keeping it draws the card again.
+                if said.value != nil || !said.partial {
+                    foundCovers[key] = .some(said.value)
+                } else if let later = said.later {
+                    Task { @MainActor in
+                        if let second = await later.value, !second.partial { foundCovers[key] = .some(second.value) }
+                    }
+                }
             } catch {
                 // Not kept: asked again the next time the card is drawn.
                 return nil

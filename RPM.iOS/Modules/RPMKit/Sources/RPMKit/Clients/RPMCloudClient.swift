@@ -497,29 +497,40 @@ public struct RPMCloudClient: Sendable {
         var path = "artwork?artist=\(escaped(artist))"
         if let album, !album.isEmpty { path += "&album=\(escaped(album))" }
 
-        let (said, partial) = try await transport.getMarked(path, as: ArtworkLookup.self)
+        let said = try await transport.getMarked(path, as: ArtworkLookup.self)
+        return Self.pictures(said)
+    }
 
-        return ArtistPictures(backdrops: said.backgrounds.compactMap(URL.init(string:)),
-                              squares: said.thumbs.compactMap(URL.init(string:)),
-                              logo: said.logo.flatMap(URL.init(string:)),
-                              partial: partial)
+    /// The pictures in a marked answer, with its re-ask carried over.
+    private static func pictures(_ said: Marked<ArtworkLookup>) -> ArtistPictures {
+        ArtistPictures(backdrops: said.value.backgrounds.compactMap(URL.init(string:)),
+                       squares: said.value.thumbs.compactMap(URL.init(string:)),
+                       logo: said.value.logo.flatMap(URL.init(string:)),
+                       partial: said.partial,
+                       later: said.later.map { task in Task { await task.value.map(pictures) } })
     }
 
     /// The cover of a record the reader does not have, by its artist and title: for a review on a profile page or
     /// the Feed tab. The first picture the cover search (`artwork/search`) finds; nil when it finds none. A record in
     /// the reader's own collection shows its own cover and never asks here. The search answers a signed-in caller
     /// only.
-    public func searchCover(artist: String, album: String) async throws -> URL? {
-        struct Found: Decodable {
-            struct Candidate: Decodable { let thumbUrl: String?; let fullUrl: String? }
+    ///
+    /// A partial answer (the search is still running) is marked: nil in it is not "no cover", and is not
+    /// kept. Its re-ask brings the rest.
+    public func searchCover(artist: String, album: String) async throws -> Marked<URL?> {
+        struct Found: Decodable, Sendable {
+            struct Candidate: Decodable, Sendable { let thumbUrl: String?; let fullUrl: String? }
             let results: [Candidate]?
         }
         guard !artist.trimmingCharacters(in: .whitespaces).isEmpty,
-              !album.trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
+              !album.trimmingCharacters(in: .whitespaces).isEmpty
+        else { return Marked(value: nil, partial: false, later: nil) }
         let path = "artwork/search?artist=\(escaped(artist))&album=\(escaped(album))&limit=1"
-        let first = try await transport.get(path, as: Found.self).results?.first
-        let address = (first?.thumbUrl).flatMap { $0.isEmpty ? nil : $0 } ?? first?.fullUrl ?? ""
-        return URL(string: address)
+        return try await transport.getMarked(path, as: Found.self).map { found in
+            let first = found.results?.first
+            let address = (first?.thumbUrl).flatMap { $0.isEmpty ? nil : $0 } ?? first?.fullUrl ?? ""
+            return URL(string: address)
+        }
     }
 
     /// How many times the world has played each song on one record. See ``RecordPlays``.
@@ -536,16 +547,16 @@ public struct RPMCloudClient: Sendable {
     ///   - release: the MusicBrainz release that the record is tagged with, or nil. The caller
     ///     states it, because without it the server searches by name.
     public func recordPlays(artist: String, album: String, tracks: Int,
-                            release: String?) async throws -> (plays: RecordPlays, partial: Bool) {
+                            release: String?) async throws -> Marked<RecordPlays> {
         guard !artist.trimmingCharacters(in: .whitespaces).isEmpty,
-              !album.trimmingCharacters(in: .whitespaces).isEmpty else { return (.empty, false) }
+              !album.trimmingCharacters(in: .whitespaces).isEmpty
+        else { return Marked(value: .empty, partial: false, later: nil) }
 
         var path = "metadata/plays?artist=\(escaped(artist))&album=\(escaped(album))"
         if tracks > 0 { path += "&tracks=\(tracks)" }
         if let release, !release.isEmpty { path += "&release=\(escaped(release))" }
 
-        let (plays, partial) = try await transport.getMarked(path, as: RecordPlays.self)
-        return (plays, partial)
+        return try await transport.getMarked(path, as: RecordPlays.self)
     }
 
     /// The cover of a song that a station announces (`metadata/song`). The API looks the song up and
@@ -554,7 +565,8 @@ public struct RPMCloudClient: Sendable {
     ///
     /// The answer is a value and not a throw: each outcome is kept differently by `SongCovers` in
     /// RPMRadio. A cover, and "no cover", are kept; a failure is asked again later; "busy" (503, the
-    /// API is still looking) is asked once more after a wait.
+    /// API is still looking, or a partial answer with no cover yet) is asked once more after the wait
+    /// the API names.
     ///
     /// - Parameter size: the edge the cover is asked for, in pixels.
     public func songCover(artist: String, title: String, size: Int) async -> SongCoverAnswer {
@@ -562,15 +574,16 @@ public struct RPMCloudClient: Sendable {
 
         let path = "metadata/song?artist=\(escaped(artist.trimmingCharacters(in: .whitespaces)))"
             + "&title=\(escaped(title.trimmingCharacters(in: .whitespaces)))&size=\(size)"
-        guard let (status, data) = try? await transport.raw("GET", path, cache: .useProtocolCachePolicy)
+        guard let (status, data, marks) = try? await transport.rawMarked("GET", path, cache: .useProtocolCachePolicy)
         else { return .failed }
-        if status == 503 { return .busy }
+        if status == 503 { return .busy(retryAfter: marks.retryAfter) }
         guard (200..<300).contains(status),
               let said = try? RPMJSON.decoder.decode(Said.self, from: data)
         else { return .failed }
-        // Only an https address is drawn. Anything else is read as no cover.
+        // Only an https address is drawn. Anything else is read as no cover. No cover in a partial
+        // answer is not "no cover": the song is asked once more.
         guard let cover = said.cover, cover.hasPrefix("https://"), let url = URL(string: cover)
-        else { return .none }
+        else { return marks.partial ? .busy(retryAfter: marks.retryAfter) : .none }
         return .found(url)
     }
 
@@ -803,7 +816,12 @@ public struct CatalogPush: Encodable, Sendable {
                 album: String? = nil, relativePath: String? = nil,
                 tags: CloudTrackTags? = nil) {
         self.rpmId = rpmId; self.title = title; self.artist = artist
-        self.album = album; self.relativePath = relativePath; self.tags = tags
+        self.album = album; self.relativePath = relativePath
+
+        // An rpm id is never written as a MusicBrainz release (``EntryIds``).
+        var tags = tags
+        if EntryIds.isRpm(tags?.musicBrainzReleaseId) { tags?.musicBrainzReleaseId = nil }
+        self.tags = tags
     }
 }
 

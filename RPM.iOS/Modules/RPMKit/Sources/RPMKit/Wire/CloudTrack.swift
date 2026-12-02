@@ -233,15 +233,25 @@ public struct ArtistPictures: Sendable, Equatable {
     /// session: kept, the artist would miss fanart.tv's pictures until the app was restarted.
     public let partial: Bool
 
+    /// The one re-ask after a partial answer; nil for a whole answer and for the re-ask's own answer.
+    /// Gives nil when the re-ask was not answered. A store keeps its answer when it is whole.
+    public let later: Task<ArtistPictures?, Never>?
+
     public static let none = ArtistPictures(backdrops: [], squares: [], logo: nil, partial: false)
 
     /// - Parameter partial: **no default.** Whether the answer may be kept depends on it, and a
     ///   default of "whole" is a mark somebody forgets to pass on.
     public init(backdrops: [URL], squares: [URL], logo: URL?, partial: Bool) {
+        self.init(backdrops: backdrops, squares: squares, logo: logo, partial: partial, later: nil)
+    }
+
+    /// An answer with its re-ask.
+    public init(backdrops: [URL], squares: [URL], logo: URL?, partial: Bool, later: Task<ArtistPictures?, Never>?) {
         self.backdrops = backdrops
         self.squares = squares
         self.logo = logo
         self.partial = partial
+        self.later = later
     }
 
     public var isEmpty: Bool { backdrops.isEmpty && squares.isEmpty }

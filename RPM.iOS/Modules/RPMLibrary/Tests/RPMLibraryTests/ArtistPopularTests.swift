@@ -156,13 +156,17 @@ private let answer = RecordPlays(
     tracks: [.init(position: 1, title: "Rolling in the Deep", recordingMbid: "a")],
     plays: [.init(recordingMbid: "a", listens: 9000, listeners: 100)])
 
+private let more = RecordPlays(
+    tracks: [.init(position: 1, title: "Rolling in the Deep", recordingMbid: "a")],
+    plays: [.init(recordingMbid: "a", listens: 9500, listeners: 101)])
+
 private struct Down: Error {}
 
 @MainActor
 @Suite struct WorldPlaysTests {
     @Test func aRecordIsAskedAboutOnce() async {
         let asked = Counter()
-        let store = WorldPlays { _ in asked.bump(); return (answer, false) }
+        let store = WorldPlays { _ in asked.bump(); return Marked(value: answer, partial: false, later: nil) }
 
         #expect(await store.plays(twentyOne) == [TrackPlace(disc: 1, position: 1): 9000])
         #expect(await store.plays(twentyOne) == [TrackPlace(disc: 1, position: 1): 9000])
@@ -173,7 +177,7 @@ private struct Down: Error {}
     /// "No catalogue has the record" is a valid answer, so it is kept.
     @Test func noRecordIsKeptAsAnAnswer() async {
         let asked = Counter()
-        let store = WorldPlays { _ in asked.bump(); return (.empty, false) }
+        let store = WorldPlays { _ in asked.bump(); return Marked(value: .empty, partial: false, later: nil) }
 
         #expect(await store.plays(twentyOne) == [:])
         #expect(await store.plays(twentyOne) == [:])
@@ -195,7 +199,7 @@ private struct Down: Error {}
     /// fetches again.
     @Test func aPartialAnswerIsNotKept() async {
         let asked = Counter()
-        let store = WorldPlays { _ in asked.bump(); return (answer, true) }
+        let store = WorldPlays { _ in asked.bump(); return Marked(value: answer, partial: true, later: nil) }
 
         #expect(await store.plays(twentyOne) != nil)
         #expect(store.cached(twentyOne) == nil)
@@ -203,12 +207,80 @@ private struct Down: Error {}
         #expect(asked.value == 2)
     }
 
+    /// The one re-ask brings the whole answer: it is kept, and the screens are told.
+    @Test func aWholeReAskIsKeptAndTold() async {
+        let store = WorldPlays { _ in
+            Marked(value: answer, partial: true,
+                   later: Task { Marked(value: more, partial: false, later: nil) })
+        }
+        var told = store.arrivals.stream().makeAsyncIterator()
+
+        #expect(await store.plays(twentyOne) == [TrackPlace(disc: 1, position: 1): 9000])
+        #expect(await told.next() == twentyOne)
+        #expect(store.cached(twentyOne) == [TrackPlace(disc: 1, position: 1): 9500])
+        #expect(await store.plays(twentyOne) == [TrackPlace(disc: 1, position: 1): 9500])
+    }
+
+    /// While the re-ask runs, the part is given again without a second request, and is not kept.
+    @Test func whileTheReAskRunsThePartIsNotAskedAgain() async {
+        let asked = Counter()
+        let store = WorldPlays { _ in
+            asked.bump()
+            return Marked(value: answer, partial: true, later: Task {
+                try? await Task.sleep(for: .seconds(5))
+                return nil
+            })
+        }
+
+        _ = await store.plays(twentyOne)
+        #expect(await store.plays(twentyOne) == [TrackPlace(disc: 1, position: 1): 9000])
+        #expect(asked.value == 1)
+        #expect(store.cached(twentyOne) == nil)
+    }
+
+    /// A re-ask that is still partial keeps nothing, so the next look asks the API again.
+    @Test func aReAskThatIsStillPartialKeepsNothing() async {
+        let asked = Counter()
+        let store = WorldPlays { _ in
+            asked.bump()
+            return Marked(value: answer, partial: true,
+                          later: Task { Marked(value: more, partial: true, later: nil) })
+        }
+
+        _ = await store.plays(twentyOne)
+        for _ in 0..<200 where asked.value < 2 {
+            try? await Task.sleep(for: .milliseconds(5))
+            _ = await store.plays(twentyOne)
+        }
+
+        #expect(asked.value == 2)
+        #expect(store.cached(twentyOne) == nil)
+    }
+
+    /// A whole answer that arrives after sign-out belongs to the account that left. It is not kept.
+    @Test func aReAskThatArrivesAfterSignOutIsNotKept() async {
+        let (go, open) = AsyncStream<Void>.makeStream()
+        let later = Task<Marked<RecordPlays>?, Never> {
+            for await _ in go { break }
+            return Marked(value: more, partial: false, later: nil)
+        }
+        let store = WorldPlays { _ in Marked(value: answer, partial: true, later: later) }
+
+        _ = await store.plays(twentyOne)
+        store.forget()
+        open.yield()
+        _ = await later.value
+        try? await Task.sleep(for: .milliseconds(20))
+
+        #expect(store.cached(twentyOne) == nil)
+    }
+
     @Test func twoAsksAtOnceMakeOneRequest() async {
         let asked = Counter()
         let store = WorldPlays { _ in
             asked.bump()
             try await Task.sleep(for: .milliseconds(50))
-            return (answer, false)
+            return Marked(value: answer, partial: false, later: nil)
         }
 
         async let first = store.plays(twentyOne)
@@ -232,7 +304,7 @@ private struct Down: Error {}
 
     @Test func signingOutForgetsTheAnswers() async {
         let asked = Counter()
-        let store = WorldPlays { _ in asked.bump(); return (answer, false) }
+        let store = WorldPlays { _ in asked.bump(); return Marked(value: answer, partial: false, later: nil) }
 
         _ = await store.plays(twentyOne)
         store.forget()

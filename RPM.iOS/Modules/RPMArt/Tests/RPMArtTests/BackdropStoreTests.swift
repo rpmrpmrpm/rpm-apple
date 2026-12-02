@@ -294,6 +294,7 @@ struct BackdropStoreTests {
         private let refused: Set<URL>
         private let picture: Data
         private(set) var fetched: [URL] = []
+        private(set) var lookups = 0
 
         init(has: [String: ArtistPictures], refused: Set<URL> = [],
              picture: Data = Pictures.png(field: RGB(120, 40, 160), edge: 300)) {
@@ -305,7 +306,8 @@ struct BackdropStoreTests {
         struct Refused: Error {}
 
         func artistPictures(artist: String, album: String?) async throws -> ArtistPictures {
-            has[artist] ?? .none
+            lookups += 1
+            return has[artist] ?? .none
         }
 
         func artwork(at url: URL) async throws -> Data {
@@ -442,5 +444,67 @@ struct BackdropStoreTests {
         #expect(await store.backdrop(artist: "Enya", album: nil, at: 2, cutFor: stage) == nil)
         #expect(await store.count(artist: "Enya", album: nil) == 2)
         #expect(await shelf.fetched == [Self.first, Self.second])
+    }
+
+    // ── part of an answer ──
+
+    /// A re-ask that is not answered for a long time, so the part is still settling.
+    private static func never() -> Task<ArtistPictures?, Never> {
+        Task { try? await Task.sleep(for: .seconds(5)); return nil }
+    }
+
+    /// The one re-ask brings the whole list: it is kept, and the screens are told.
+    @Test func aWholeReAskIsKeptAndTold() async {
+        let whole = ArtistPictures(backdrops: [Self.first, Self.second], squares: [], logo: nil, partial: false)
+        let shelf = Shelf(has: ["Enya": ArtistPictures(backdrops: [Self.first], squares: [], logo: nil, partial: true,
+                                                       later: Task { whole })])
+        let store = BackdropStore(source: shelf)
+        var told = store.arrivals.stream().makeAsyncIterator()
+
+        #expect(await store.count(artist: "Enya", album: nil) == 1)
+        #expect(await told.next() == "Enya")
+        #expect(await store.count(artist: "Enya", album: nil) == 2)
+        #expect(await shelf.lookups == 1)
+    }
+
+    /// While the re-ask runs, the part is given again without a second lookup.
+    @Test func whileTheReAskRunsThePartIsNotAskedAgain() async {
+        let shelf = Shelf(has: ["Enya": ArtistPictures(backdrops: [Self.first], squares: [], logo: nil, partial: true,
+                                                       later: Self.never())])
+        let store = BackdropStore(source: shelf)
+
+        #expect(await store.count(artist: "Enya", album: nil) == 1)
+        #expect(await store.count(artist: "Enya", album: nil) == 1)
+        #expect(await shelf.lookups == 1)
+    }
+
+    /// The photograph judged best from part of a list is shown but not saved as the artist's pick: the
+    /// whole list may hold a better one.
+    @Test func aPickJudgedFromPartOfAListIsNotRemembered() async {
+        let file = URL(fileURLWithPath: NSTemporaryDirectory())
+            .appendingPathComponent("picks-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let shelf = Shelf(has: ["Enya": ArtistPictures(backdrops: [Self.first, Self.second], squares: [], logo: nil,
+                                                       partial: true, later: Self.never())])
+        let store = BackdropStore(source: shelf, picking: file)
+
+        _ = await store.opening(artist: "Enya", album: nil, cutFor: stage)
+
+        #expect(BackdropPicks(file: file).pick("Enya") == nil)
+    }
+
+    /// A page drawn from a list with no square yet is not settled on: once the whole list names a
+    /// square, the page wears it.
+    @Test func aPortraitFromPartOfAListIsChosenAgainFromTheWholeOne() async {
+        let whole = ArtistPictures(backdrops: [Self.first], squares: [Self.square], logo: nil, partial: false)
+        let shelf = Shelf(has: ["Enya": ArtistPictures(backdrops: [Self.first], squares: [], logo: nil, partial: true,
+                                                       later: Task { whole })])
+        let store = BackdropStore(source: shelf)
+        var told = store.arrivals.stream().makeAsyncIterator()
+
+        #expect(await store.portrait(artist: "Enya", album: nil, cutFor: Self.card) != nil)
+        _ = await told.next()
+        #expect(await store.portrait(artist: "Enya", album: nil, cutFor: Self.card) != nil)
+        #expect(await shelf.fetched == [Self.first, Self.square])
     }
 }

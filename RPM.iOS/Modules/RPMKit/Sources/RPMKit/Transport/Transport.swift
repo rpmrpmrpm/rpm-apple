@@ -26,36 +26,51 @@ public actor Transport {
     /// gate, and there must be no way to do that. See ``Gated``.
     private let wire: Gated
 
+    /// The wait before the one re-ask after a partial answer. A test passes its own.
+    private let wait: @Sendable (TimeInterval) async -> Void
+
     /// - Parameter reach: **no default.** The compiler names every place a client is built, and
     ///   each one says which network state it relies on. A default of "always online" would be a
     ///   gate that somebody forgets to set, not one that somebody decided against.
     public init(base: URL, tokens: any TokenSource, reach: NetworkReach,
-                session: URLSession = Wire.session()) {
+                session: URLSession = Wire.session(),
+                wait: @escaping @Sendable (TimeInterval) async -> Void = { try? await Task.sleep(for: .seconds($0)) }) {
         self.base = base
         self.tokens = tokens
         self.wire = Gated(reach: reach, session: session)
+        self.wait = wait
     }
 
     public func get<T: Decodable>(_ path: String, as type: T.Type) async throws -> T {
         try await send("GET", path, body: nil, as: type)
     }
 
-    /// The header that the RPM API sets on an answer that is only part of the full answer: a source
-    /// could not be asked, or had not answered when the API's wait ran out. The API finishes the
-    /// answer in the background, and the next read is served the rest.
-    public static let partialHeader = "X-RPM-Partial"
-
-    /// A GET whose answer may be only part of the full answer, with the API's mark read from it. The
+    /// A GET whose answer may be only part of the full answer, with the API's marks read from it. The
     /// caller shows a partial answer and does not keep it anywhere: if it were kept, it would be
-    /// used as the whole answer for as long as the caller keeps its data.
-    public func getMarked<T: Decodable>(_ path: String, as type: T.Type) async throws -> (value: T, partial: Bool) {
-        let (data, http) = try await performResponding("GET", path, body: nil)
-        do {
-            return (try RPMJSON.decoder.decode(T.self, from: data),
-                    http.value(forHTTPHeaderField: Self.partialHeader) != nil)
-        } catch {
-            throw RPMError.decoding(error)
+    /// used as the whole answer for as long as the caller keeps its data. A partial answer carries the
+    /// one re-ask after `Retry-After` (``Marked/later``).
+    public func getMarked<T: Decodable & Sendable>(_ path: String, as type: T.Type) async throws -> Marked<T> {
+        try await marked(path, as: type, second: false)
+    }
+
+    private func marked<T: Decodable & Sendable>(_ path: String, as type: T.Type,
+                                                 second: Bool) async throws -> Marked<T> {
+        // The re-ask reads past the URL cache. A partial answer is `no-store`, so none is kept there,
+        // but an older whole one could be.
+        let (data, http) = try await performResponding(
+            "GET", path, payload: nil, cache: second ? .reloadIgnoringLocalCacheData : .useProtocolCachePolicy)
+        let value: T
+        do { value = try RPMJSON.decoder.decode(T.self, from: data) } catch { throw RPMError.decoding(error) }
+
+        let marks = AnswerMarks.of(http)
+        guard marks.partial, !second else { return Marked(value: value, partial: marks.partial, later: nil) }
+
+        let wait = self.wait
+        let later = Task { () -> Marked<T>? in
+            await wait(marks.retryAfter)
+            return try? await self.marked(path, as: type, second: true)
         }
+        return Marked(value: value, partial: true, later: later)
     }
 
     public func send<T: Decodable>(
@@ -94,6 +109,14 @@ public actor Transport {
     ///   (`radio/state`) must be read past the store once per launch.
     public func raw(_ method: String, _ path: String, body: (any Encodable)? = nil,
                     cache: URLRequest.CachePolicy) async throws -> (status: Int, data: Data) {
+        let (status, data, _) = try await rawMarked(method, path, body: body, cache: cache)
+        return (status, data)
+    }
+
+    /// ``raw(_:_:body:cache:)`` with the API's marks on the answer, for a route that may answer in
+    /// part or with "still asking" (503 and Retry-After).
+    public func rawMarked(_ method: String, _ path: String, body: (any Encodable)? = nil,
+                          cache: URLRequest.CachePolicy) async throws -> (status: Int, data: Data, marks: AnswerMarks) {
         guard let url = URL(string: path, relativeTo: base) else {
             throw RPMError.badAddress
         }
@@ -102,6 +125,7 @@ public actor Transport {
         request.httpMethod = method
         request.cachePolicy = cache
         request.setValue(AppKey.value, forHTTPHeaderField: AppKey.header)
+        request.setValue("rpm", forHTTPHeaderField: EntryIds.header)
 
         if let token = try await tokens.accessToken(), !token.isEmpty {
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
@@ -114,7 +138,7 @@ public actor Transport {
         }
 
         let (data, response) = try await wire.fetch(request, method: method)
-        return (response.statusCode, data)
+        return (response.statusCode, data, AnswerMarks.of(response))
     }
 
     /// Raw bytes, for the routes that answer with an image or a clip and not
@@ -163,7 +187,7 @@ public actor Transport {
     public func upload<T: Decodable>(
         _ method: String, _ path: String, bytes: Data, contentType: String, as type: T.Type
     ) async throws -> T {
-        let data = try await performResponding(method, path, payload: .bytes(bytes, contentType)).data
+        let data = try await performResponding(method, path, payload: .bytes(bytes, contentType), cache: .useProtocolCachePolicy).data
         if let empty = EmptyResponse() as? T, data.isEmpty { return empty }
 
         do {
@@ -185,18 +209,23 @@ public actor Transport {
 
     private func performResponding(_ method: String, _ path: String,
                                    body: (any Encodable)?) async throws -> (data: Data, http: HTTPURLResponse) {
-        try await performResponding(method, path, payload: body.map(Payload.json))
+        try await performResponding(method, path, payload: body.map(Payload.json), cache: .useProtocolCachePolicy)
     }
 
-    private func performResponding(_ method: String, _ path: String,
-                                   payload: Payload?) async throws -> (data: Data, http: HTTPURLResponse) {
+    private func performResponding(_ method: String, _ path: String, payload: Payload?,
+                                   cache: URLRequest.CachePolicy) async throws -> (data: Data, http: HTTPURLResponse) {
         guard let url = URL(string: path, relativeTo: base) else {
             throw RPMError.badAddress
         }
 
         var request = URLRequest(url: url)
         request.httpMethod = method
+        request.cachePolicy = cache
         request.setValue(AppKey.value, forHTTPHeaderField: AppKey.header)
+
+        // This app tells rpm's own ids from MusicBrainz ids and never writes them into MusicBrainz
+        // fields (``EntryIds``), so the API may answer with rpm's own records too.
+        request.setValue("rpm", forHTTPHeaderField: EntryIds.header)
 
         // Only when there is one. A header reading "Bearer " is a malformed
         // credential and not an absent one, and the two come back as
