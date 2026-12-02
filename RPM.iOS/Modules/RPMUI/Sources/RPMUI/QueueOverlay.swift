@@ -370,7 +370,7 @@ private struct QueuePanel: View {
             .lineLimit(1)
             // Where the rows' titles start.
             .padding(.leading, SongRowMark.edge + Self.inset + SongRowMark.room + SongRowMark.gap)
-            .padding(.trailing, 18 + Self.inset)
+            .padding(.trailing, SongRowMark.edge + Self.inset)
             .padding(.top, 14)
             .padding(.bottom, 4)
     }
@@ -404,7 +404,8 @@ private struct QueuePanel: View {
                 .font(RPMFont.display(12))
                 .foregroundStyle(RPMInk.white(0x66 / 255))
         }
-        .padding(.trailing, 18 + Self.inset)
+        // The same distance on the right as on the left.
+        .padding(.trailing, SongRowMark.edge + Self.inset)
         .frame(minHeight: 54)
         .contentShape(Rectangle())
         .keepsItsWidth()
