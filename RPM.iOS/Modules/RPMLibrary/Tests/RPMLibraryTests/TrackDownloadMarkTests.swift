@@ -48,6 +48,27 @@ struct TrackDownloadMarkTests {
         }
     }
 
+    /// A song downloaded on its own has no key to speak for it, so its row shows the whole of its
+    /// own download, on a page nobody asked for and on a row outside any page alike.
+    @Test func aSongDownloadedOnItsOwnShowsItsWholeDownload() {
+        #expect(TrackDownloadMark.of(page: nil, alone: true, track: .waiting) == .waiting)
+        #expect(TrackDownloadMark.of(page: nil, alone: true, track: .preparing) == .preparing)
+        #expect(TrackDownloadMark.of(page: nil, alone: true, track: .arriving(fraction: 0.5))
+            == .arriving(fraction: 0.5))
+        #expect(TrackDownloadMark.of(page: nil, alone: true, track: .stuck) == .stuck)
+        #expect(TrackDownloadMark.of(page: nil, alone: true, track: .onPhone) == .done)
+        #expect(TrackDownloadMark.of(page: nil, alone: true, track: .absent) == nil)
+    }
+
+    /// On a page whose record is on the phone, the key still speaks for every row, songs downloaded
+    /// on their own too.
+    @Test func aPageOnThePhoneSpeaksForASongDownloadedOnItsOwn() {
+        for track: TrackDownload in [.absent, .waiting, .preparing, .arriving(fraction: 0.2),
+                                     .stuck, .onPhone] {
+            #expect(TrackDownloadMark.of(page: .onPhone, alone: true, track: track) == nil)
+        }
+    }
+
     /// The song's state is not read where the page alone decides, so those rows do not follow it.
     @Test func theSongIsNotReadWhenThePageIsOnThePhone() {
         var read = false

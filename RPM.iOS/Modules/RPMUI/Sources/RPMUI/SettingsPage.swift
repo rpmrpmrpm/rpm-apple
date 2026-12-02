@@ -87,8 +87,9 @@ public struct SettingsPage: View {
 
     private let cached: Int64
 
-    /// How many albums and playlists are downloaded to this phone, and what they take.
-    private let downloaded: (albums: Int, playlists: Int, bytes: Int64)
+    /// How many albums, playlists and songs on their own are downloaded to this phone, and what
+    /// they take.
+    private let downloaded: (albums: Int, playlists: Int, songs: Int, bytes: Int64)
     private let onDownloads: () -> Void
 
     private let version: String
@@ -146,7 +147,7 @@ public struct SettingsPage: View {
                 levelsClassical: Binding<Bool>,
                 reach: Reach,
                 cached: Int64,
-                downloaded: (albums: Int, playlists: Int, bytes: Int64),
+                downloaded: (albums: Int, playlists: Int, songs: Int, bytes: Int64),
                 onDownloads: @escaping () -> Void,
                 version: String,
                 onClearCache: @escaping () -> Void,
@@ -424,7 +425,7 @@ public struct SettingsPage: View {
     private var downloads: some View {
         card(Glyph.download, Loc.get("Rpm_Downloads_Title")) {
             Text(DownloadsPage.summary(albums: downloaded.albums, playlists: downloaded.playlists,
-                                       bytes: downloaded.bytes))
+                                       songs: downloaded.songs, bytes: downloaded.bytes))
                 .font(RPMFont.display(17))
                 .foregroundStyle(.white)
 

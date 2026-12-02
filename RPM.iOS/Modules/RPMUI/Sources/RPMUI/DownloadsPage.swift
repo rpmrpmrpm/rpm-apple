@@ -3,7 +3,7 @@ import RPMSharedUI
 import RPMKit
 import RPMLibrary
 
-/// The albums and playlists downloaded to this phone, and the way to remove them.
+/// The albums, playlists and songs downloaded to this phone, and the way to remove them.
 ///
 /// It is shown as a sheet from the Downloads card on ``SettingsPage``, like ``AboutPage``. The
 /// profile tab is not inside a `NavigationStack`, because a stack paints its own opaque
@@ -12,12 +12,14 @@ import RPMLibrary
 /// One album is removed with a swipe. Several are removed with Select, which shows a tick beside
 /// each row and a Remove key under the list. Select all is there because clearing the phone
 /// before a trip is the usual reason to open this page. A downloaded playlist is a row like an
-/// album, so this page shows everything the downloads take.
+/// album, and so is a song downloaded on its own from the song menu, so this page shows everything
+/// the downloads take.
 public struct DownloadsPage: View {
-    /// One row: the record or the playlist, the space it uses on the phone, and its download
-    /// state.
+    /// One row: the record, the playlist or the song, the space it uses on the phone, and its
+    /// download state.
     public struct Row: Identifiable {
-        /// The record, or the playlist as the book keeps it (``AlbumDownloads/entry(for:)``).
+        /// The record, or the playlist or the song as the book keeps it
+        /// (``AlbumDownloads/entry(for:)``).
         public let album: CloudAlbum
         public let bytes: Int64
         public let standing: AlbumDownloads.Standing
@@ -31,6 +33,9 @@ public struct DownloadsPage: View {
 
         /// Whether the row is a playlist and not a record.
         public var isPlaylist: Bool { DownloadBook.isPlaylistKey(album.key) }
+
+        /// Whether the row is one song downloaded on its own and not a record.
+        public var isSong: Bool { DownloadBook.isSongKey(album.key) }
 
         public init(album: CloudAlbum, bytes: Int64, standing: AlbumDownloads.Standing,
                     list: PlaylistSet? = nil) {
@@ -171,7 +176,9 @@ public struct DownloadsPage: View {
                                glyph: Glyph.playlists, edge: 48, mark: 16, covers: covers,
                                framed: FramedList.of(row.list))
             } else {
-                RowSleeve(album: row.album, covers: covers)
+                // A song shows the sleeve of the record it is from.
+                RowSleeve(album: row.album, song: row.isSong ? row.album.tracks.first : nil,
+                          covers: covers)
             }
 
             VStack(alignment: .leading, spacing: 2) {
@@ -181,8 +188,11 @@ public struct DownloadsPage: View {
                     .lineLimit(1)
 
                 // A playlist has no artist of its own. Its kind is shown in that place, as on
-                // home's quick selection.
-                Text(row.isPlaylist ? Loc.get("Home_QuickPlaylist") : row.album.artist)
+                // home's quick selection. A song has its kind before its artist, so it does not
+                // read as a record.
+                Text(row.isPlaylist ? Loc.get("Home_QuickPlaylist")
+                     : row.isSong ? Loc.get("Rpm_Downloads_SongBy", row.album.artist)
+                     : row.album.artist)
                     .font(RPMFont.display(12))
                     .foregroundStyle(RPMInk.white(0x88 / 255))
                     .lineLimit(1)
@@ -238,36 +248,45 @@ public struct DownloadsPage: View {
 
     private var summary: String {
         let playlists = rows.filter(\.isPlaylist).count
-        return Self.summary(albums: rows.count - playlists, playlists: playlists,
-                            bytes: total ?? rows.reduce(Int64(0)) { $0 + $1.bytes })
+        let songs = rows.filter(\.isSong).count
+        return Self.summary(albums: rows.count - playlists - songs, playlists: playlists,
+                            songs: songs, bytes: total ?? rows.reduce(Int64(0)) { $0 + $1.bytes })
     }
 
-    /// How many albums and playlists are downloaded, and the space they use. Read on this page
-    /// and on the Downloads card on ``SettingsPage``. With no downloads at all it is the card's
+    /// How many albums, playlists and songs are downloaded, and the space they use. Read on this
+    /// page and on the Downloads card on ``SettingsPage``. With no downloads at all it is the card's
     /// "none" line.
     ///
-    /// Only albums: the album count. One playlist alone: that it is one playlist. Any other mix:
-    /// how many downloads there are.
-    static func summary(albums: Int, playlists: Int, bytes: Int64) -> String {
+    /// Only albums: the album count. One playlist alone: that it is one playlist. Only songs: the
+    /// song count. Any other mix: how many downloads there are.
+    static func summary(albums: Int, playlists: Int, songs: Int, bytes: Int64) -> String {
         let size = Self.size(bytes)
-        if albums + playlists == 0 { return Loc.get("Rpm_Downloads_None") }
-        if playlists == 0 {
+        if albums + playlists + songs == 0 { return Loc.get("Rpm_Downloads_None") }
+        if playlists == 0 && songs == 0 {
             return albums == 1 ? Loc.get("Rpm_Downloads_SummaryOne", size)
                                : Loc.get("Rpm_Downloads_Summary", albums, size)
         }
-        if albums == 0 && playlists == 1 { return Loc.get("Rpm_Downloads_SummaryOnePlaylist", size) }
-        return Loc.get("Rpm_Downloads_SummaryMixed", albums + playlists, size)
+        if albums == 0 && songs == 0 && playlists == 1 {
+            return Loc.get("Rpm_Downloads_SummaryOnePlaylist", size)
+        }
+        if albums == 0 && playlists == 0 {
+            return songs == 1 ? Loc.get("Rpm_Downloads_SummaryOneSong", size)
+                              : Loc.get("Rpm_Downloads_SummarySongs", songs, size)
+        }
+        return Loc.get("Rpm_Downloads_SummaryMixed", albums + playlists + songs, size)
     }
 
     private var question: String {
         let chosen = rows.filter { picked.contains($0.id) }
         let playlists = chosen.filter(\.isPlaylist).count
+        let songs = chosen.filter(\.isSong).count
         if chosen.count == 1 {
-            return playlists == 1 ? Loc.get("Rpm_Download_RemovePlaylistQuestion")
-                                  : Loc.get("Rpm_Download_RemoveQuestion")
+            if playlists == 1 { return Loc.get("Rpm_Download_RemovePlaylistQuestion") }
+            if songs == 1 { return Loc.get("Rpm_Download_RemoveSongQuestion") }
+            return Loc.get("Rpm_Download_RemoveQuestion")
         }
-        return playlists == 0 ? Loc.get("Rpm_Downloads_RemoveQuestion", chosen.count)
-                              : Loc.get("Rpm_Downloads_RemoveMixedQuestion", chosen.count)
+        return playlists + songs == 0 ? Loc.get("Rpm_Downloads_RemoveQuestion", chosen.count)
+                                      : Loc.get("Rpm_Downloads_RemoveMixedQuestion", chosen.count)
     }
 
     private func state(_ row: Row) -> String {
@@ -294,6 +313,10 @@ public struct DownloadsPage: View {
 /// A small cover for a row. It is fetched when the row appears.
 private struct RowSleeve: View {
     let album: CloudAlbum
+
+    /// The song of a row that is one song downloaded on its own: the sleeve is then its record's.
+    var song: CloudTrack? = nil
+
     let covers: any CoverStore
 
     @State private var cover: Cover?
@@ -319,7 +342,11 @@ private struct RowSleeve: View {
         .overlay { shape.strokeBorder(RPMInk.cardBorder, lineWidth: 1) }
         .task(id: album.key) {
             cover = nil
-            cover = await covers.cover(for: album, edge: Self.edge)
+            if let song {
+                cover = await covers.cover(for: song, edge: Self.edge)
+            } else {
+                cover = await covers.cover(for: album, edge: Self.edge)
+            }
         }
     }
 }

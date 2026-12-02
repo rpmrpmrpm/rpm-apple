@@ -28,7 +28,9 @@ public enum TrackDownload: Sendable, Equatable {
 ///
 /// The page's download key already says where the page's own album or playlist stands. The rows
 /// add what the key cannot say: which songs are still to come while it downloads, and which songs
-/// are on the phone through another album or playlist when it was not asked for.
+/// are on the phone through another album or playlist when it was not asked for. A song downloaded
+/// on its own (``DownloadBook/songKey(_:)``) has no key, so its row shows all of its own download:
+/// waiting, its ring, and the tick.
 public enum TrackDownloadMark: Sendable, Equatable {
     /// A faint outline circle: the song waits for its turn.
     case waiting
@@ -49,20 +51,27 @@ public enum TrackDownloadMark: Sendable, Equatable {
     ///
     /// - Parameters:
     ///   - page: where the page's own album or playlist stands, or nil when nobody asked for it.
+    ///     Nil for a row that is not on an album page or a playlist page, such as a search result.
+    ///   - alone: whether the row's song was downloaded on its own (``DownloadBook/songKey(_:)``).
+    ///     Read only where the page is nil.
     ///   - track: where the row's song stands. Read only when the answer needs it, so a page that
     ///     shows no marks does not read the songs' states, and is not drawn again when they change.
     public static func of(page: AlbumDownloads.Standing?,
+                          alone: @autoclosure () -> Bool = false,
                           track: @autoclosure () -> TrackDownload) -> TrackDownloadMark? {
         switch page {
         case .onPhone:
             // The key says it all. A tick on every row would repeat it.
             return nil
 
-        case nil:
-            // Not asked for: only the songs that another album or playlist brought are marked.
+        case nil where !alone():
+            // Not asked for by the page, nor on its own: only the songs that another album or
+            // playlist brought are marked. Their progress belongs to that album or playlist.
             return track() == .onPhone ? .done : nil
 
-        case .downloading, .stuck:
+        case nil, .downloading, .stuck:
+            // The page is downloading or stuck, or the song was asked for on its own: the song's
+            // own state.
             switch track() {
             case .absent: return nil
             case .waiting: return .waiting

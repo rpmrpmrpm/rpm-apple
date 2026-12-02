@@ -10,6 +10,10 @@ import os
 /// under ``DownloadBook/playlistKey(_:)``, so it has a ``Standing`` and a row in ``list`` like any
 /// record. See the `download` that takes a ``PlaylistSet``, and ``follow(_:)``.
 ///
+/// **So is one song on its own**, from the song menu: it is kept as an album of one track under
+/// ``DownloadBook/songKey(_:)``. See the `download` that takes a `CloudTrack`, and ``SongOffer``
+/// for what the menu offers.
+///
 /// **A background `URLSession` does the hard parts.** The
 /// system carries on with the transfers while the app is suspended or has been closed, waits
 /// for a network when there is none, and picks up again on its own when one comes back. The
@@ -88,6 +92,11 @@ public final class AlbumDownloads {
     /// Where each wanted track without a file stands, redrawn with ``shown``. What the rows of a
     /// page that is downloading read, through ``track(_:)``. A track with a file is not here.
     public private(set) var coming: [String: TrackDownload] = [:]
+
+    /// The tracks that a downloaded record or playlist asks for, with a file or not. A song in
+    /// here is looked after by that record or playlist, so its menu offers nothing of its own
+    /// (``SongOffer``).
+    public private(set) var bundled: Set<String> = []
 
     private let reach: NetworkReach
     private let sign: @Sendable (String, AudioLadder.AskedRate) async throws
@@ -252,8 +261,22 @@ public final class AlbumDownloads {
         return isOnPhone(rpmId) ? .onPhone : .absent
     }
 
-    /// The albums and playlists asked for, newest first, with what each takes on the phone. A
-    /// playlist's key is a ``DownloadBook/playlistKey(_:)``.
+    /// Whether one song was downloaded on its own (``DownloadBook/songKey(_:)``). Its row then shows
+    /// that download's progress where no page key speaks for it. It reads ``shown``, as
+    /// ``isOnPhone(_:)`` does.
+    public func isAlone(_ rpmId: String) -> Bool {
+        shown[DownloadBook.songKey(rpmId)] != nil
+    }
+
+    /// What the download item of one song's long-press menu offers, or nil for no item. See
+    /// ``SongOffer``.
+    public func offer(for rpmId: String) -> SongOffer? {
+        SongOffer.of(own: shown[DownloadBook.songKey(rpmId)], bundled: bundled.contains(rpmId))
+    }
+
+    /// The albums, playlists and songs asked for, newest first, with what each takes on the phone.
+    /// A playlist's key is a ``DownloadBook/playlistKey(_:)``, and a song's a
+    /// ``DownloadBook/songKey(_:)``.
     public var list: [(album: CloudAlbum, bytes: Int64, standing: Standing)] {
         _ = shown
         return book.albums.compactMap { album in
@@ -285,6 +308,21 @@ public final class AlbumDownloads {
         let entry = Self.entry(for: list)
         guard !entry.tracks.isEmpty else { return }
         want(entry)
+    }
+
+    /// Downloads one song on its own, or tries again for one that is stuck. Its standing is read
+    /// under ``DownloadBook/songKey(_:)`` of its id. A starter track (``StarterTracks``) is in the
+    /// app already and is not asked for.
+    public func download(_ track: CloudTrack) {
+        guard !StarterTracks.isStarter(track.rpmId) else { return }
+        want(Self.entry(for: track))
+    }
+
+    /// What a song downloaded on its own is kept as in the book: an album of that one track, named
+    /// by the song's title and artist, which the downloads page shows.
+    public nonisolated static func entry(for track: CloudTrack) -> CloudAlbum {
+        CloudAlbum(key: DownloadBook.songKey(track.rpmId), album: track.title ?? "",
+                   artist: track.artist ?? "", tracks: [track])
     }
 
     /// What a playlist is kept as in the book: its tracks in its own order, each one once,
@@ -594,17 +632,19 @@ public final class AlbumDownloads {
         var next: [String: Standing] = [:]
         var some: Set<String> = []
         var tracks: [String: TrackDownload] = [:]
+        var bundled: Set<String> = []
 
         for album in book.albums {
             guard let (have, of) = book.count(of: album.key) else { continue }
-            if album.isPlaylist {
-                // A playlist is not on the wall. The records its tracks are from are.
+            if album.isPlaylist || album.isSong {
+                // A playlist or a song is not on the wall. The records its tracks are from are.
                 for track in album.tracks where book.held(track.rpmId) != nil {
                     some.insert(AlbumGrouping.key(for: track))
                 }
             } else if have > 0 {
                 some.insert(album.key)
             }
+            if !album.isSong { bundled.formUnion(album.tracks.map(\.rpmId)) }
 
             if have == of { next[album.key] = .onPhone; continue }
 
@@ -630,6 +670,7 @@ public final class AlbumDownloads {
         if next != shown { shown = next }
         if some != onPhone { onPhone = some }
         if tracks != coming { coming = tracks }
+        if bundled != self.bundled { self.bundled = bundled }
     }
 
     /// Where one wanted track without a file stands. A transfer under way comes first: a track

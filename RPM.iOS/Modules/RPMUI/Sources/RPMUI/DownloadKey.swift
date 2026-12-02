@@ -23,15 +23,23 @@ public struct DownloadKey {
     /// again while a song arrives, not the whole page.
     public let track: (String) -> TrackDownload
 
+    /// Whether one of the page's songs was downloaded on its own, by its id
+    /// (``DownloadBook/songKey(_:)``): its row then shows that download's progress where the page
+    /// itself was not asked for. The app passes ``AlbumDownloads/isAlone(_:)``. Read in the mark,
+    /// as ``track`` is.
+    public let alone: (String) -> Bool
+
     public init(standing: AlbumDownloads.Standing?,
                 onDownload: @escaping () -> Void, onRemove: @escaping () -> Void,
                 isPlaylist: Bool = false,
-                track: @escaping (String) -> TrackDownload = { _ in .absent }) {
+                track: @escaping (String) -> TrackDownload = { _ in .absent },
+                alone: @escaping (String) -> Bool = { _ in false }) {
         self.standing = standing
         self.onDownload = onDownload
         self.onRemove = onRemove
         self.isPlaylist = isPlaylist
         self.track = track
+        self.alone = alone
     }
 }
 
@@ -183,7 +191,8 @@ struct RowDownloadMark: View {
     var body: some View {
         // The song's state is read here and not in the row, so a song that moves on draws this
         // mark again and not the row or the page.
-        if let key, let mark = TrackDownloadMark.of(page: key.standing, track: key.track(rpmId)) {
+        if let key, let mark = TrackDownloadMark.of(page: key.standing, alone: key.alone(rpmId),
+                                                    track: key.track(rpmId)) {
             face(mark)
                 .frame(width: Self.edge, height: Self.edge)
                 .accessibilityElement()
@@ -252,5 +261,81 @@ struct RowDownloadMark: View {
     private func value(_ mark: TrackDownloadMark) -> Text {
         guard case .arriving(let fraction) = mark else { return Text(verbatim: "") }
         return Text(min(1, max(0, fraction)), format: .percent.precision(.fractionLength(0)))
+    }
+}
+
+/// The download item of a song's long-press menu (``TrackActions``): Download song, Stop download
+/// or Remove download, as ``SongOffer`` decides, or no item. The Android phone's
+/// `DownloadsHere.songItem`, the same.
+///
+/// The song downloads by itself, through the same downloader, rate setting and network rules as a
+/// record, and its row's mark shows it coming (``DownloadKey/alone``). Stopping or removing it asks
+/// nothing first, as the downloads page's swipe asks nothing: the item names what it does, and a
+/// song is quickly downloaded again.
+///
+/// **A reader, not a value**, like ``PlayingMark``: set once at the root of the app. The item reads
+/// it in its own body (``SongDownloadItem``), so a download moving on draws the open menu again and
+/// not every row that has one.
+public final class SongDownloads: Sendable {
+    private let readOffer: @MainActor @Sendable (String) -> SongOffer?
+    private let start: @MainActor @Sendable (CloudTrack) -> Void
+    private let end: @MainActor @Sendable (String) -> Void
+
+    /// - Parameters:
+    ///   - offer: what the item offers for a song, by its id. The app passes
+    ///     ``AlbumDownloads/offer(for:)``.
+    ///   - download: downloads the song on its own: the `download` of ``AlbumDownloads`` that
+    ///     takes a `CloudTrack`.
+    ///   - remove: stops or removes the song's own download, by its id.
+    public init(offer: @escaping @MainActor @Sendable (String) -> SongOffer?,
+                download: @escaping @MainActor @Sendable (CloudTrack) -> Void,
+                remove: @escaping @MainActor @Sendable (String) -> Void) {
+        self.readOffer = offer
+        self.start = download
+        self.end = remove
+    }
+
+    @MainActor func offer(_ rpmId: String) -> SongOffer? { readOffer(rpmId) }
+    @MainActor func download(_ track: CloudTrack) { start(track) }
+    @MainActor func remove(_ rpmId: String) { end(rpmId) }
+}
+
+private struct SongDownloadsKey: EnvironmentKey {
+    static let defaultValue: SongDownloads? = nil
+}
+
+extension EnvironmentValues {
+    /// The download item of the song menus. See ``SongDownloads``. Nil where the app has not set
+    /// it, and then no song menu offers one.
+    public var songDownloads: SongDownloads? {
+        get { self[SongDownloadsKey.self] }
+        set { self[SongDownloadsKey.self] = newValue }
+    }
+}
+
+/// The item itself, in a song's menu. ``TrackActions`` puts it only on a song of the listener's own
+/// shelf that is not a starter track, so the song can be signed as this account's own.
+struct SongDownloadItem: View {
+    let track: CloudTrack
+
+    @Environment(\.songDownloads) private var downloads
+
+    var body: some View {
+        if let downloads, let offer = downloads.offer(track.rpmId) {
+            switch offer {
+            case .download:
+                Button { downloads.download(track) } label: {
+                    Label(Loc.get("Rpm_Track_Download"), systemImage: "arrow.down.circle")
+                }
+            case .stop:
+                Button { downloads.remove(track.rpmId) } label: {
+                    Label(Loc.get("Rpm_Download_Stop"), systemImage: "xmark.circle")
+                }
+            case .remove:
+                Button { downloads.remove(track.rpmId) } label: {
+                    Label(Loc.get("Rpm_Download_Remove"), systemImage: "trash")
+                }
+            }
+        }
     }
 }

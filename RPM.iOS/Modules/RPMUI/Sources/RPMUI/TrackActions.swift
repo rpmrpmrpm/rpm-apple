@@ -26,6 +26,10 @@ import RPMLibrary
 /// picker lists only this account's own playlists, and `PlaylistWriter` answers
 /// ``PlaylistWriteError/notYours`` to anything else. This view is the check the user
 /// actually sees.
+///
+/// The long-press menu of a song of this account's own shelf also has the song's download
+/// (``SongDownloadItem``): a download is signed as one of this account's own tracks, so the same
+/// rule keeps it off a borrowed row.
 public struct TrackActions: ViewModifier {
     private let track: CloudTrack
     private let marked: Bool
@@ -170,6 +174,12 @@ public struct TrackActions: ViewModifier {
 
             Button { onFile(track) } label: {
                 Label(Loc.get("Rpm_Track_AddToPlaylist"), systemImage: "text.badge.plus")
+            }
+
+            // A download is signed as one of this account's own tracks, so only here. A starter
+            // track is in the app already, and the cloud has nothing to download for it.
+            if !StarterTracks.isStarter(track.rpmId) {
+                SongDownloadItem(track: track)
             }
         }
     }

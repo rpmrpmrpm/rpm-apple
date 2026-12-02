@@ -25,6 +25,9 @@ import RPMKit
 /// tracks as they were when it was asked for. The two can share tracks. A track has one file,
 /// and that file stays while any album or playlist that holds the track is still asked for.
 ///
+/// **So is a song downloaded on its own**, under ``songKey(_:)``, as an album of that one track.
+/// It shares the track's file with any record or playlist that also holds it.
+///
 /// The data is stored under Application Support and excluded from backup. The files are
 /// copies of what is in the cloud, so iCloud does not need to hold them. The system must
 /// not purge them the way it purges caches.
@@ -44,6 +47,10 @@ public final class DownloadBook: @unchecked Sendable {
 
         /// Whether this is a playlist and not a record. See ``DownloadBook/playlistKey(_:)``.
         public var isPlaylist: Bool { DownloadBook.isPlaylistKey(key) }
+
+        /// Whether this is one song downloaded on its own, not a record. See
+        /// ``DownloadBook/songKey(_:)``.
+        public var isSong: Bool { DownloadBook.isSongKey(key) }
     }
 
     /// The key a playlist is kept under, from its cloud id.
@@ -56,6 +63,15 @@ public final class DownloadBook: @unchecked Sendable {
     public static func isPlaylistKey(_ key: String) -> Bool { key.hasPrefix(playlistPrefix) }
 
     private static let playlistPrefix = "playlist:"
+
+    /// The key a song downloaded on its own is kept under, from its track's id. It cannot be the
+    /// key of a record or a playlist, for the reason ``playlistKey(_:)`` gives.
+    public static func songKey(_ rpmId: String) -> String { songPrefix + rpmId }
+
+    /// Whether a key is one that ``songKey(_:)`` made.
+    public static func isSongKey(_ key: String) -> Bool { key.hasPrefix(songPrefix) }
+
+    private static let songPrefix = "song:"
 
     public struct Copy: Codable, Sendable, Equatable {
         public let kilobits: Int

@@ -275,4 +275,72 @@ struct AlbumDownloadsTests {
 
         #expect(held("p1") == ["t1"])
     }
+
+    // ── one song on its own ──
+
+    private func song(_ id: String) -> CloudTrack {
+        CloudTrack(rpmId: id, title: "Song \(id)", artist: "Talk Talk", album: "a")
+    }
+
+    /// A song is kept as an album of its one track, under its own key, named by its title and
+    /// artist.
+    @Test func aSongIsDownloadedUnderItsOwnKey() async {
+        let downloads = downloads()
+        downloads.download(song("t1"))
+        await until { await !self.store.asked.isEmpty }
+
+        let key = DownloadBook.songKey("t1")
+        #expect(await store.asked.first?.rpmIds == ["t1"])
+        #expect(downloads.standing(of: key)
+            == .downloading(have: 0, of: 1, fraction: 0, preparing: true))
+        #expect(downloads.isAlone("t1"))
+        #expect(downloads.offer(for: "t1") == .stop)
+        #expect(downloads.bundled.isEmpty, "a song on its own is no record's or list's")
+
+        let row = downloads.list.first
+        #expect(downloads.list.count == 1)
+        #expect(row?.album.key == key)
+        #expect(row?.album.album == "Song t1")
+        #expect(row?.album.artist == "Talk Talk")
+    }
+
+    /// Removing the song ends its download, and the menu offers to download it again.
+    @Test func removingASongEndsItsDownload() {
+        let downloads = downloads()
+        downloads.download(song("t1"))
+        downloads.remove([DownloadBook.songKey("t1")])
+
+        #expect(downloads.standing(of: DownloadBook.songKey("t1")) == nil)
+        #expect(!book.isWanted("t1"))
+        #expect(!downloads.isAlone("t1"))
+        #expect(downloads.offer(for: "t1") == .download)
+        #expect(downloads.list.isEmpty)
+    }
+
+    /// **A song in a downloaded record is that record's**: it is in ``AlbumDownloads/bundled``, its
+    /// menu offers nothing, and removing the song's own download leaves the record wanting it.
+    @Test func aSongOfADownloadedRecordIsTheRecords() {
+        let downloads = downloads()
+        downloads.download(song("t1"))
+        downloads.download(album("a", ["t1", "t2"]))
+
+        #expect(downloads.bundled == ["t1", "t2"])
+        #expect(downloads.offer(for: "t1") == nil)
+        #expect(downloads.offer(for: "t2") == nil)
+
+        downloads.remove([DownloadBook.songKey("t1")])
+        #expect(book.isWanted("t1"))
+
+        downloads.remove(["a"])
+        #expect(downloads.bundled.isEmpty)
+        #expect(!book.isWanted("t1"))
+    }
+
+    /// A starter track is in the app already, and the cloud has nothing to download for it.
+    @Test func aStarterTrackIsNotDownloaded() {
+        let downloads = downloads()
+        downloads.download(song(StarterTracks.prefix + "moonlight"))
+
+        #expect(book.albums.isEmpty)
+    }
 }

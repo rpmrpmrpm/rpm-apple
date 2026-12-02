@@ -34,7 +34,14 @@ struct RootView: View {
                                                        playing: { [model] in model.player.isPlaying },
                                                        station: { [model] in model.player.station?.uuid },
                                                        own: { [model] in model.viewing.isOwn },
-                                                       track: { [model] in model.downloads.track($0) }))
+                                                       track: { [model] in model.downloads.track($0) },
+                                                       alone: { [model] in model.downloads.isAlone($0) }))
+        // The download item of the song menus: one song downloaded on its own, as a record is.
+        _songDownloads = State(initialValue: SongDownloads(offer: { [model] in model.downloads.offer(for: $0) },
+                                                           download: { [model] in model.downloads.download($0) },
+                                                           remove: { [model] in
+                                                               model.downloads.remove([DownloadBook.songKey($0)])
+                                                           }))
     }
 
     /// Quick selection's own picks, the pinned playlists and the long-press menus on records and
@@ -44,6 +51,10 @@ struct RootView: View {
     /// Which song has the playing mark, for every list. One object for the life of the screens, so
     /// the environment does not change when this body runs again. See ``PlayingMark``.
     @State private var playingMark: PlayingMark
+
+    /// The download item of every song menu. One object for the life of the screens, as
+    /// ``playingMark`` is. See ``SongDownloads``.
+    @State private var songDownloads: SongDownloads
     @Environment(\.displayScale) private var displayScale
 
     /// Whether the app is in the foreground.
@@ -410,6 +421,8 @@ struct RootView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         // Start radio, on every song menu and home's radio entries. See `StartRadio`.
         .environment(\.startRadio, { [model] track in model.startRadio(track) })
+        // Download song, on the song menus of the listener's own songs. See ``SongDownloads``.
+        .environment(\.songDownloads, songDownloads)
         // Which song has the playing mark. Each list reads it where it draws the mark, so a change
         // of track does not run this body. See ``PlayingMark``.
         .environment(\.playingMark, playingMark)
@@ -1676,11 +1689,13 @@ struct RootView: View {
             }
     }
 
-    /// How many albums and playlists are downloaded, and what they take, for the Downloads card.
-    private var downloadedCount: (albums: Int, playlists: Int, bytes: Int64) {
+    /// How many albums, playlists and songs on their own are downloaded, and what they take, for
+    /// the Downloads card.
+    private var downloadedCount: (albums: Int, playlists: Int, songs: Int, bytes: Int64) {
         let list = model.downloads.list
         let playlists = list.filter { DownloadBook.isPlaylistKey($0.album.key) }.count
-        return (list.count - playlists, playlists, model.downloads.bytes)
+        let songs = list.filter { DownloadBook.isSongKey($0.album.key) }.count
+        return (list.count - playlists - songs, playlists, songs, model.downloads.bytes)
     }
 
     /// The rows of the downloads page. A downloaded playlist is given its list, for its picture,
@@ -2010,7 +2025,8 @@ struct RootView: View {
                            onDownload: { model.downloads.download(set) },
                            onRemove: { model.downloads.remove([key]) },
                            isPlaylist: true,
-                           track: { model.downloads.track($0) })
+                           track: { model.downloads.track($0) },
+                           alone: { model.downloads.isAlone($0) })
     }
 
     /// What the menu of a playlist page offers. See ``PlaylistMenu``.
@@ -2284,7 +2300,8 @@ struct RootView: View {
                       ? DownloadKey(standing: model.downloads.standing(of: album.key),
                                     onDownload: { model.downloads.download(album) },
                                     onRemove: { model.downloads.remove([album.key]) },
-                                    track: { model.downloads.track($0) })
+                                    track: { model.downloads.track($0) },
+                                    alone: { model.downloads.isAlone($0) })
                       : nil,
                   canPlay: { model.reading.isOnline || model.downloads.isOnPhone($0.rpmId)
                                  || StarterTracks.isStarter($0.rpmId) },
