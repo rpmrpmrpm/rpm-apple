@@ -44,7 +44,7 @@ final class FavoritesPublisher {
     }
 
     private static func queueKey(_ userId: String) -> String { "profile.favorites.queue." + userId }
-    private static func publishedKey(_ userId: String) -> String { "profile.favorites.publishedFor." + userId }
+    private static func publishedKey(_ userId: String) -> String { "profile.favorites.published-for." + userId }
 
     /// Takes the reader's own profile as the server holds it. Returns whether the first publish is due: the switch is
     /// on, and this phone has not sent every heart since it was turned on.
