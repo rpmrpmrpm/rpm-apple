@@ -182,10 +182,11 @@ struct PlayingBars: View {
 ///
 /// The slot is ``room`` wide whatever it shows, so a mark that comes or goes never moves the number or the title. Every
 /// row that has one stands it ``edge`` from the left edge, as far as the row's end is from the right, with ``gap``
-/// after it, so the bars are on one line on every page: an album, a playlist, the library's song lists, the tuner's
-/// list and the queue. Rows with a cover (search, Quick selection) have no slot: their marks stand on the cover
-/// (``CoverMarks``). The Android phone's `RowMarkSlot`, the same. It reads which song plays by itself, so a change of
-/// track draws this and not the page. See ``IfPlaying``.
+/// after it, so the bars are on one line on every page that has it: an album (bars only; its download marks stand at
+/// the row's end, ``SongEnd``), the library's song lists, the tuner's list and the queue panel. Rows with a cover
+/// (search, Quick selection, a playlist) have no slot: their marks stand on the cover (``CoverMarks``). The Android
+/// phone's `RowMarkSlot`, the same. It reads which song plays by itself, so a change of track draws this and not the
+/// page. See ``IfPlaying``.
 struct SongRowMark: View {
     /// The song on the row. Nil for a row that is not a song: it never has a mark.
     let rpmId: String?
@@ -217,6 +218,35 @@ struct SongRowMark: View {
             } else if let rpmId, let key = download ?? (loose ? mark.songDownloads : nil) {
                 RowDownloadMark(key: key, rpmId: rpmId)
             }
+        }
+    }
+}
+
+/// The end of a song's row on an album page or a playlist page: the song's download mark (``RowDownloadMark``), then
+/// its length. The mark takes no room while there is none, so the lengths stay on one line at the right. The Android
+/// phone's `SongEnd`, the same.
+struct SongEnd: View {
+    let rpmId: String
+    let length: String
+
+    /// The page's download key, for the download mark. Nil where songs show none.
+    var download: DownloadKey?
+
+    /// Whether a row with no ``download`` key shows the tick on a song that is on the phone, from
+    /// ``PlayingMark/songDownloads``: a list with no key of its own.
+    var loose = false
+
+    @Environment(\.playingMark) private var mark
+
+    var body: some View {
+        HStack(spacing: 8) {
+            if let key = download ?? (loose ? mark.songDownloads : nil) {
+                RowDownloadMark(key: key, rpmId: rpmId)
+            }
+
+            Text(length)
+                .font(RPMFont.display(13))
+                .foregroundStyle(RPMInk.white(0x66 / 255))
         }
     }
 }

@@ -765,11 +765,10 @@ public struct AlbumPage: View {
         let track = song.track
 
         return HStack(spacing: SongRowMark.gap) {
-            // The mark in front: the playing bars on the song that plays, else the song's download
-            // mark. Never indented with a movement, so it stays on one line on every row. It
-            // reads which song plays by itself, so a change of track does not draw the page
-            // again. See ``SongRowMark``.
-            SongRowMark(rpmId: track.rpmId, download: download)
+            // The mark in front: the playing bars on the song that plays. Never indented with a
+            // movement, so it stays on one line on every row. It reads which song plays by
+            // itself, so a change of track does not draw the page again. See ``SongRowMark``.
+            SongRowMark(rpmId: track.rpmId)
             // Blank, not a dash, on a row the catalogue has not reached: a column of
             // dashes looks like data. Left-aligned in a fixed column, so a single digit
             // is not set in from the line everything else is flush with.
@@ -812,9 +811,8 @@ public struct AlbumPage: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
-            Text(length(track.duration))
-                .font(RPMFont.display(13))
-                .foregroundStyle(RPMInk.white(0x66 / 255))
+            // The song's download mark just before its length. See ``SongEnd``.
+            SongEnd(rpmId: track.rpmId, length: length(track.duration), download: download)
         }
         .padding(.leading, SongRowMark.edge)
         .padding(.trailing, 20)

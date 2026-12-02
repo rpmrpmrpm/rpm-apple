@@ -718,16 +718,13 @@ public struct PlaylistPage: View {
     /// The songs of a playlist come from many records, and the cover shows which record a song
     /// is from.
     private func row(_ track: CloudTrack) -> some View {
-        HStack(spacing: SongRowMark.gap) {
-            // The mark in front: the playing bars on the song that plays, else the song's download
-            // mark; on a list with no key (the favourite songs, the songs played lately), the
-            // tick on a song that is on the phone. The queue has no download marks. It reads which
-            // song plays by itself, so a change of track does not draw the page again. See
-            // ``SongRowMark``.
-            SongRowMark(rpmId: track.rpmId, download: download, loose: !isQueue)
-
+        HStack(spacing: 14) {
+            // The playing bars in a dark circle on the cover while the song plays. They read
+            // which song plays by themselves, so a change of track does not draw the page again.
+            // See ``SongCoverMarks``.
             PlaylistSleeve(track: track, glyph: Glyph.record, edge: 40,
                            mark: 16, covers: covers)
+                .overlay { SongCoverMarks(rpmId: track.rpmId, edge: 40, badge: false) }
 
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 6) {
@@ -748,11 +745,13 @@ public struct PlaylistPage: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
-            Text(AlbumPage.length(track.duration))
-                .font(RPMFont.display(13))
-                .foregroundStyle(RPMInk.white(0x66 / 255))
+            // The song's download mark just before its length; on a list with no key (the
+            // favourite songs, the songs played lately), the tick on a song that is on the phone.
+            // The queue has no download marks. See ``SongEnd``.
+            SongEnd(rpmId: track.rpmId, length: AlbumPage.length(track.duration),
+                    download: download, loose: !isQueue)
         }
-        .padding(.leading, SongRowMark.edge)
+        .padding(.leading, RPMLayout.margin)
         .padding(.trailing, 20)
         .frame(minHeight: 56)
         .contentShape(Rectangle())

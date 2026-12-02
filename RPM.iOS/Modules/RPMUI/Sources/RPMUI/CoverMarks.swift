@@ -3,15 +3,16 @@ import RPMKit
 import RPMLibrary
 import RPMRadio
 
-/// The marks drawn over the cover of a row that has one (search, Quick selection, an artist's popular songs), where
-/// the other rows have a slot in front (``SongRowMark``):
+/// The marks drawn over the cover of a row that has one (search, Quick selection, an artist's popular songs, a
+/// playlist's songs), where the other rows have a slot in front (``SongRowMark``):
 /// - while the song or the station plays, the playing bars in a dark circle in the middle of the cover
 ///   (``CoverPlayingMark``);
 /// - else, on a song with a download mark, that mark in a small dark circle on the cover's bottom right corner
 ///   (``CoverDownloadBadge``): the tick while the song is on the phone, the ring while it arrives.
 ///
-/// Never both. The rest of the cover is left as it is. Lay it over the cover (`.overlay`), with the cover's side as
-/// `edge`. The Android phone's `CoverMarks`, the same.
+/// Never both. The rest of the cover is left as it is. A playlist's rows show no badge: their download marks stand at
+/// the row's end, before the length, as on an album page (``SongEnd``). Lay it over the cover (`.overlay`), with the
+/// cover's side as `edge`. The Android phone's `CoverMarks`, the same.
 struct CoverMarks: View {
     let playing: Bool
 
@@ -48,11 +49,15 @@ struct SongCoverMarks: View {
     let rpmId: String?
     let edge: CGFloat
 
+    /// Whether the song's download mark stands on the cover's corner. False on a playlist's rows, which show it at
+    /// the row's end (``SongEnd``).
+    var badge = true
+
     @Environment(\.playingMark) private var mark
 
     var body: some View {
         CoverMarks(playing: rpmId != nil && mark.rpmId == rpmId,
-                   download: rpmId == nil ? nil : mark.songDownloads,
+                   download: badge && rpmId != nil ? mark.songDownloads : nil,
                    rpmId: rpmId, edge: edge)
     }
 }

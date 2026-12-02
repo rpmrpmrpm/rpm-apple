@@ -172,13 +172,13 @@ private struct Bare: ButtonStyle {
     }
 }
 
-/// The small mark in a song row's left margin on an album page or a playlist page, where the playing
-/// bars are on the song that plays: what the page's download key cannot say about one song. See
-/// ``TrackDownloadMark`` for which mark a row shows, and ``SongRowMark`` for the slot.
+/// The small mark of a song row: what the page's download key cannot say about one song. See
+/// ``TrackDownloadMark`` for which mark a row shows. It stands at the row's end, just before the
+/// length, on an album page and a playlist page (``SongEnd``); in the slot of the library's song
+/// lists while the song is not the one playing (``SongRowMark``); and in a badge on the cover in
+/// search and Quick selection (``CoverDownloadBadge``).
 ///
-/// It is drawn over the slot and takes no room in the row, so a mark that comes or goes never moves
-/// the number or the title. Nothing is drawn where there is no key (a borrowed shelf, the queue, the
-/// favourite songs) or no mark.
+/// Nothing is drawn where there is no key (a borrowed shelf, the queue) or no mark.
 struct RowDownloadMark: View {
     let key: DownloadKey?
     let rpmId: String
