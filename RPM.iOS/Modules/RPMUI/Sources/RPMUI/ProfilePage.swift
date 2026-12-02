@@ -173,6 +173,8 @@ public struct ProfilePage: View {
         .refreshable { await actions.onRefresh() }
         .background { PageGroundView(wire: profile?.pageGround ?? "") }
         .overlay(alignment: .top) { keys }
+        // A tap outside the post box, the header and its keys too, or a scroll, lets the box go.
+        .letsThePostBoxGo()
         .confirmationDialog(Loc.get("Rpm_Profile_BlockConfirm", profile?.displayName ?? ""),
                             isPresented: $confirmingBlock, titleVisibility: .visible) {
             Button(Loc.get("Rpm_Profile_Block"), role: .destructive, action: actions.onBlock)

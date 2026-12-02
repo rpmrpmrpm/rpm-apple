@@ -92,6 +92,8 @@ public struct FeedPage: View {
             .frame(maxHeight: .infinity)
             .scrollsUnder { header }
         }
+        // A tap outside the post box, the header too, or a scroll, lets the box go.
+        .letsThePostBoxGo()
         .background { VinylGround() }
     }
 

@@ -17,6 +17,12 @@ public struct PostBox: View {
     private let sending: Bool
     private let onSend: (() -> Void)?
 
+    /// Whether the words are being typed: the keyboard is up for this box.
+    @FocusState private var typing: Bool
+
+    /// Raised by the page around the box when it is tapped outside the box. See ``View/letsThePostBoxGo()``.
+    @Environment(\.postBoxLetGo) private var letGo
+
     /// - Parameters:
     ///   - playing: the song on this phone now, for the switch; nil when nothing plays, and the switch is not shown.
     ///   - sending: a post is on its way; the key shows a wheel and waits.
@@ -45,6 +51,7 @@ public struct PostBox: View {
                     .font(RPMFont.display(15))
                     .foregroundStyle(.white)
                     .tint(.white)
+                    .focused($typing)
                     .padding(.vertical, 6)
                     // The server takes no more than this, so a long post is not refused after it
                     // was typed.
@@ -92,5 +99,65 @@ public struct PostBox: View {
             card.fill(RPMInk.white(0x14 / 255))
                 .overlay { card.strokeBorder(RPMInk.glassEdge, lineWidth: 1) }
         }
+        // Where the box stands while it is typed in, so a tap outside it lets it go. Nothing while it rests.
+        .background {
+            GeometryReader { box in
+                Color.clear.preference(key: PostBoxFrame.self, value: typing ? box.frame(in: .global) : .null)
+            }
+        }
+        // A tap outside the box: the keyboard goes and the box rests. The words stay, to go on with later.
+        .onChange(of: letGo) { _, _ in typing = false }
+    }
+}
+
+/// Where the post box stands on the screen while it is typed in, in the screen's own coordinates; null while it rests.
+struct PostBoxFrame: PreferenceKey {
+    static let defaultValue: CGRect = .null
+    static func reduce(value: inout CGRect, nextValue: () -> CGRect) {
+        let next = nextValue()
+        if !next.isNull { value = next }
+    }
+}
+
+private struct PostBoxLetGoKey: EnvironmentKey {
+    static let defaultValue = 0
+}
+
+extension EnvironmentValues {
+    /// Raised by one each time the page around a post box is tapped outside it. See ``View/letsThePostBoxGo()``.
+    var postBoxLetGo: Int {
+        get { self[PostBoxLetGoKey.self] }
+        set { self[PostBoxLetGoKey.self] = newValue }
+    }
+}
+
+/// See ``View/letsThePostBoxGo()``.
+private struct LetsThePostBoxGo: ViewModifier {
+    /// The box's frame while it is typed in; null while it rests.
+    @State private var box: CGRect = .null
+    @State private var letGo = 0
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.postBoxLetGo, letGo)
+            .onPreferenceChange(PostBoxFrame.self) { box = $0 }
+            // Alongside the page's own taps and not instead of them: the tap outside also does what it does,
+            // as a tap does anywhere on iOS while the keyboard is up. Only while the box is typed in.
+            .simultaneousGesture(
+                SpatialTapGesture(coordinateSpace: .global)
+                    .onEnded { tap in
+                        if !box.isNull, !box.contains(tap.location) { letGo += 1 }
+                    },
+                including: box.isNull ? .subviews : .all)
+            // Scrolling the page lets the box go too.
+            .scrollDismissesKeyboard(.immediately)
+    }
+}
+
+extension View {
+    /// A page with a post box in it (the Feed tab, the reader's own profile page): a tap anywhere outside the box, or a
+    /// scroll, lets the box go. The keyboard hides and the box rests as before it was tapped; what was typed stays.
+    func letsThePostBoxGo() -> some View {
+        modifier(LetsThePostBoxGo())
     }
 }
