@@ -5467,7 +5467,7 @@
 "ProfileSetup_OnlineBody" = "Un point à côté de votre nom devient vert quand vous utilisez rpm, pour que vos amis sachent que vous êtes là. Il reste désactivé tant que vous ne l'activez pas, et vous pouvez changer d'avis à tout moment dans les Réglages.";
 
 /* Settings, My account: switch for the gold sparkles around a supporter's photo on their profile. */
-"Rpm_Settings_ProfileGlow" = "Scintillement autour de ma photo";
+"Rpm_Settings_ProfileGlow" = "Effet supporter sur la photo de profil";
 
 /* Settings, My account: hint under the Sparkle around my photo switch. */
 "Rpm_Settings_ProfileGlowHint" = "En tant que supporter, votre photo scintille de lumières dorées sur votre profil. Désactivez l'option et tout le monde ne verra que l'anneau doré.";

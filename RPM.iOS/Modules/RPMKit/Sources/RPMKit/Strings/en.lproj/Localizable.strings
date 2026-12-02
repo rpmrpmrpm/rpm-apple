@@ -5467,7 +5467,7 @@
 "ProfileSetup_OnlineBody" = "A dot by your name turns green while you're using rpm, so your friends know you're around. It stays off unless you turn it on, and you can change it any time in Settings.";
 
 /* Settings, My account: switch for the gold sparkles around a supporter's photo on their profile. */
-"Rpm_Settings_ProfileGlow" = "Sparkle around my photo";
+"Rpm_Settings_ProfileGlow" = "Supporter effect on profile picture";
 
 /* Settings, My account: hint under the Sparkle around my photo switch. */
 "Rpm_Settings_ProfileGlowHint" = "As a supporter, your photo glows with gold sparkles on your profile. Turn it off and everyone sees just the gold ring.";

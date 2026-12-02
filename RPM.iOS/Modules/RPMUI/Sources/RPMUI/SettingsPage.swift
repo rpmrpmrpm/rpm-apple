@@ -351,38 +351,27 @@ public struct SettingsPage: View {
         if sharesListening != nil || sharesPresence != nil || profileGlow != nil {
             card(Glyph.play, Loc.get("Rpm_Tab_Profile")) {
                 if let sharesListening {
-                    profileSwitch(Loc.get("Rpm_Settings_ShareListening"), hint: nil, sharesListening)
+                    profileSwitch(Loc.get("Rpm_Settings_ShareListening"), sharesListening)
                 }
                 if let sharesPresence {
-                    profileSwitch(Loc.get("Rpm_Settings_ShowOnline"), hint: Loc.get("Rpm_Settings_ShowOnlineHint"),
-                                  sharesPresence)
+                    profileSwitch(Loc.get("Rpm_Settings_ShowOnline"), sharesPresence)
                 }
                 if let profileGlow {
-                    profileSwitch(Loc.get("Rpm_Settings_ProfileGlow"), hint: Loc.get("Rpm_Settings_ProfileGlowHint"),
-                                  profileGlow)
+                    profileSwitch(Loc.get("Rpm_Settings_ProfileGlow"), profileGlow)
                 }
             }
         }
     }
 
-    /// One of the profile's switches, with the line that says what it does under it.
-    private func profileSwitch(_ title: String, hint: String?, _ on: Binding<Bool>) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Toggle(isOn: on) {
-                Text(title)
-                    .font(RPMFont.display(13))
-                    .foregroundStyle(RPMInk.white(0xB3 / 255))
-            }
-            .rpmControlTint()
-            .onChange(of: on.wrappedValue) { _, _ in Haptics.pick() }
-
-            if let hint {
-                Text(hint)
-                    .font(RPMFont.display(11))
-                    .foregroundStyle(RPMInk.white(0x88 / 255))
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+    /// One of the profile's switches.
+    private func profileSwitch(_ title: String, _ on: Binding<Bool>) -> some View {
+        Toggle(isOn: on) {
+            Text(title)
+                .font(RPMFont.display(13))
+                .foregroundStyle(RPMInk.white(0xB3 / 255))
         }
+        .rpmControlTint()
+        .onChange(of: on.wrappedValue) { _, _ in Haptics.pick() }
     }
 
     /// The space between two keys on one row.

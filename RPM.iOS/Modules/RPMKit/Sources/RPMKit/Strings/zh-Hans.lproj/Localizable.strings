@@ -5467,7 +5467,7 @@
 "ProfileSetup_OnlineBody" = "当你使用 rpm 时，名字旁边的圆点会变成绿色，让朋友知道你在。除非你打开，否则它一直是关闭的，你随时可以在设置里更改。";
 
 /* Settings, My account: switch for the gold sparkles around a supporter's photo on their profile. */
-"Rpm_Settings_ProfileGlow" = "头像周围的闪光";
+"Rpm_Settings_ProfileGlow" = "头像上的支持者特效";
 
 /* Settings, My account: hint under the Sparkle around my photo switch. */
 "Rpm_Settings_ProfileGlowHint" = "作为支持者，你主页上的头像周围会闪烁金色光点。关闭后，所有人只会看到金色圆环。";

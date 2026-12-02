@@ -5467,7 +5467,7 @@
 "ProfileSetup_OnlineBody" = "Ein Punkt neben deinem Namen wird grün, solange du rpm benutzt, damit deine Freunde wissen, dass du da bist. Er bleibt aus, bis du ihn einschaltest, und du kannst das jederzeit in den Einstellungen ändern.";
 
 /* Settings, My account: switch for the gold sparkles around a supporter's photo on their profile. */
-"Rpm_Settings_ProfileGlow" = "Funkeln um mein Foto";
+"Rpm_Settings_ProfileGlow" = "Supporter-Effekt auf dem Profilbild";
 
 /* Settings, My account: hint under the Sparkle around my photo switch. */
 "Rpm_Settings_ProfileGlowHint" = "Als Supporter funkelt dein Foto auf deinem Profil mit goldenen Lichtern. Schalte es aus, und alle sehen nur den goldenen Ring.";
