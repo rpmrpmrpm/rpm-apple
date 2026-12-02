@@ -221,6 +221,14 @@ public struct RPMProfile: Codable, Hashable, Sendable {
     /// Up to ``RPMBio/most`` characters on up to ``RPMBio/lines`` lines, as the server keeps it (``RPMBio/clean(_:)``).
     public let bio: String
 
+    /// Whether the person shows the songs, albums and stations they hearted on their page (the Favourites tab). Off
+    /// until they turn it on; a profile from a server without the switch reads false.
+    public let sharesFavorites: Bool
+
+    /// When the switch was last turned on, in MILLISECONDS; 0 while it is off. Only the caller's own profile carries
+    /// it. A phone that has not sent its hearts under this time sends them all (the first publish).
+    public let favoritesSince: Int64
+
     /// Whether the banner is a photo of the artist the owner is playing.
     public var bannerFollowsListening: Bool { bannerSource == "listening" }
 
@@ -264,6 +272,8 @@ public struct RPMProfile: Codable, Hashable, Sendable {
         displayNameChangedAt = try c.decodeIfPresent(Int64.self, forKey: .displayNameChangedAt) ?? 0
         developer       = try c.decodeIfPresent(Bool.self, forKey: .developer) ?? false
         bio             = try c.decodeIfPresent(String.self, forKey: .bio) ?? ""
+        sharesFavorites = try c.decodeIfPresent(Bool.self, forKey: .sharesFavorites) ?? false
+        favoritesSince  = try c.decodeIfPresent(Int64.self, forKey: .favoritesSince) ?? 0
     }
 
     /// The same profile with the page's look changed: what the sample page keeps, as the server cannot. A nil

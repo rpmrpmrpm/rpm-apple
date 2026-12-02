@@ -117,6 +117,9 @@ public struct NowPlayingSheet: View {
     /// Whether the room and the spectrum rest: set by the app while the music is paused.
     @Environment(\.roomsRest) var roomsRest
 
+    /// Recommend in the menu, while the reader can recommend. See ``Holds/recommend``.
+    @Environment(Holds.self) private var holds: Holds?
+
     /// What moves and how much is drawn. While the phone saves power the plan can hold the room
     /// still, and the spectrum then carries the music alone. See ``RPMDesign/MotionPlan``.
     @Environment(\.motionPlan) var motionPlan
@@ -850,6 +853,12 @@ public struct NowPlayingSheet: View {
     /// playing.
     private var hasSomethingOn: Bool { player.current != nil || player.station != nil }
 
+    /// What the menu's Recommend names: the station playing, else the song.
+    private var playingItem: RPMRecommend? {
+        if let station = player.station { return RPMRecommend.of(station) }
+        return player.current.flatMap { RPMRecommend.of($0) }
+    }
+
     /// The glyph on the play key: stop once the hold is long enough that letting go would stop
     /// playback, and otherwise the state that the transport was asked for.
     private var playGlyph: String {
@@ -990,6 +999,13 @@ public struct NowPlayingSheet: View {
                 if let onArtist {
                     Button { pull.putAway(); onArtist() } label: {
                         Label(Loc.get("Rpm_NowPlaying_ArtistPage"), systemImage: "music.mic")
+                    }
+                }
+
+                // The song or the station playing, recommended on the reader's page.
+                if let recommend = holds?.recommend, let item = playingItem {
+                    Button { pull.putAway(); recommend(item) } label: {
+                        Label(Loc.get("Rpm_Profile_Recommend"), systemImage: "megaphone")
                     }
                 }
 

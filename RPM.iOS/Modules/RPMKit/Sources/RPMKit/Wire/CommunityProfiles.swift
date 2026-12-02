@@ -131,6 +131,10 @@ public struct RPMPost: Codable, Hashable, Sendable, Identifiable {
     /// colour, with the code mark.
     public let authorDeveloper: Bool
 
+    /// What the post recommends: a song, an album or a station, with the body as the note. Nil on a plain post. See
+    /// ``RPMRecommend`` for a kind this build does not know.
+    public let recommend: RPMRecommend?
+
     public var id: String { postId }
     public var written: Date { Date(timeIntervalSince1970: Double(createdAt) / 1000) }
     public var authorShown: String { authorDeleted ? Loc.get("Community_DeletedUser") : authorName }
@@ -152,6 +156,7 @@ public struct RPMPost: Codable, Hashable, Sendable, Identifiable {
         authorDeleted = try c.decodeIfPresent(Bool.self, forKey: .authorDeleted) ?? false
         authorSupporter = try c.decodeIfPresent(Bool.self, forKey: .authorSupporter) ?? false
         authorDeveloper = try c.decodeIfPresent(Bool.self, forKey: .authorDeveloper) ?? false
+        recommend     = try c.decodeIfPresent(RPMRecommend.self, forKey: .recommend)
     }
 
     private init(_ post: RPMPost, ups: Int, downs: Int, myVote: Int, ownerId: String, authorName: String,
@@ -171,6 +176,7 @@ public struct RPMPost: Codable, Hashable, Sendable, Identifiable {
         self.authorDeleted = post.authorDeleted
         self.authorSupporter = authorSupporter
         self.authorDeveloper = post.authorDeveloper
+        self.recommend = post.recommend
     }
 
     /// The same post with the reader's vote counted here only: on the sample feed, so the keys can be tried.
@@ -287,6 +293,18 @@ public enum RPMFeedItem: Hashable, Sendable, Identifiable {
         case .review(let shown): shown.review.createdAt
         }
     }
+
+    /// Whether this is an album review: what the Reviews tab keeps.
+    public var isReview: Bool {
+        if case .review = self { return true }
+        return false
+    }
+
+    /// Whether this is a post that recommends something: what the Recommendations tab keeps.
+    public var isRecommendation: Bool {
+        if case .post(let post) = self { return post.recommend != nil }
+        return false
+    }
 }
 
 /// A page of a profile's feed. Entries of a kind this build does not know are left out.
@@ -311,14 +329,28 @@ public struct RPMFeedPage: Decodable, Sendable {
 }
 
 /// One entry of a feed as the server sends it; ``item`` is nil for a kind this build does not know.
+///
+/// A `recommendation` is a post with ``RPMPost/recommend`` set, and is kept as ``RPMFeedItem/post(_:)``: it is drawn
+/// by the post's card, and its id is the post's. An entry whose post or review does not read (for example a
+/// recommendation of a kind this build does not know) is left out, and the rest of the page still reads.
 struct RPMFeedEntry: Decodable, Sendable {
     let kind: String?
     let post: RPMPost?
     let review: RPMFeedReview?
 
+    private enum CodingKeys: String, CodingKey { case kind, post, review }
+
+    init(from decoder: any Decoder) throws {
+        let c = try? decoder.container(keyedBy: CodingKeys.self)
+        // `try?` on an optional gives one optional: nil when the field is missing or does not read.
+        kind = try? c?.decodeIfPresent(String.self, forKey: .kind)
+        post = try? c?.decodeIfPresent(RPMPost.self, forKey: .post)
+        review = try? c?.decodeIfPresent(RPMFeedReview.self, forKey: .review)
+    }
+
     var item: RPMFeedItem? {
-        switch kind {
-        case "post": post.map(RPMFeedItem.post)
+        switch kind ?? "" {
+        case "post", "recommendation": post.map(RPMFeedItem.post)
         case "review": review.map(RPMFeedItem.review)
         default: nil
         }

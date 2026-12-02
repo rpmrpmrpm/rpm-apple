@@ -153,6 +153,13 @@ struct RootView: View {
     /// with none found is kept as nil, so it is asked once.
     @State private var foundCovers: [String: URL?] = [:]
 
+    /// The cover search of records the reader does not have, one at a time: it is a paid web search with a daily
+    /// limit per account, and a Favourites tab can ask for two dozen covers at once.
+    @State private var coverSearchLine = OneAtATime()
+
+    /// The recommend sheet that is open: with an item from a menu, or the picker from the own Recommendations tab.
+    @State private var recommendAsk: RecommendAsk?
+
     /// The review on the Feed tab read in full, by its feed id.
     @State private var feedReview: String?
 
@@ -569,6 +576,9 @@ struct RootView: View {
         // Quick selection's own picks and the pinned lists, for the long-press menus. Set below the
         // overlays for the same reason.
         .environment(holds)
+        // What a recommendation on the Feed tab shows and does. The profile pages' cover sets them again.
+        .environment(\.albumCover, albumCover)
+        .environment(\.recommendedTap, recommendedTap)
         // The equaliser, for its card on the settings page.
         .environment(model.equalizer)
         // What moves and how much is drawn, from Low Power Mode. Read here, so a change of Low
@@ -613,7 +623,9 @@ struct RootView: View {
                                  onBack: { showingMe = false },
                                  onOpenPerson: { openPerson($0) },
                                  onOpenAlbum: { album in showingMe = false; people = []; openAlbum(album) },
-                                 ownBadges: ownBadges, faces: sampleFaces, coverFor: reviewCover)
+                                 ownBadges: ownBadges, faces: sampleFaces, coverFor: reviewCover,
+                                 onRecommend: { recommendAsk = RecommendAsk(item: $0) },
+                                 onFavoritesShared: { await model.publishFavorites($0) })
                 }
                 if let page = people.last {
                     PersonScreen(page: page, model: model, notices: nil,
@@ -628,6 +640,32 @@ struct RootView: View {
             .animation(.easeOut(duration: 0.3), value: people.count)
             // Set on the cover's own content, as on the Feed tab, so a mention on any page over the app opens.
             .environment(\.openMention, openMention)
+            // The same for the recommendations and the favourites: their covers, their taps, and the long-press
+            // menus of the stations.
+            .environment(\.albumCover, albumCover)
+            .environment(\.recommendedTap, recommendedTap)
+            .environment(holds)
+            // Over the pages, the recommend sheet opens from here: a sheet asked for under the cover does not show.
+            .sheet(item: Binding(get: { coverUp ? recommendAsk : nil }, set: { recommendAsk = $0 })) { ask in
+                recommendSheet(ask)
+            }
+        }
+        // Without a page over the app, from a song's, a record's or a station's menu, or from the player.
+        .sheet(item: Binding(get: { coverUp ? nil : recommendAsk }, set: { recommendAsk = $0 })) { ask in
+            recommendSheet(ask)
+        }
+        // The menus offer Recommend while the reader is signed in.
+        .onChange(of: model.who?.userId, initial: true) { _, userId in
+            if userId == nil {
+                holds.recommend = nil
+            } else {
+                holds.recommend = { item in recommendAsk = RecommendAsk(item: item) }
+            }
+        }
+        // The reader's hearts for their page's Favourites tab, while they share them: the first publish once the
+        // collection is read, and what waits from earlier. Again when the collection or the account changes.
+        .task(id: CountsAsked(albums: model.albums.count, own: model.viewing.isOwn, userId: model.who?.userId)) {
+            await model.publishFavorites()
         }
         // The photos the sample people borrow, found once.
         .task(id: profileSample != nil) { await findSampleFaces() }
@@ -2301,6 +2339,8 @@ struct RootView: View {
         actions.onMyProfile = {
             makeOwnPage()
             people = []
+            // Every opening of the page starts on All posts.
+            me?.tab = .all
             showingMe = true
         }
         actions.onOpenPerson = { openPerson($0) }
@@ -2463,6 +2503,91 @@ struct RootView: View {
         return await RemotePictures.image(address)
     }
 
+    /// Whether a page rises over the app: the reader's own, someone else's, or the profile setup.
+    private var coverUp: Bool { settingUp || showingMe || !people.isEmpty }
+
+    /// The recommend sheet: the picker over the reader's own collection and saved stations, or the compose step.
+    private func recommendSheet(_ ask: RecommendAsk) -> some View {
+        RecommendSheet(item: ask.item,
+                       albums: model.viewing.isOwn ? model.albums : [],
+                       stations: model.saved.stations,
+                       playing: playingItem,
+                       onSend: { item, note, check in await sendRecommendation(item, note: note, check: check) },
+                       onClose: { recommendAsk = nil })
+            .environment(\.albumCover, albumCover)
+    }
+
+    /// The station or the song playing, for the picker's first row.
+    private var playingItem: RPMRecommend? {
+        if let station = model.player.station { return RPMRecommend.of(station) }
+        return model.player.current.flatMap { RPMRecommend.of($0) }
+    }
+
+    /// Sends a recommendation as a post on the reader's page, and puts it at the top of the page's lists.
+    private func sendRecommendation(_ item: RPMRecommend, note: String, check: Bool) async -> PostResult {
+        do {
+            let post = try await model.community.post(note, song: nil, recommend: item, check: check)
+            me?.added(post)
+            return .posted
+        } catch {
+            return RPMCommunityClient.isMayOffend(error) ? .mayOffend : .failed
+        }
+    }
+
+    /// What a tap on a recommended or hearted row does: a song plays from the reader's own copy, or its record opens;
+    /// a record opens; a station plays. Nil when the reader has neither the song nor its record.
+    private var recommendedTap: RecommendedTap {
+        { item in
+            switch item {
+            case .song(let song):
+                if let found = model.ownCopy(of: song) {
+                    return { Task { await model.play(found.album, from: found.at, tapped: .song) } }
+                }
+                guard let album = model.album(artist: song.artist, title: song.album) else { return nil }
+                return { openFromPage(album) }
+            case .album(let ref):
+                guard let album = model.album(artist: ref.artist, title: ref.title) else { return nil }
+                return { openFromPage(album) }
+            case .station(let listened):
+                guard let station = RadioStation(listened: listened) else { return nil }
+                return { model.tune(station) }
+            }
+        }
+    }
+
+    /// Opens a record of the reader's from a page over the app: the pages go, and the record opens in the library.
+    private func openFromPage(_ album: CloudAlbum) {
+        showingMe = false
+        people = []
+        openAlbum(album)
+    }
+
+    /// The cover of a recommended or hearted record: the reader's own copy's, else one the cover search finds, one
+    /// search at a time.
+    private var albumCover: AlbumCoverSource {
+        { artist, title, edge in
+            if let album = model.album(artist: artist, title: title) {
+                return await covers.cover(for: album, edge: edge)?.image
+            }
+            let key = artist.lowercased() + "\u{1F}" + title.lowercased()
+            let address: URL? = await coverSearchLine.run {
+                // Found by a search that ran while this one waited, or before.
+                if let known = foundCovers[key] { return known }
+                do {
+                    let found = try await model.cloud.searchCover(artist: artist, album: title)
+                    // Kept also when there is no cover: the search is not asked again.
+                    foundCovers[key] = .some(found)
+                    return found
+                } catch {
+                    // Not kept: asked again the next time the row is drawn.
+                    return nil
+                }
+            }
+            guard let address else { return nil }
+            return await RemotePictures.image(address)
+        }
+    }
+
     /// Finds the photo each sample person borrows: a picture of an artist, as the artist page finds one.
     private func findSampleFaces() async {
         guard sampleFaces.isEmpty, let shown = profileSample?() else { return }
@@ -2509,6 +2634,7 @@ struct RootView: View {
             if let post {
                 if showingMe { Task { await me?.open(post) } } else { me?.pendingPost = post }
             }
+            if !showingMe { me?.tab = .all }
             showingMe = true
             return
         }
@@ -2571,6 +2697,31 @@ struct RootView: View {
 
 /// What the counts on the reader's page depend on. A change in any of them sends the counts again
 /// (`AppModel.reportCounts`, which sends only a changed size).
+/// A recommend sheet asked for: with what to recommend, or nil for the picker.
+private struct RecommendAsk: Identifiable {
+    let id = UUID()
+    let item: RPMRecommend?
+}
+
+/// Runs one piece of work at a time, in the order asked: the next starts when the last has ended.
+@MainActor
+final class OneAtATime {
+    private var busy = false
+    private var waiting: [CheckedContinuation<Void, Never>] = []
+
+    func run<T>(_ work: () async -> T) async -> T {
+        if busy {
+            await withCheckedContinuation { waiting.append($0) }
+        }
+        busy = true
+        defer {
+            // The turn goes to the next one waiting, which finds `busy` still set.
+            if waiting.isEmpty { busy = false } else { waiting.removeFirst().resume() }
+        }
+        return await work()
+    }
+}
+
 private struct CountsAsked: Hashable {
     let albums: Int
     let own: Bool

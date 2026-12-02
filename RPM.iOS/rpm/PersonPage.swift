@@ -63,6 +63,22 @@ final class PersonPage: Identifiable {
     private var newest = 0
     private var readingMore = false
 
+    // ── the tabs ──
+
+    /// The tab shown. Every page opens on All posts.
+    var tab = ProfileTab.all
+
+    /// What the tabs other than All posts hold. Each is read the first time its tab is shown, and kept while the page
+    /// is open.
+    private(set) var tabs = ProfileTabsShown()
+
+    /// A number per tab, as ``newest`` for the page: an answer is used only while no newer read of its tab started.
+    private var tabTickets: [ProfileTab: Int] = [:]
+
+    /// The tabs reading their next page now.
+    private var tabsReadingMore: Set<ProfileTab> = []
+    private var favoritesReadingMore: Set<RPMFavoriteKind> = []
+
     var photo: URL? { profile.flatMap(community.avatar(for:)) }
     var banner: URL? { profile.flatMap(community.banner(for:)) }
 
@@ -145,6 +161,203 @@ final class PersonPage: Identifiable {
         self.next = page.next
     }
 
+    /// Reads the profile and the shown tab again: pull to refresh.
+    func refresh() async {
+        await read()
+        await readTab(tab, again: true)
+    }
+
+    /// Reads a tab the first time it is shown, or again with `again`. All posts is the page's own feed (``read()``).
+    func readTab(_ which: ProfileTab, again: Bool = false) async {
+        switch which {
+        case .all: break
+        case .reviews: await fill(which, \.tabs.reviews, again: again, read: reviewsPage)
+        case .recommendations: await fill(which, \.tabs.recommendations, again: again, read: recommendationsPage)
+        case .replies: await fill(which, \.tabs.replies, again: again, read: repliesPage)
+        case .favorites: await readFavorites(again: again)
+        }
+    }
+
+    /// Reads the next page of a tab, at the foot of its list.
+    func moreOfTab(_ which: ProfileTab) async {
+        switch which {
+        case .all: await more()
+        case .reviews: await extend(which, \.tabs.reviews, read: reviewsPage)
+        case .recommendations: await extend(which, \.tabs.recommendations, read: recommendationsPage)
+        case .replies: await extend(which, \.tabs.replies, read: repliesPage)
+        case .favorites: break
+        }
+    }
+
+    /// Forgets what every tab holds, so each is read again when it is shown: after a block, or an unblock.
+    private func forgetTabs() {
+        tabTickets = [:]
+        tabs = ProfileTabsShown()
+    }
+
+    // A server that does not know `show` answers the whole feed: only the tab's own part of it is kept.
+
+    private func reviewsPage(_ before: Int64?) async throws -> (items: [RPMFeedItem], next: Int64?) {
+        let page = try await community.feed(userId: userId, before: before, show: .reviews)
+        return (page.items.filter(\.isReview), page.next)
+    }
+
+    private func recommendationsPage(_ before: Int64?) async throws -> (items: [RPMFeedItem], next: Int64?) {
+        let page = try await community.feed(userId: userId, before: before, show: .recommendations)
+        return (page.items.filter(\.isRecommendation), page.next)
+    }
+
+    private func repliesPage(_ before: Int64?) async throws -> (items: [RPMAuthoredReply], next: Int64?) {
+        let page = try await community.replies(by: userId, before: before)
+        return (page.items, page.next)
+    }
+
+    /// Reads the first page of one tab's list.
+    private func fill<Item>(_ which: ProfileTab, _ shelf: ReferenceWritableKeyPath<PersonPage, ProfileShelf<Item>>,
+                            again: Bool,
+                            read: @MainActor (Int64?) async throws -> (items: [Item], next: Int64?)) async {
+        guard again || !self[keyPath: shelf].answered else { return }
+        let ticket = (tabTickets[which] ?? 0) + 1
+        tabTickets[which] = ticket
+        do {
+            let page = try await read(nil)
+            guard tabTickets[which] == ticket else { return }
+            self[keyPath: shelf] = ProfileShelf(items: page.items, next: page.next, answered: true)
+        } catch {
+            guard tabTickets[which] == ticket else { return }
+            self[keyPath: shelf].trouble = tabMessage(error)
+        }
+    }
+
+    /// Reads the next page of one tab's list. A page with nothing to keep (a server that ignored `show`) is passed
+    /// over, a few pages at most, so the wheel at the foot does not wait for nothing.
+    private func extend<Item: Identifiable>(_ which: ProfileTab,
+                                            _ shelf: ReferenceWritableKeyPath<PersonPage, ProfileShelf<Item>>,
+                                            read: @MainActor (Int64?) async throws -> (items: [Item], next: Int64?)) async {
+        guard !tabsReadingMore.contains(which) else { return }
+        tabsReadingMore.insert(which)
+        defer { tabsReadingMore.remove(which) }
+        let ticket = tabTickets[which] ?? 0
+        for _ in 0..<5 {
+            guard let before = self[keyPath: shelf].next,
+                  let page = try? await read(before), tabTickets[which] == ticket else { return }
+            // An entry written while the list was read can appear on two pages; keep the first.
+            let known = Set(self[keyPath: shelf].items.map(\.id))
+            let fresh = page.items.filter { !known.contains($0.id) }
+            self[keyPath: shelf].items += fresh
+            self[keyPath: shelf].next = page.next
+            if !fresh.isEmpty { return }
+        }
+    }
+
+    /// Why a tab could not be read: a server without its route, or an answer this build cannot read, is "not ready
+    /// yet"; anything else is said as for the page.
+    private func tabMessage(_ error: any Error) -> String {
+        if Self.isMissingRoute(error) { return Loc.get("Rpm_Profile_TabNotReady") }
+        if case .decoding? = error as? RPMError { return Loc.get("Rpm_Profile_TabNotReady") }
+        if case .refused(status: let status, _)? = error as? RPMError, status >= 500 {
+            return Loc.get("Rpm_Profile_TabNotReady")
+        }
+        return message(error)
+    }
+
+    // ── favourites ──
+
+    private func readFavorites(again: Bool) async {
+        guard again || !tabs.favoritesAnswered else { return }
+        let ticket = (tabTickets[.favorites] ?? 0) + 1
+        tabTickets[.favorites] = ticket
+        do {
+            let found = try await community.favorites(of: userId)
+            guard tabTickets[.favorites] == ticket else { return }
+            tabs.favorites = found
+            tabs.favoritesAnswered = true
+            tabs.favoritesTrouble = nil
+        } catch {
+            guard tabTickets[.favorites] == ticket else { return }
+            tabs.favoritesTrouble = tabMessage(error)
+        }
+    }
+
+    /// Reads the next page of one favourites section, for Show all.
+    func moreFavorites(_ kind: RPMFavoriteKind) async {
+        guard let shown = tabs.favorites, !favoritesReadingMore.contains(kind) else { return }
+        favoritesReadingMore.insert(kind)
+        defer { favoritesReadingMore.remove(kind) }
+        let ticket = tabTickets[.favorites] ?? 0
+        do {
+            switch kind {
+            case .songs:
+                guard let before = shown.songs.next else { return }
+                let page: RPMFavoritePage<RPMFavoriteSong> = try await community.favorites(of: userId, before: before)
+                guard tabTickets[.favorites] == ticket else { return }
+                tabs.favorites?.songs = shown.songs.adding(page)
+            case .albums:
+                guard let before = shown.albums.next else { return }
+                let page: RPMFavoritePage<RPMFavoriteAlbum> = try await community.favorites(of: userId, before: before)
+                guard tabTickets[.favorites] == ticket else { return }
+                tabs.favorites?.albums = shown.albums.adding(page)
+            case .stations:
+                guard let before = shown.stations.next else { return }
+                let page: RPMFavoritePage<RPMFavoriteStation> = try await community.favorites(of: userId,
+                                                                                              before: before)
+                guard tabTickets[.favorites] == ticket else { return }
+                tabs.favorites?.stations = shown.stations.adding(page)
+            }
+        } catch {
+            // The wheel stays; it asks again when it is shown again.
+        }
+    }
+
+    /// Turns the own page's favourites on or off. Returns the own profile as the server now holds it, so the caller
+    /// can send the hearts (the first publish); nil when the switch could not be changed, and ``editTrouble`` says
+    /// why. The tab is read again either way.
+    func shareFavorites(_ on: Bool) async -> RPMProfile? {
+        guard isOwn, !tabs.switching else { return nil }
+        tabs.switching = true
+        defer { tabs.switching = false }
+        do {
+            return try await community.setSharesFavorites(on)
+        } catch {
+            editTrouble = tabMessage(error)
+            return nil
+        }
+    }
+
+    // ── replies ──
+
+    func voteReply(_ item: RPMAuthoredReply, _ value: Int) async {
+        guard let changed = try? await community.vote(ownerId: item.ownerId, on: item.reply, value: value),
+              let index = tabs.replies.items.firstIndex(where: { $0.id == item.id })
+        else { return }
+        tabs.replies.items[index] = item.with(reply: changed)
+    }
+
+    // ── recommendations ──
+
+    /// A recommendation the reader just sent from anywhere in the app: it stands at the top of All posts and of
+    /// Recommendations, where they were read.
+    func added(_ post: RPMPost) {
+        let item = RPMFeedItem.post(post)
+        if answered, !feed.contains(where: { $0.id == item.id }) { feed.insert(item, at: 0) }
+        if tabs.recommendations.answered, !tabs.recommendations.items.contains(where: { $0.id == item.id }) {
+            tabs.recommendations.items.insert(item, at: 0)
+        }
+    }
+
+    /// A post, a recommendation or a review by its id, in whichever list holds it: for a review opened in full.
+    func feedItem(id: String) -> RPMFeedItem? {
+        feed.first(where: { $0.id == id }) ?? tabs.reviews.items.first(where: { $0.id == id })
+            ?? tabs.recommendations.items.first(where: { $0.id == id })
+    }
+
+    /// Applies a change to every list of posts and reviews: All posts, Reviews and Recommendations.
+    private func everyFeed(_ change: (inout [RPMFeedItem]) -> Void) {
+        change(&feed)
+        change(&tabs.reviews.items)
+        change(&tabs.recommendations.items)
+    }
+
     // ── the owner's posts ──
 
     /// Posts the draft. With `ask`, a post the server finds may offend is not posted: the answer is
@@ -177,7 +390,8 @@ final class PersonPage: Identifiable {
         if !isSample {
             do { try await community.deletePost(post.postId) } catch { editTrouble = message(error); return false }
         }
-        feed.removeAll { $0.id == RPMFeedItem.post(post).id }
+        let id = RPMFeedItem.post(post).id
+        everyFeed { items in items.removeAll { $0.id == id } }
         if openPost?.postId == post.postId { closeThread() }
         return true
     }
@@ -189,18 +403,24 @@ final class PersonPage: Identifiable {
     }
 
     func voteReview(_ review: RPMReview, _ value: Int) async {
-        guard let changed = try? await community.vote(albumId: review.albumId, userId: review.userId, value: value),
-              let index = feed.firstIndex(where: {
-                  if case .review(let shown) = $0 { shown.review.albumId == review.albumId && shown.review.userId == review.userId } else { false }
-              }),
-              case .review(let shown) = feed[index]
+        guard let changed = try? await community.vote(albumId: review.albumId, userId: review.userId, value: value)
         else { return }
-        feed[index] = .review(RPMFeedReview(review: changed, albumArtist: shown.albumArtist,
-                                            albumTitle: shown.albumTitle, albumYear: shown.albumYear))
+        // In All posts and in Reviews: the review can be in both.
+        everyFeed { items in
+            guard let index = items.firstIndex(where: {
+                      if case .review(let shown) = $0 { shown.review.albumId == review.albumId && shown.review.userId == review.userId } else { false }
+                  }),
+                  case .review(let shown) = items[index]
+            else { return }
+            items[index] = .review(RPMFeedReview(review: changed, albumArtist: shown.albumArtist,
+                                                 albumTitle: shown.albumTitle, albumYear: shown.albumYear))
+        }
     }
 
     private func replace(_ item: RPMFeedItem) {
-        if let index = feed.firstIndex(where: { $0.id == item.id }) { feed[index] = item }
+        everyFeed { items in
+            if let index = items.firstIndex(where: { $0.id == item.id }) { items[index] = item }
+        }
     }
 
     /// Reports one of the owner's posts, with the reason picked on the report sheet and the reader's note. Returns why
@@ -247,12 +467,16 @@ final class PersonPage: Identifiable {
 
     func block() async {
         do { try await community.block(userId) } catch { editTrouble = message(error); return }
+        forgetTabs()
         await read()
+        await readTab(tab)
     }
 
     func unblock() async {
         do { try await community.unblock(userId) } catch { editTrouble = message(error); return }
+        forgetTabs()
         await read()
+        await readTab(tab)
     }
 
     // ── the owner's page ──

@@ -1,0 +1,66 @@
+{
+  "items": [
+    {
+      "reply": {
+        "postId": "1790000300000-0a1b2c3d",
+        "replyId": "1790000600000-aa",
+        "parentId": "1790000300000-0a1b2c3d",
+        "userId": "u-ana",
+        "authorName": "ana",
+        "hasAvatar": true,
+        "body": "Same here.",
+        "createdAt": 1790000600000,
+        "ups": 1,
+        "downs": 0,
+        "score": 1,
+        "myVote": 1,
+        "authorDeleted": false,
+        "deleted": false
+      },
+      "ownerId": "u-bo",
+      "post": {
+        "ownerId": "u-bo",
+        "postId": "1790000300000-0a1b2c3d",
+        "authorName": "bo",
+        "body": "New speakers today.",
+        "createdAt": 1790000300000,
+        "replyCount": 3
+      }
+    },
+    {
+      "reply": {
+        "postId": "1790000200000-1b2c3d4e",
+        "replyId": "1790000500000-bb",
+        "parentId": "1790000450000-cc",
+        "userId": "u-ana",
+        "authorName": "ana",
+        "body": "Yes, the second side.",
+        "createdAt": 1790000500000
+      },
+      "ownerId": "u-cy",
+      "post": {
+        "ownerId": "u-cy",
+        "postId": "1790000200000-1b2c3d4e",
+        "authorName": "cy",
+        "body": "",
+        "createdAt": 1790000200000,
+        "recommend": {
+          "kind": "album",
+          "album": { "artist": "Talking Heads", "title": "Remain in Light", "year": 1980 }
+        }
+      },
+      "parent": { "userId": "u-di", "authorName": "di", "authorDeleted": false }
+    },
+    {
+      "reply": {
+        "postId": "1790000100000-2c3d4e5f",
+        "replyId": "1790000400000-dd",
+        "userId": "u-ana",
+        "body": "Gone?",
+        "createdAt": 1790000400000
+      },
+      "ownerId": "u-bo"
+    }
+  ],
+  "next": 1790000400000
+}

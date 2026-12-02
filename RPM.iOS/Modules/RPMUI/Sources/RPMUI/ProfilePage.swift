@@ -34,6 +34,22 @@ public struct ProfileActions {
     public var onMore: () -> Void = {}
     public var onRefresh: () async -> Void = {}
 
+    /// Reads the next page of a tab other than All posts.
+    public var onMoreTab: (ProfileTab) -> Void = { _ in }
+
+    /// Reads the next page of one favourites section, for Show all.
+    public var onMoreFavorites: (RPMFavoriteKind) -> Void = { _ in }
+
+    /// Turns the own page's favourites on or off.
+    public var onShareFavorites: (Bool) -> Void = { _ in }
+
+    /// Opens the thread of the post a reply on the Replies tab is under.
+    public var onOpenReply: (RPMAuthoredReply) -> Void = { _ in }
+    public var onVoteReply: (RPMAuthoredReply, Int) -> Void = { _, _ in }
+
+    /// Opens the picker that recommends something, from the own Recommendations tab. Nil leaves the key out.
+    public var onRecommendSomething: (() -> Void)?
+
     public init() {}
 }
 
@@ -67,6 +83,10 @@ public struct ProfilePage: View {
     /// decides, because the reader's own profile does not say; their plan does.
     private let supporter: Bool
 
+    /// The tab shown under the header, and what the tabs other than All posts hold.
+    @Binding private var tab: ProfileTab
+    private let tabs: ProfileTabsShown
+
     @State private var confirmingBlock = false
 
     /// - Parameters:
@@ -81,7 +101,8 @@ public struct ProfilePage: View {
                 unread: Int, playing: RPMSong?, sending: Bool,
                 draft: Binding<String>, withSong: Binding<Bool>,
                 coverFor: @escaping ReviewCoverSource,
-                actions: ProfileActions, isSample: Bool = false, supporter: Bool = false) {
+                actions: ProfileActions, isSample: Bool = false, supporter: Bool = false,
+                tab: Binding<ProfileTab> = .constant(.all), tabs: ProfileTabsShown = ProfileTabsShown()) {
         self.profile = profile
         self.isOwn = isOwn
         self.photo = photo
@@ -99,6 +120,8 @@ public struct ProfilePage: View {
         self.actions = actions
         self.isSample = isSample
         self.supporter = supporter
+        self._tab = tab
+        self.tabs = tabs
     }
 
     /// The height of the banner, under the status bar too.
@@ -114,9 +137,21 @@ public struct ProfilePage: View {
                 top
                     .padding(.bottom, 16)
 
+                // The tabs, as the Collection page's row: only the chosen tab shows its name. Each page starts at its
+                // own tab, not at the one the last page showed.
+                if profile != nil {
+                    PageTabs($tab, remembers: false)
+                }
+
                 VStack(alignment: .leading, spacing: 12) {
-                    if isOwn { box }
-                    if isSample { Text(Loc.get("Rpm_Profile_SampleNote")).rpmKicker() }
+                    if tab == .all {
+                        if isOwn { box }
+                        if isSample { Text(Loc.get("Rpm_Profile_SampleNote")).rpmKicker() }
+                    }
+                    if tab == .recommendations, isOwn, profile?.blocked != true,
+                       let onRecommend = actions.onRecommendSomething {
+                        recommendKey(onRecommend)
+                    }
                     rows
                 }
                 .padding(.horizontal, RPMLayout.margin)
@@ -417,28 +452,40 @@ public struct ProfilePage: View {
                 quiet(Loc.get("Rpm_Profile_Blocked"))
                 key(Loc.get("Rpm_Profile_Unblock"), .ghost, action: actions.onUnblock)
             }
-        } else if let trouble {
+        } else {
+            switch tab {
+            case .all: allPosts
+            case .reviews:
+                shelf(tabs.reviews, of: .reviews,
+                      empty: Loc.get(isOwn ? "Rpm_Profile_ReviewsEmptyOwn" : "Rpm_Profile_ReviewsEmpty")) { feedRow($0) }
+            case .favorites:
+                FavoritesTab(shown: tabs, isOwn: isOwn, name: profile?.displayName ?? "",
+                             onShare: actions.onShareFavorites, onMore: actions.onMoreFavorites)
+            case .replies:
+                shelf(tabs.replies, of: .replies,
+                      empty: Loc.get(isOwn ? "Rpm_Profile_RepliesEmptyOwn" : "Rpm_Profile_RepliesEmpty")) { item in
+                    AuthoredReplyCard(item: item, gold: item.reply.authorSupporter || supporter, canVote: !isOwn,
+                                      onVote: { actions.onVoteReply(item, $0) },
+                                      onOpen: { actions.onOpenReply(item) })
+                }
+            case .recommendations:
+                shelf(tabs.recommendations, of: .recommendations,
+                      empty: Loc.get(isOwn ? "Rpm_Profile_RecommendationsEmptyOwn"
+                                           : "Rpm_Profile_RecommendationsEmpty")) { feedRow($0) }
+            }
+        }
+    }
+
+    /// All posts: the page's own feed.
+    @ViewBuilder
+    private var allPosts: some View {
+        if let trouble {
             quiet(trouble)
         } else if answered && feed.isEmpty {
             quiet(Loc.get(isOwn ? "Rpm_Profile_FeedEmptyOwn" : "Rpm_Profile_FeedEmpty"))
         } else {
             // Rows and not a list: the page is what scrolls.
-            ForEach(feed) { item in
-                switch item {
-                case .post(let post):
-                    PostCard(post: post, photo: photo, isOwn: isOwn,
-                             gold: post.authorSupporter || supporter,
-                             onVote: { actions.onVote(post, $0) },
-                             onOpen: { actions.onOpenPost(post) },
-                             onDelete: isOwn ? { actions.onDeletePost(post) } : nil,
-                             onReport: isOwn ? nil : { actions.onReportPost(post) },
-                             onReportUser: isOwn ? nil : { actions.onReportPostAuthor(post) })
-                case .review(let shown):
-                    ReviewCard(shown: shown, isOwn: isOwn, coverFor: coverFor,
-                               onVote: { actions.onVoteReview(shown.review, $0) },
-                               onRead: { actions.onReadReview(shown) })
-                }
-            }
+            ForEach(feed) { feedRow($0) }
 
             if hasMore {
                 ProgressView()
@@ -448,6 +495,62 @@ public struct ProfilePage: View {
                     .onAppear(perform: actions.onMore)
             }
         }
+    }
+
+    /// One tab's list: a wheel while it is read, why it could not be read, a line when it is empty, or its rows with a
+    /// wheel at the foot that reads the next page.
+    @ViewBuilder
+    private func shelf<Item: Identifiable, Row: View>(_ shelf: ProfileShelf<Item>, of tab: ProfileTab, empty: String,
+                                                      @ViewBuilder row: @escaping (Item) -> Row) -> some View {
+        if let trouble = shelf.trouble {
+            quiet(trouble)
+        } else if !shelf.answered {
+            ProgressView().tint(.white).frame(maxWidth: .infinity).padding(.vertical, 12)
+        } else if shelf.items.isEmpty {
+            quiet(empty)
+        } else {
+            ForEach(shelf.items) { row($0) }
+
+            if shelf.hasMore {
+                // A new identity with each page, so it asks again when a page added nothing it shows.
+                ProgressView()
+                    .tint(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 12)
+                    .id(shelf.items.count)
+                    .onAppear { actions.onMoreTab(tab) }
+            }
+        }
+    }
+
+    /// A post, a recommendation or a review of the owner's.
+    @ViewBuilder
+    private func feedRow(_ item: RPMFeedItem) -> some View {
+        switch item {
+        case .post(let post):
+            PostCard(post: post, photo: photo, isOwn: isOwn,
+                     gold: post.authorSupporter || supporter,
+                     onVote: { actions.onVote(post, $0) },
+                     onOpen: { actions.onOpenPost(post) },
+                     onDelete: isOwn ? { actions.onDeletePost(post) } : nil,
+                     onReport: isOwn ? nil : { actions.onReportPost(post) },
+                     onReportUser: isOwn ? nil : { actions.onReportPostAuthor(post) })
+        case .review(let shown):
+            ReviewCard(shown: shown, isOwn: isOwn, coverFor: coverFor,
+                       onVote: { actions.onVoteReview(shown.review, $0) },
+                       onRead: { actions.onReadReview(shown) })
+        }
+    }
+
+    /// The key at the top of the own Recommendations tab, which opens the picker.
+    private func recommendKey(_ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                Text(Glyph.bullhorn).font(RPMFont.icon(13))
+                Text(Loc.get("Rpm_Profile_RecommendSomething"))
+            }
+        }
+        .buttonStyle(RPMGlassButton(.primary, radius: 16, height: 38, stretches: true, inset: 18, size: 14))
     }
 
     private func quiet(_ text: String) -> some View {
@@ -498,9 +601,17 @@ struct PostCard: View {
                         .contentShape(Rectangle())
                         .onTapGesture { (onPerson ?? onOpen)() }
 
-                    PostText(post.body, size: 14)
-                        .foregroundStyle(RPMInk.white(0xE6 / 255))
-                        .fixedSize(horizontal: false, vertical: true)
+                    // A recommendation shows its item, with its note under it; the note may be empty.
+                    if let recommend = post.recommend {
+                        RecommendBlock(item: recommend)
+                            .padding(.vertical, 2)
+                    }
+
+                    if post.recommend == nil || !post.body.isEmpty {
+                        PostText(post.body, size: 14)
+                            .foregroundStyle(RPMInk.white(0xE6 / 255))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
 
                     if let song = post.song {
                         HStack(spacing: 6) {

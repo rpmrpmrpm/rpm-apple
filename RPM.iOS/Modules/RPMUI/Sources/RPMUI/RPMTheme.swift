@@ -1059,6 +1059,12 @@ public enum Glyph {
     /// A newspaper, for the Feed tab.
     public static let feed = "\u{f1ea}"
 
+    /// A star, for the Reviews tab of a profile page.
+    public static let star = "\u{f005}"
+
+    /// A bullhorn: a recommendation, and the Recommendations tab of a profile page. The thumbs are the votes.
+    public static let bullhorn = "\u{f0a1}"
+
     /// A cross, for a key that closes a sheet or cancels a choice.
     public static let close = "\u{f00d}"
 

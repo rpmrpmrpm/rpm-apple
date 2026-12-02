@@ -27,6 +27,13 @@ struct PersonScreen: View {
     /// Finds a reviewed record's cover.
     let coverFor: ReviewCoverSource
 
+    /// Opens the sheet that recommends something: with nil, its picker. Nil on someone else's page.
+    var onRecommend: ((RPMRecommend?) -> Void)?
+
+    /// Sends the reader's hearts once their favourites were turned on (the first publish), with their profile as the
+    /// server now holds it.
+    var onFavoritesShared: ((RPMProfile) async -> Void)?
+
     @State private var showingNotices = false
     @State private var edit: ProfileEdit?
     @State private var readingReview: String?
@@ -113,7 +120,10 @@ struct PersonScreen: View {
                     playing: playing, sending: page.sending,
                     draft: $bound.draft, withSong: $bound.withSong,
                     coverFor: coverFor,
-                    actions: actions, isSample: page.isSample, supporter: supporter)
+                    actions: actions, isSample: page.isSample, supporter: supporter,
+                    tab: $bound.tab, tabs: page.tabs)
+            // Each tab is read the first time it is shown.
+            .task(id: page.tab) { await page.readTab(page.tab) }
             .task(id: page.profile?.listening?.artist) {
                 guard let listening = page.profile?.listening else { playingPhoto = nil; return }
                 playingPhoto = try? await model.cloud.artistPictures(artist: listening.artist,
@@ -210,7 +220,19 @@ struct PersonScreen: View {
         actions.onReportPostAuthor = { post in reportingUser = PersonReport(from: post) }
         actions.onReadReview = { readingReview = RPMFeedItem.review($0).id }
         actions.onMore = { Task { await page.more() } }
-        actions.onRefresh = { await page.read() }
+        actions.onRefresh = { await page.refresh() }
+        actions.onMoreTab = { tab in Task { await page.moreOfTab(tab) } }
+        actions.onMoreFavorites = { kind in Task { await page.moreFavorites(kind) } }
+        actions.onShareFavorites = { on in
+            Task {
+                // On: the hearts are sent before the tab is read again, so it shows them.
+                if let mine = await page.shareFavorites(on) { await onFavoritesShared?(mine) }
+                await page.readTab(.favorites, again: true)
+            }
+        }
+        actions.onOpenReply = { item in Task { await page.open(item.post) } }
+        actions.onVoteReply = { item, value in Task { await page.voteReply(item, value) } }
+        if page.isOwn, let onRecommend { actions.onRecommendSomething = { onRecommend(nil) } }
         return actions
     }
 
@@ -235,12 +257,8 @@ struct PersonScreen: View {
 
     @ViewBuilder
     private var review: some View {
-        // Looked up in the feed each time, so a vote on it shows at once.
-        let found = page.feed.lazy.compactMap { item -> RPMFeedReview? in
-            if case .review(let shown) = item, item.id == readingReview { return shown }
-            return nil
-        }.first
-        if let shown = found {
+        // Looked up in the lists each time, so a vote on it shows at once. It can be on the Reviews tab only.
+        if let id = readingReview, case .review(let shown)? = page.feedItem(id: id) {
             let album = model.album(for: shown)
             ReviewPage(shown: shown, isOwn: page.isOwn, author: nil, coverFor: coverFor,
                        ground: page.profile?.pageGround ?? "",
@@ -260,10 +278,14 @@ struct PersonScreen: View {
             ThreadPage(post: post, lines: page.replyLines, answered: page.threadAnswered,
                        trouble: page.threadTrouble, sending: page.replying,
                        draft: $bound.replyDraft, replyingTo: page.replyingTo,
-                       readerId: model.who?.userId ?? "", isPageOwner: page.isOwn,
+                       // A post opened from the Replies tab can be on someone else's page: its owner decides there.
+                       readerId: model.who?.userId ?? "", isPageOwner: page.isOwn && post.ownerId == page.userId,
                        pictureOf: { model.community.avatar(userId: $0, hasAvatar: $1) ?? faces[$0] },
-                       ownerPhoto: photo, actions: threadActions,
-                       ground: page.profile?.pageGround ?? "", ownerSupporter: supporter)
+                       ownerPhoto: post.ownerId == page.userId
+                           ? photo : model.community.avatar(userId: post.ownerId, hasAvatar: post.hasAvatar),
+                       actions: threadActions,
+                       ground: page.profile?.pageGround ?? "",
+                       ownerSupporter: post.ownerId == page.userId ? supporter : post.authorSupporter)
                 .environment(\.openMention, threadMention)
                 .confirmationDialog(Loc.get("Feed_MayOffendTitle"), isPresented: $replyOffending,
                                     titleVisibility: .visible) {

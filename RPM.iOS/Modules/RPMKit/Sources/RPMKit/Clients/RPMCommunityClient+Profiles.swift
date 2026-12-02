@@ -132,12 +132,65 @@ extension RPMCommunityClient {
 
     /// A page of a person's feed: their posts and reviews, newest first.
     ///
-    /// - Parameter before: the `next` of the page before; nil for the first page.
-    public func feed(userId: String, before: Int64? = nil, limit: Int = 20) async throws -> RPMFeedPage {
+    /// A server that does not know `show` answers the whole feed, so a caller asking for one part keeps only that
+    /// part of the answer (``RPMFeedItem/isReview``, ``RPMFeedItem/isRecommendation``).
+    ///
+    /// - Parameters:
+    ///   - before: the `next` of the page before; nil for the first page.
+    ///   - show: which part of the feed; ``RPMFeedShow/all`` is not named in the address.
+    public func feed(userId: String, before: Int64? = nil, limit: Int = 20,
+                     show: RPMFeedShow = .all) async throws -> RPMFeedPage {
         var path = "profiles/\(escaped(userId))/feed?limit=\(limit)"
+        if show != .all { path += "&show=" + show.rawValue }
         if let before { path += "&before=\(before)" }
         return try await transport.get(path, as: RPMFeedPage.self)
     }
+
+    /// A page of the replies a person wrote, newest first, each with the post it is under.
+    ///
+    /// - Parameter before: the `next` of the page before; nil for the first page.
+    public func replies(by userId: String, before: Int64? = nil, limit: Int = 20) async throws -> RPMAuthoredReplyPage {
+        var path = "profiles/\(escaped(userId))/replies?limit=\(limit)"
+        if let before { path += "&before=\(before)" }
+        return try await transport.get(path, as: RPMAuthoredReplyPage.self)
+    }
+
+    // Favourites
+
+    /// The first page of each of a person's favourites sections, and whether they share them at all.
+    public func favorites(of userId: String) async throws -> RPMFavorites {
+        try await transport.get("profiles/\(escaped(userId))/favorites", as: RPMFavorites.self)
+    }
+
+    /// The next page of one favourites section, for Show all. The section is the one `Item` belongs to:
+    /// `let page: RPMFavoritePage<RPMFavoriteSong> = try await favorites(of: id, before: next)`.
+    ///
+    /// - Parameter before: the `next` of the page before.
+    public func favorites<Item: RPMFavoriteItem>(of userId: String, before: Int64?,
+                                                 limit: Int = 30) async throws -> RPMFavoritePage<Item> {
+        var path = "profiles/\(escaped(userId))/favorites/\(Item.kind.rawValue)?limit=\(limit)"
+        if let before { path += "&before=\(before)" }
+        return try await transport.get(path, as: RPMFavoritePage<Item>.self)
+    }
+
+    /// Turns the caller's Favourites tab on or off. Off also takes every published heart off the server. Answers the
+    /// caller's own profile, with ``RPMProfile/favoritesSince`` set when it was turned on.
+    @discardableResult
+    public func setSharesFavorites(_ on: Bool) async throws -> RPMProfile {
+        struct Body: Encodable { let sharesFavorites: Bool }
+        return try await transport.send("PUT", "profile/favorites-sharing", body: Body(sharesFavorites: on),
+                                        as: RPMProfile.self)
+    }
+
+    /// Sends hearts put on and taken off, at most ``favoritesBatch`` at a time. The server keeps nothing while the
+    /// caller's switch is off.
+    public func sendFavorites(_ items: [RPMFavoriteChange]) async throws {
+        struct Body: Encodable { let items: [RPMFavoriteChange] }
+        try await transport.sendVoid("PUT", "profile/favorites", body: Body(items: items))
+    }
+
+    /// The most hearts one ``sendFavorites(_:)`` takes. The server refuses a longer list whole.
+    public static let favoritesBatch = 200
 
     /// A page of everyone's posts and album reviews, newest first: the Feed tab. A page can come back empty
     /// while `next` is set, when everything on it was by someone blocked: keep reading.
@@ -153,11 +206,16 @@ extension RPMCommunityClient {
     ///
     /// - Parameter check: when true, a post the server finds may offend is not posted. The server answers 422
     ///   (``mayOffend``) and the app asks the writer first; "Post anyway" sends it again without the check.
+    ///
+    /// - Parameter recommend: makes the post a recommendation, with `body` as its note, which may be empty. A post
+    ///   has a song or a recommendation, not both.
     @discardableResult
-    public func post(_ body: String, song: RPMSong?, check: Bool = false) async throws -> RPMPost {
-        struct Body: Encodable { let body: String; let song: RPMSong?; let check: Bool? }
+    public func post(_ body: String, song: RPMSong?, recommend: RPMRecommend? = nil,
+                     check: Bool = false) async throws -> RPMPost {
+        struct Body: Encodable { let body: String; let song: RPMSong?; let recommend: RPMRecommend?; let check: Bool? }
         return try await transport.send("POST", "profile/posts",
-                                        body: Body(body: body, song: song, check: check ? true : nil),
+                                        body: Body(body: body, song: song, recommend: recommend,
+                                                   check: check ? true : nil),
                                         as: RPMPost.self)
     }
 
@@ -191,7 +249,7 @@ extension RPMCommunityClient {
 
     /// - Parameters:
     ///   - parentId: the reply this answers; nil for a reply to the post itself.
-    ///   - check: as on ``post(_:song:check:)``: a reply that may offend is not posted, and the server answers 422.
+    ///   - check: as on ``post(_:song:recommend:check:)``: a reply that may offend is not posted, and the server answers 422.
     @discardableResult
     public func reply(ownerId: String, postId: String, parentId: String?, body: String,
                       check: Bool = false) async throws -> RPMReply {

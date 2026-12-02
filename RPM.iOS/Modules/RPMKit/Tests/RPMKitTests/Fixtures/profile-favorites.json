@@ -1,0 +1,31 @@
+{
+  "shown": true,
+  "songs": {
+    "items": [
+      { "artist": "Talking Heads", "title": "Once in a Lifetime", "album": "Remain in Light", "albumId": "a-remain", "addedAt": 1790000300000 },
+      { "artist": "Can", "title": "Vitamin C", "album": "Ege Bamyasi", "addedAt": 1790000200000 }
+    ],
+    "next": 1790000200000
+  },
+  "albums": {
+    "items": [
+      { "artist": "Talking Heads", "title": "Remain in Light", "year": 1980, "albumKey": "3f1c9a", "addedAt": 1790000250000 }
+    ],
+    "next": null
+  },
+  "stations": {
+    "items": [
+      {
+        "station": {
+          "uuid": "9617a958-0601-11e8-ae97-52543be04c81",
+          "name": "Radio Paradise",
+          "streamUrl": "https://stream.radioparadise.com/aac-320",
+          "country": "United States"
+        },
+        "addedAt": 2
+      },
+      { "station": { "uuid": "no-stream", "name": "Broken" }, "addedAt": 1 }
+    ],
+    "next": null
+  }
+}

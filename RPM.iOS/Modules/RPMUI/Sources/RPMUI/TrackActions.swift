@@ -156,6 +156,9 @@ public struct TrackActions: ViewModifier {
             HoldItems.quick(holds, ref: QuickRefs.of(song: track.rpmId))
         }
 
+        // On a borrowed row too: a recommendation names the song, it writes nothing to the collection.
+        HoldItems.recommend(holds, RPMRecommend.of(track))
+
 
         // A borrowed row gets only the action that works on it. The other
         // actions are left out, not disabled: a disabled button suggests "not

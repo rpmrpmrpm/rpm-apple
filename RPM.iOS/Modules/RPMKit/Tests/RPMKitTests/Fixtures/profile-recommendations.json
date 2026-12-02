@@ -1,0 +1,103 @@
+{
+  "items": [
+    {
+      "kind": "recommendation",
+      "createdAt": 1790000500000,
+      "post": {
+        "ownerId": "u-ana",
+        "postId": "1790000500000-0a1b2c3d",
+        "authorName": "ana",
+        "hasAvatar": true,
+        "body": "Play it loud.",
+        "createdAt": 1790000500000,
+        "ups": 2,
+        "downs": 0,
+        "score": 2,
+        "myVote": 0,
+        "replyCount": 1,
+        "authorDeleted": false,
+        "recommend": {
+          "kind": "song",
+          "song": {
+            "artist": "Talking Heads",
+            "title": "Once in a Lifetime",
+            "album": "Remain in Light",
+            "albumId": "a-remain"
+          }
+        }
+      }
+    },
+    {
+      "kind": "recommendation",
+      "createdAt": 1790000400000,
+      "post": {
+        "ownerId": "u-ana",
+        "postId": "1790000400000-1b2c3d4e",
+        "authorName": "ana",
+        "body": "",
+        "createdAt": 1790000400000,
+        "recommend": {
+          "kind": "album",
+          "album": {
+            "artist": "Talking Heads",
+            "title": "Remain in Light",
+            "year": 1980,
+            "albumKey": "3f1c9a"
+          }
+        }
+      }
+    },
+    {
+      "kind": "recommendation",
+      "createdAt": 1790000300000,
+      "post": {
+        "ownerId": "u-ana",
+        "postId": "1790000300000-2c3d4e5f",
+        "authorName": "ana",
+        "body": "Mornings.",
+        "createdAt": 1790000300000,
+        "recommend": {
+          "kind": "station",
+          "station": {
+            "uuid": "9617a958-0601-11e8-ae97-52543be04c81",
+            "name": "Radio Paradise",
+            "streamUrl": "https://stream.radioparadise.com/aac-320",
+            "favicon": "https://radioparadise.com/favicon.ico",
+            "country": "United States",
+            "countryCode": "US",
+            "tags": ["eclectic"],
+            "bitrateKbps": 320,
+            "isHls": false
+          }
+        }
+      }
+    },
+    {
+      "kind": "recommendation",
+      "createdAt": 1790000200000,
+      "post": {
+        "ownerId": "u-ana",
+        "postId": "1790000200000-3d4e5f60",
+        "authorName": "ana",
+        "body": "My Sunday list.",
+        "createdAt": 1790000200000,
+        "recommend": {
+          "kind": "playlist",
+          "playlist": { "ownerId": "u-ana", "playlistId": "pl-1", "name": "Sunday", "trackCount": 12 }
+        }
+      }
+    },
+    {
+      "kind": "post",
+      "createdAt": 1790000100000,
+      "post": {
+        "ownerId": "u-ana",
+        "postId": "1790000100000-4e5f6071",
+        "authorName": "ana",
+        "body": "New speakers today.",
+        "createdAt": 1790000100000
+      }
+    }
+  ],
+  "next": 1790000100000
+}

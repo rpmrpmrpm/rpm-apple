@@ -42,6 +42,10 @@ public final class Holds {
 
     private let store: UserDefaults
 
+    /// Opens the step that recommends a song, a record or a station on the reader's page. Set by the app while the
+    /// reader is signed in, and nil otherwise; the menus offer Recommend only while it is set.
+    public var recommend: (@MainActor (RPMRecommend) -> Void)?
+
     /// Where Quick selection's own picks are kept.
     public static let quickKey = "home.quick"
 
@@ -150,6 +154,20 @@ enum HoldItems {
         }
     }
 
+    /// Recommend, where the reader can recommend: see ``Holds/recommend``.
+    @MainActor
+    @ViewBuilder
+    static func recommend(_ holds: Holds?, _ item: RPMRecommend?) -> some View {
+        if let recommend = holds?.recommend, let item {
+            Button {
+                Haptics.commit()
+                recommend(item)
+            } label: {
+                Label(Loc.get("Rpm_Profile_Recommend"), systemImage: "megaphone")
+            }
+        }
+    }
+
     /// Pin to the top, or Unpin where the list is pinned.
     @MainActor
     static func pin(_ holds: Holds, id: String) -> some View {
@@ -187,6 +205,8 @@ private struct AlbumHold: ViewModifier {
                 if !StarterTracks.isStarter(album) {
                     HoldItems.quick(holds, ref: QuickRefs.of(album: album.key))
                 }
+
+                HoldItems.recommend(holds, RPMRecommend.of(album))
             }
         } else {
             content
@@ -247,6 +267,8 @@ private struct StationHold: ViewModifier {
                               systemImage: isSaved ? "heart.slash" : "heart")
                     }
                 }
+
+                HoldItems.recommend(holds, RPMRecommend.of(station))
             }
         } else {
             content

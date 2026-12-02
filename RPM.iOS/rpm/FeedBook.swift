@@ -192,6 +192,32 @@ extension AppModel {
         return albums.first { Self.plain($0.album) == title && Self.plain($0.artist) == artist }
     }
 
+    /// The reader's own copy of a record, by its artist and title, as for a review.
+    func album(artist: String, title: String) -> CloudAlbum? {
+        let artist = Self.plain(artist)
+        let title = Self.plain(title)
+        guard !title.isEmpty else { return nil }
+        return albums.first { Self.plain($0.album) == title && Self.plain($0.artist) == artist }
+    }
+
+    /// The reader's own copy of a song: its record, and where on it the song is. The song's artist may be the
+    /// record's or the song's own, as on a compilation. Nil when it is not in the collection.
+    func ownCopy(of song: RPMSong) -> (album: CloudAlbum, at: Int)? {
+        let title = Self.plain(song.title)
+        let artist = Self.plain(song.artist)
+        let record = Self.plain(song.album)
+        guard !title.isEmpty else { return nil }
+        for album in albums where record.isEmpty || Self.plain(album.album) == record {
+            let byRecord = Self.plain(album.artist) == artist
+            if let at = album.tracks.firstIndex(where: {
+                Self.plain($0.title) == title && (byRecord || Self.plain($0.artist) == artist)
+            }) {
+                return (album, at)
+            }
+        }
+        return nil
+    }
+
     private static func plain(_ text: String?) -> String {
         (text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)

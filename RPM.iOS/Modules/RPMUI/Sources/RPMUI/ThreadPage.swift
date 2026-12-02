@@ -139,9 +139,15 @@ public struct ThreadPage: View {
                 }
             }
 
-            PostText(post.body, size: 15)
-                .foregroundStyle(RPMInk.white(0xEE / 255))
-                .fixedSize(horizontal: false, vertical: true)
+            if let recommend = post.recommend {
+                RecommendBlock(item: recommend)
+            }
+
+            if post.recommend == nil || !post.body.isEmpty {
+                PostText(post.body, size: 15)
+                    .foregroundStyle(RPMInk.white(0xEE / 255))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
 
             if let song = post.song {
                 HStack(spacing: 6) {

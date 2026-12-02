@@ -41,9 +41,14 @@ struct PageTabs<Choice: PageTab>: View {
     /// The colour the user chose for the glass, which the pill takes. See ``AppColour``.
     @AppStorage(AppColour.key) private var colour = ""
 
-    init(_ mode: Binding<Choice>) {
+    /// Whether the row starts where the last row of its kind stood, and writes where it stands. A profile page's row
+    /// does not: each page is another person's, and its row starts at the page's own tab.
+    private let remembers: Bool
+
+    init(_ mode: Binding<Choice>, remembers: Bool = true) {
         _mode = mode
-        _shown = State(initialValue: Self.lastShown ?? mode.wrappedValue)
+        self.remembers = remembers
+        _shown = State(initialValue: (remembers ? Self.lastShown : nil) ?? mode.wrappedValue)
     }
 
     /// The tab the last row of this kind on screen showed, for the row that replaces it.
@@ -86,13 +91,13 @@ struct PageTabs<Choice: PageTab>: View {
         // capsule.
         .padding(.bottom, 16)
         .onAppear {
-            Self.lastShown = mode
+            if remembers { Self.lastShown = mode }
             if shown != mode { withAnimation(Self.motion) { shown = mode } }
         }
         .onChange(of: mode) { _, now in
             withAnimation(Self.motion) { shown = now }
         }
-        .onDisappear { Self.lastShown = mode }
+        .onDisappear { if remembers { Self.lastShown = mode } }
     }
 
     /// One tab: its mark, and its name while it is open. The name is clipped by the tab as the tab
@@ -103,7 +108,7 @@ struct PageTabs<Choice: PageTab>: View {
         return Button {
             guard mode != choice else { return }
             Haptics.pick()
-            Self.lastShown = mode
+            if remembers { Self.lastShown = mode }
             mode = choice
         } label: {
             HStack(spacing: 0) {

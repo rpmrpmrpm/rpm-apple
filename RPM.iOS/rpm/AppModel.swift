@@ -43,6 +43,10 @@ final class AppModel {
     /// Sends what is playing to the reader's profile. See ``ListeningShare``.
     let listening: ListeningShare
 
+    /// Sends the reader's hearts to their profile page while they share their favourites. See
+    /// ``FavoritesPublisher``.
+    let favoritesPublish: FavoritesPublisher
+
     /// Whether the reader's profile shows what they are playing. Read from their profile by
     /// ``readSharing()``; true until then, as the server's own default.
     private(set) var sharesListening = true
@@ -343,6 +347,7 @@ final class AppModel {
         songCovers = SongCovers(cloud: cloud)
         community = RPMCommunityClient(transport: transport)
         listening = ListeningShare(community: community)
+        favoritesPublish = FavoritesPublisher(community: community)
         diagnostics = Diagnostics(transport: transport)
         articles = ArticleStore(
             client: PapersClient(transport: transport, reach: reach),
@@ -1526,7 +1531,7 @@ final class AppModel {
     }
 
     func mark(_ track: CloudTrack, _ on: Bool) async {
-        await session.mark(track, on)
+        if await session.mark(track, on) { publishHeart(track, on) }
     }
 
     // ── the label and copyright under a record's songs ──
@@ -1571,5 +1576,9 @@ final class AppModel {
         session.isClassical(album, on: shelf)
     }
 
-    func mark(_ album: CloudAlbum, _ on: Bool) async { await session.mark(album, on) }
+    func mark(_ album: CloudAlbum, _ on: Bool) async {
+        await session.mark(album, on)
+        // The store refused it when the mark went back.
+        if session.isMarked(album) == on { publishHeart(album, on) }
+    }
 }
