@@ -5448,6 +5448,30 @@
 /* Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): the link that opens a whole Favourites section. */
 "Rpm_Profile_ShowAll" = "Ver todo";
 
+/* Profile page: what the green dot left of the name says to a screen reader and on hover. */
+"Rpm_Profile_PresenceOnline" = "En línea";
+
+/* Profile page: what the grey dot left of the name says to a screen reader and on hover. */
+"Rpm_Profile_PresenceOffline" = "Desconectado";
+
+/* Settings, My account, and the profile setup: switch for the online dot on your profile. */
+"Rpm_Settings_ShowOnline" = "Mostrar cuándo estoy en línea";
+
+/* Settings, My account: hint under the Show when I'm online switch. */
+"Rpm_Settings_ShowOnlineHint" = "Un punto junto a tu nombre en tu perfil se pone verde mientras usas rpm.";
+
+/* Profile setup: title of the step that turns on the online dot. */
+"ProfileSetup_OnlineTitle" = "¿Mostrar cuándo estás en línea?";
+
+/* Profile setup: words under the title of the online dot step. */
+"ProfileSetup_OnlineBody" = "Un punto junto a tu nombre se pone verde mientras usas rpm, para que tus amigos sepan que estás por aquí. Está desactivado hasta que lo actives y puedes cambiarlo cuando quieras en Ajustes.";
+
+/* Settings, My account: switch for the gold sparkles around a supporter's photo on their profile. */
+"Rpm_Settings_ProfileGlow" = "Destellos alrededor de mi foto";
+
+/* Settings, My account: hint under the Sparkle around my photo switch. */
+"Rpm_Settings_ProfileGlowHint" = "Como supporter, tu foto brilla con destellos dorados en tu perfil. Desactívalo y todos verán solo el anillo dorado.";
+
 /* Subtitle of the iPhone queue panel when one track is left after this one. */
 "Rpm_Queue_ToComeOne" = "Queda 1 canción";
 

@@ -5448,6 +5448,30 @@
 /* Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): the link that opens a whole Favourites section. */
 "Rpm_Profile_ShowAll" = "Tout afficher";
 
+/* Profile page: what the green dot left of the name says to a screen reader and on hover. */
+"Rpm_Profile_PresenceOnline" = "En ligne";
+
+/* Profile page: what the grey dot left of the name says to a screen reader and on hover. */
+"Rpm_Profile_PresenceOffline" = "Hors ligne";
+
+/* Settings, My account, and the profile setup: switch for the online dot on your profile. */
+"Rpm_Settings_ShowOnline" = "Indiquer quand je suis en ligne";
+
+/* Settings, My account: hint under the Show when I'm online switch. */
+"Rpm_Settings_ShowOnlineHint" = "Un point à côté de votre nom sur votre profil devient vert quand vous utilisez rpm.";
+
+/* Profile setup: title of the step that turns on the online dot. */
+"ProfileSetup_OnlineTitle" = "Montrer quand vous êtes en ligne ?";
+
+/* Profile setup: words under the title of the online dot step. */
+"ProfileSetup_OnlineBody" = "Un point à côté de votre nom devient vert quand vous utilisez rpm, pour que vos amis sachent que vous êtes là. Il reste désactivé tant que vous ne l'activez pas, et vous pouvez changer d'avis à tout moment dans les Réglages.";
+
+/* Settings, My account: switch for the gold sparkles around a supporter's photo on their profile. */
+"Rpm_Settings_ProfileGlow" = "Scintillement autour de ma photo";
+
+/* Settings, My account: hint under the Sparkle around my photo switch. */
+"Rpm_Settings_ProfileGlowHint" = "En tant que supporter, votre photo scintille de lumières dorées sur votre profil. Désactivez l'option et tout le monde ne verra que l'anneau doré.";
+
 /* Subtitle of the iPhone queue panel when one track is left after this one. */
 "Rpm_Queue_ToComeOne" = "1 morceau à venir";
 
