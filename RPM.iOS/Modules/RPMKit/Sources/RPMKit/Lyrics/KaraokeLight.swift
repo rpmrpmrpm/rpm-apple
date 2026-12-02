@@ -12,6 +12,17 @@ import Foundation
 /// letter is at full strength as it is sung. A held word (longer than its letters take to sing) is
 /// swept slowly over the whole time it is held, at most ``heldGlyph`` a letter.
 ///
+/// The light keeps to reading order across the whole line (``light(_:now:fades:)``). A letter's
+/// arrival starts before its moment, by as much as its own step, and the step of a held word or a
+/// line's last word is long: up to ``lastGlyph``. Taken word by word, the first letter of a held
+/// last word began to light more than a second before its moment, while the words before it were
+/// still unlit, so the end of the line lit up ahead of the sweep. So no letter starts to arrive
+/// before the letter before it has started, and none finishes before the letter before it has
+/// finished. A letter held back this way arrives over a shorter time and still finishes on its own
+/// moment, so the light never falls behind the voice: it only stops the next word from starting
+/// early. The edge stays soft, as several letters are still part lit at once, and no letter is ever
+/// brighter than one before it.
+///
 /// Letters are counted in reading order over the spans. The gaps between words are not counted
 /// (``letters(_:)``).
 public enum KaraokeLight {
@@ -51,28 +62,36 @@ public enum KaraokeLight {
     /// How far the light has arrived at letter `letter` of `word` at `now`, from 0 (not yet) to 1
     /// (lit). `last` is whether the word ends the line, the only place a word is taken as a held
     /// note. `earliest` is where the word before it ended: a short word may start early, into the
-    /// pause before it, but not before that.
+    /// pause before it, but not before that. This is the word on its own; the line keeps its letters
+    /// in reading order on top of it (``light(_:now:fades:)``).
     public static func through(_ word: WordSpan, letter: Int, last: Bool, now: Double,
                                earliest: Double) -> Double {
-        let count = word.length
-        let shortest = max(shortestWord, Double(count) * slowestGlyph)
-
-        let from: Double
-        if last {
-            from = max(earliest, min(word.from, word.to - Double(count) * lastGlyph))
-        } else if word.to - word.from >= shortest {
-            from = word.from
-        } else {
-            from = max(earliest, min(word.from, word.to - shortest))
-        }
-
-        let held = word.to - from
-        let share = held / Double(max(1, count))
-        // A word sung in its letters' time keeps the cap. A held word is swept over its hold.
-        let step = share > slowestGlyph ? min(share, last ? lastGlyph : heldGlyph) : share
+        let from = sweptFrom(word, last: last, earliest: earliest)
+        let step = stepOf(word, last: last, from: from)
         let opens = from + step * Double(letter)
         let arriving = max(glyphSoftness, step)
         return min(max((now - (opens - arriving)) / arriving, 0), 1)
+    }
+
+    /// Where `word` starts to be swept. A word too short to sweep starts earlier, into the pause
+    /// before it, but never before `earliest`, where the word before it ended.
+    private static func sweptFrom(_ word: WordSpan, last: Bool, earliest: Double) -> Double {
+        let count = word.length
+        let shortest = max(shortestWord, Double(count) * slowestGlyph)
+        if last {
+            return max(earliest, min(word.from, word.to - Double(count) * lastGlyph))
+        } else if word.to - word.from >= shortest {
+            return word.from
+        } else {
+            return max(earliest, min(word.from, word.to - shortest))
+        }
+    }
+
+    /// How long the light takes from one letter of `word` to the next, swept from `from`.
+    private static func stepOf(_ word: WordSpan, last: Bool, from: Double) -> Double {
+        let share = (word.to - from) / Double(max(1, word.length))
+        // A word sung in its letters' time keeps the cap. A held word is swept over its hold.
+        return share > slowestGlyph ? min(share, last ? lastGlyph : heldGlyph) : share
     }
 
     /// The strength of every letter at `now`, from ``rest`` to 1, in reading order.
@@ -93,12 +112,24 @@ public enum KaraokeLight {
         var strengths: [Double] = []
         strengths.reserveCapacity(letters(spans))
 
+        // When the letter before started and finished arriving: no letter starts or finishes before
+        // it does.
+        var started = -Double.infinity
+        var finished = -Double.infinity
         for (index, word) in spans.enumerated() {
             let last = index == spans.count - 1
             // The first word may not reach back before the line's own first moment.
             let earliest = index == 0 ? word.from : spans[index - 1].to
+            let from = sweptFrom(word, last: last, earliest: earliest)
+            let step = stepOf(word, last: last, from: from)
+            let arriving = max(glyphSoftness, step)
             for letter in 0..<word.length {
-                let lit = through(word, letter: letter, last: last, now: now, earliest: earliest)
+                // A letter starts strictly before it finishes, and so does the one before it, so
+                // `finished` is always after `started`.
+                let opens = from + step * Double(letter)
+                started = max(opens - arriving, started)
+                finished = max(opens, finished)
+                let lit = min(max((now - started) / (finished - started), 0), 1)
                 strengths.append(rest + (1 - rest) * lit * fade)
             }
         }

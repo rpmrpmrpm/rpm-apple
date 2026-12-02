@@ -87,6 +87,34 @@ private func near(_ a: Double, _ b: Double) -> Bool { abs(a - b) < 1e-6 }
                                       earliest: word.from), 1))
 }
 
+@Test func aHeldLastWordWaitsForTheLightToReachIt() {
+    // "to turn me on", with "on" held for 2.2 s. Swept a word at a time, the "o" of "on" started to
+    // arrive 1.1 s before its moment, so at 10.3 it was half lit while "me" was still unlit and
+    // "turn" not yet done.
+    let spans = [WordSpan(start: 0, length: 2, from: 9.8, to: 10.0),
+                 WordSpan(start: 3, length: 4, from: 10.0, to: 10.5),
+                 WordSpan(start: 8, length: 2, from: 10.5, to: 10.8),
+                 WordSpan(start: 11, length: 2, from: 10.8, to: 13.0)]
+    var lit = KaraokeLight.light(spans, now: 10.3, fades: false)
+    #expect(near(lit[6], KaraokeLight.rest))   // "me" is not reached yet
+    #expect(near(lit[8], KaraokeLight.rest))   // so "on" waits
+
+    // Through the whole line, no letter is ever brighter than one before it, so no word starts to
+    // light before every letter of the words before it has.
+    var now = 9.5
+    while now < 14.0 {
+        let at = KaraokeLight.light(spans, now: now, fades: false)
+        #expect(zip(at, at.dropFirst()).allSatisfy { $1 <= $0 + 1e-6 }, "a letter is ahead at \(now)")
+        now += 0.01
+    }
+
+    // And the light is not late for it: each letter of "on" is still fully lit on its moment.
+    lit = KaraokeLight.light(spans, now: 10.8, fades: false)
+    #expect(near(lit[8], 1))
+    lit = KaraokeLight.light(spans, now: 11.9, fades: false)
+    #expect(near(lit[9], 1))
+}
+
 @Test func lightFillsEveryLetterFromRestToOne() {
     let spans = LyricTiming.sweep("so far away", from: 0.0, until: 2.0)
     #expect(KaraokeLight.letters(spans) == 9)
