@@ -164,21 +164,19 @@ private struct Bare: ButtonStyle {
     }
 }
 
-/// The small mark at the end of a song's row on an album page or a playlist page: what the page's
-/// download key cannot say about one song. See ``TrackDownloadMark`` for which mark a row shows.
+/// The small mark in a song row's left margin on an album page or a playlist page, where the playing
+/// bars are on the song that plays: what the page's download key cannot say about one song. See
+/// ``TrackDownloadMark`` for which mark a row shows, and ``SongRowMark`` for the slot.
 ///
-/// It is drawn over the row's own trailing margin and takes no room in the row, so a mark that
-/// comes or goes never moves the title or the length. Nothing is drawn where there is no key (a
-/// borrowed shelf, the queue, the favourite songs) or no mark.
+/// It is drawn over the slot and takes no room in the row, so a mark that comes or goes never moves
+/// the number or the title. Nothing is drawn where there is no key (a borrowed shelf, the queue, the
+/// favourite songs) or no mark.
 struct RowDownloadMark: View {
     let key: DownloadKey?
     let rpmId: String
 
-    /// The side of the mark: about the size of the length's figures beside it.
+    /// The side of the mark: about the size of the playing bars that take its place on the song that plays.
     static let edge: CGFloat = 11
-
-    /// The room the mark is centred in: the row's trailing margin.
-    static let room: CGFloat = 20
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -188,7 +186,6 @@ struct RowDownloadMark: View {
         if let key, let mark = TrackDownloadMark.of(page: key.standing, track: key.track(rpmId)) {
             face(mark)
                 .frame(width: Self.edge, height: Self.edge)
-                .frame(width: Self.room)
                 .accessibilityElement()
                 .accessibilityLabel(label(mark))
                 .accessibilityValue(value(mark))

@@ -27,7 +27,9 @@ struct RootView: View {
         }, toggleSaved: { [model] station in
             model.save(station)
         }))
-        _playingMark = State(initialValue: PlayingMark { [model] in model.nowPlaying })
+        // The bars on the playing song move while it plays and stand still while it is paused.
+        _playingMark = State(initialValue: PlayingMark({ [model] in model.nowPlaying },
+                                                       playing: { [model] in model.player.isPlaying }))
     }
 
     /// Quick selection's own picks, the pinned playlists and the long-press menus on records and

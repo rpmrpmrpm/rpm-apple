@@ -719,15 +719,10 @@ public struct PlaylistPage: View {
     /// is from.
     private func row(_ track: CloudTrack) -> some View {
         HStack(spacing: 14) {
-            // The playing mark in the margin: three points wide and white, which is how "playing"
-            // is shown everywhere in this app. It reads which song plays by itself, so a change of
-            // track does not draw the page again. See ``IfPlaying``.
-            IfPlaying(rpmId: track.rpmId) { on in
-                Rectangle()
-                    .fill(on ? Color.white : .clear)
-                    .frame(width: 3, height: 28)
-                    .clipShape(Capsule())
-            }
+            // The mark in the margin: the playing bars on the song that plays, else the song's
+            // download mark. It reads which song plays by itself, so a change of track does not
+            // draw the page again. See ``SongRowMark``.
+            SongRowMark(rpmId: track.rpmId, download: download)
 
             PlaylistSleeve(track: track, glyph: Glyph.record, edge: 40,
                            mark: 16, covers: covers)
@@ -758,9 +753,6 @@ public struct PlaylistPage: View {
         .padding(.leading, 8)
         .padding(.trailing, 20)
         .frame(minHeight: 56)
-        // What the download key cannot say about this one song, in the trailing margin, where
-        // it moves nothing. See ``RowDownloadMark``.
-        .overlay(alignment: .trailing) { RowDownloadMark(key: download, rpmId: track.rpmId) }
         .contentShape(Rectangle())
         // A swipe makes the cell narrower, but this row keeps its width. See
         // ``View/keepsItsWidth()``.

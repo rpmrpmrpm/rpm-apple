@@ -765,18 +765,13 @@ public struct AlbumPage: View {
         let track = song.track
 
         return HStack(spacing: 14) {
-            // The playing mark, out in the margin: three points of white, which is
-            // what "playing" looks like everywhere in this app. Never indented with a
-            // movement, so it stays in the margin on every line. It is in the margin and
-            // not in the row, because a mark in the flow would push every number and title
-            // to the right of everything in the header. It reads which song plays by
-            // itself, so a change of track does not draw the page again. See ``IfPlaying``.
-            IfPlaying(rpmId: track.rpmId) { on in
-                Rectangle()
-                    .fill(on ? Color.white : .clear)
-                    .frame(width: 3, height: 28)
-                    .clipShape(Capsule())
-            }
+            // The mark out in the margin: the playing bars on the song that plays, else the
+            // song's download mark. Never indented with a movement, so it stays in the margin
+            // on every line. The slot is three points wide and the mark is drawn over it, so a
+            // mark never pushes the numbers and titles away from the header's line. It reads
+            // which song plays by itself, so a change of track does not draw the page again.
+            // See ``SongRowMark``.
+            SongRowMark(rpmId: track.rpmId, download: download)
             // Blank, not a dash, on a row the catalogue has not reached: a column of
             // dashes looks like data. Left-aligned in a fixed column, so a single digit
             // is not set in from the line everything else is flush with.
@@ -826,9 +821,6 @@ public struct AlbumPage: View {
         .padding(.leading, 8)
         .padding(.trailing, 20)
         .frame(minHeight: 56)
-        // What the download key cannot say about this one song, in the trailing margin, where
-        // it moves nothing. See ``RowDownloadMark``.
-        .overlay(alignment: .trailing) { RowDownloadMark(key: download, rpmId: track.rpmId) }
         // A swipe narrows the cell; this row is not narrowed with it. See
         // ``View/keepsItsWidth()``.
         .keepsItsWidth()

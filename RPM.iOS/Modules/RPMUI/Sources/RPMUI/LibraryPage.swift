@@ -777,15 +777,10 @@ public struct LibraryPage: View {
         @ViewBuilder end: () -> End
     ) -> some View {
         HStack(spacing: 10) {
-            // The playing mark sits in the padding, so the pictures start on the same line as
-            // the header and the field above them. It reads which song plays by itself. See
-            // ``IfPlaying``.
-            IfPlaying(rpmId: song) { on in
-                Rectangle()
-                    .fill(on ? Color.white : .clear)
-                    .frame(width: 3, height: 26)
-                    .clipShape(Capsule())
-            }
+            // The playing bars sit in the padding, so the pictures start on the same line as
+            // the header and the field above them. They read which song plays by themselves. See
+            // ``SongRowMark``.
+            SongRowMark(rpmId: song, tall: 26)
 
             picture()
                 .padding(.leading, 9)

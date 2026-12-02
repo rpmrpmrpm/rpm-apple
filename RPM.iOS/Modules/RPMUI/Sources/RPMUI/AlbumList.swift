@@ -216,15 +216,11 @@ struct AlbumList: View {
         .padding(.trailing, Self.railRoom)
     }
 
-    /// The playing mark in the margin: three points of white, which is what playing looks like
+    /// The playing mark in the margin: the three bars, which is what playing looks like
     /// everywhere in this app. It reads which song plays by itself, so a change of track draws
-    /// the mark again and not the list. See ``IfPlaying``.
+    /// the mark again and not the list. See ``SongRowMark``.
     private func playingMark(_ track: CloudTrack) -> some View {
-        IfPlaying(rpmId: track.rpmId) { on in
-            Capsule()
-                .fill(on ? Color.white : .clear)
-                .frame(width: 3, height: 24)
-        }
+        SongRowMark(rpmId: track.rpmId, tall: 24)
     }
 }
 
