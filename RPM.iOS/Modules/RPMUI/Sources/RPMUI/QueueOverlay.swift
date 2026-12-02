@@ -353,6 +353,10 @@ private struct QueuePanel: View {
         case record(String)
     }
 
+    /// How much further in the rows sit than on a page, on both sides. The drawer's glass has rounded corners and an
+    /// edge of its own, so the marks would sit too close to it at a page's inset.
+    private static let inset: CGFloat = 12
+
     private func heading(_ head: Head) -> some View {
         let said = switch head {
         case .yours: Loc.get("Rpm_Queue_YourQueue")
@@ -365,8 +369,8 @@ private struct QueuePanel: View {
             .textCase(.uppercase)
             .lineLimit(1)
             // Where the rows' titles start.
-            .padding(.leading, SongRowMark.edge + SongRowMark.room + SongRowMark.gap)
-            .padding(.trailing, 18)
+            .padding(.leading, SongRowMark.edge + Self.inset + SongRowMark.room + SongRowMark.gap)
+            .padding(.trailing, 18 + Self.inset)
             .padding(.top, 14)
             .padding(.bottom, 4)
     }
@@ -379,7 +383,7 @@ private struct QueuePanel: View {
             // position whether it is the one playing or not. The queue can hold one song twice,
             // so the row's place says which one plays, not the song. See ``PlayingSlot``.
             PlayingSlot(playing: row.state == .playing, tall: 26)
-                .padding(.leading, SongRowMark.edge)
+                .padding(.leading, SongRowMark.edge + Self.inset)
 
             VStack(alignment: .leading, spacing: 1) {
                 Text(track.title ?? "")
@@ -400,7 +404,7 @@ private struct QueuePanel: View {
                 .font(RPMFont.display(12))
                 .foregroundStyle(RPMInk.white(0x66 / 255))
         }
-        .padding(.trailing, 18)
+        .padding(.trailing, 18 + Self.inset)
         .frame(minHeight: 54)
         .contentShape(Rectangle())
         .keepsItsWidth()
