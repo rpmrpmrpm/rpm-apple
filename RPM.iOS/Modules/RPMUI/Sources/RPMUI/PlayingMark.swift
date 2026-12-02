@@ -1,6 +1,5 @@
 import SwiftUI
 import RPMLibrary
-import RPMRadio
 
 /// Which song has the playing mark: the three bars in a list's margin (``PlayingBars``), and whether it plays.
 ///
@@ -16,27 +15,32 @@ public final class PlayingMark: Sendable {
     private let readStation: @MainActor @Sendable () -> String?
     private let readOwn: @MainActor @Sendable () -> Bool
     private let readTrack: @MainActor @Sendable (String) -> TrackDownload
+    private let readAlone: @MainActor @Sendable (String) -> Bool
 
     /// - Parameters:
     ///   - read: the `rpmId` of the song with the mark, or nil. Called in the body of each view that
     ///     draws the mark.
     ///   - playing: whether that song is playing now, not paused: the bars move only then.
     ///   - station: the uuid of the station playing, or nil. Called where a station's row draws
-    ///     the mark (``StationRowMark``).
+    ///     the mark (``StationCoverMark``).
     ///   - own: whether the shelf on the screen is the listener's own. Only its songs have
     ///     download marks.
     ///   - track: where one song stands on the phone, for the download marks of songs shown
     ///     outside an album page or a playlist page (``songDownloads``).
+    ///   - alone: whether one song was downloaded on its own, for the same marks: such a song's
+    ///     row shows its download coming, and not only the tick.
     public init(_ read: @escaping @MainActor @Sendable () -> String?,
                 playing: @escaping @MainActor @Sendable () -> Bool = { true },
                 station: @escaping @MainActor @Sendable () -> String? = { nil },
                 own: @escaping @MainActor @Sendable () -> Bool = { false },
-                track: @escaping @MainActor @Sendable (String) -> TrackDownload = { _ in .absent }) {
+                track: @escaping @MainActor @Sendable (String) -> TrackDownload = { _ in .absent },
+                alone: @escaping @MainActor @Sendable (String) -> Bool = { _ in false }) {
         self.read = read
         self.readPlaying = playing
         self.readStation = station
         self.readOwn = own
         self.readTrack = track
+        self.readAlone = alone
     }
 
     /// The `rpmId` of the song with the mark, or nil when no song has it. Read it in the body of
@@ -52,14 +56,17 @@ public final class PlayingMark: Sendable {
     /// The download marks of songs shown outside an album page or a playlist page: search, the
     /// library's song lists, Quick selection, an artist's popular songs and the lists with no key
     /// of their own. No album or playlist stands behind those rows, so a song is marked only when
-    /// it is on the phone. Nil on a borrowed shelf, where no song is the account's own.
+    /// it is on the phone, or while it comes when it was downloaded on its own from the song menu.
+    /// Nil on a borrowed shelf, where no song is the account's own.
     @MainActor var songDownloads: DownloadKey? {
         guard readOwn() else { return nil }
         let track = readTrack
+        let alone = readAlone
         // The key's reader is not marked for the main actor, and the marks call it from their
         // bodies, which are.
         return DownloadKey(standing: nil, onDownload: {}, onRemove: {},
-                           track: { @Sendable rpmId in MainActor.assumeIsolated { track(rpmId) } })
+                           track: { @Sendable rpmId in MainActor.assumeIsolated { track(rpmId) } },
+                           alone: { @Sendable rpmId in MainActor.assumeIsolated { alone(rpmId) } })
     }
 
     /// No song has the mark. For a view that the app has not given a reader, such as a preview.
@@ -175,9 +182,10 @@ struct PlayingBars: View {
 ///
 /// The slot is ``room`` wide whatever it shows, so a mark that comes or goes never moves the number or the title. Every
 /// row that has one stands it ``edge`` from the left edge, as far as the row's end is from the right, with ``gap``
-/// after it, so the bars are on one line on every page: an album, a playlist, the library's song lists, search, the
-/// tuner's list, Quick selection and the queue. The Android phone's `RowMarkSlot`, the same. It reads which song plays
-/// by itself, so a change of track draws this and not the page. See ``IfPlaying``.
+/// after it, so the bars are on one line on every page: an album, a playlist, the library's song lists, the tuner's
+/// list and the queue. Rows with a cover (search, Quick selection) have no slot: their marks stand on the cover
+/// (``CoverMarks``). The Android phone's `RowMarkSlot`, the same. It reads which song plays by itself, so a change of
+/// track draws this and not the page. See ``IfPlaying``.
 struct SongRowMark: View {
     /// The song on the row. Nil for a row that is not a song: it never has a mark.
     let rpmId: String?
@@ -224,21 +232,6 @@ struct PlayingSlot: View {
     var body: some View {
         MarkSlot(tall: tall) {
             if playing { PlayingBars(moving: mark.isPlaying) }
-        }
-    }
-}
-
-/// The slot of ``SongRowMark`` on a station's row: the playing bars while the station plays,
-/// else nothing. It reads which station plays by itself (``PlayingMark/station``).
-struct StationRowMark: View {
-    let station: RadioStation
-    var tall: CGFloat = 28
-
-    @Environment(\.playingMark) private var mark
-
-    var body: some View {
-        MarkSlot(tall: tall) {
-            if station.uuid == mark.station { PlayingBars(moving: mark.isPlaying) }
         }
     }
 }

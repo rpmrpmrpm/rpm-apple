@@ -413,16 +413,15 @@ private struct StationPanels: View {
         .frame(height: Double(lines) * Self.lineHeight)
     }
 
-    /// One line: the playing mark, the station's logo, its name, and why it is there with its
-    /// country.
+    /// One line: the station's logo with the playing mark on it, its name, and why it is there
+    /// with its country.
     private func line(_ pick: StationPick) -> some View {
         Button { onTune(pick.station) } label: {
             HStack(spacing: 12) {
-                // The bars while the station plays, in the slot home's Quick selection has.
-                StationRowMark(station: pick.station)
-                    .padding(.trailing, SongRowMark.gap - 12)
-
+                // The bars in a dark circle on the logo while the station plays, as on home's
+                // Quick selection. See ``StationCoverMark``.
                 StationSquare(station: pick.station, edge: HomePicksRow.art, inset: 4, mark: 15)
+                    .overlay { StationCoverMark(station: pick.station, edge: HomePicksRow.art) }
 
                 VStack(alignment: .leading, spacing: 1) {
                     // The AD mark right after the name, as on the radio page's rows.

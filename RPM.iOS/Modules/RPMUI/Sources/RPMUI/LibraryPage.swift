@@ -766,23 +766,24 @@ public struct LibraryPage: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// The shape every row of the results shares: the playing mark in the margin, a 40-point
-    /// picture, two lines, and whatever goes at the end.
+    /// The shape every row of the results shares: a 40-point picture at the margin, with the
+    /// playing mark and a song's download mark on it (``SongCoverMarks``), two lines, and
+    /// whatever goes at the end.
     ///
-    /// - Parameter song: the `rpmId` of the song on the row, for the playing mark. Nil for a row
-    ///   that is not a song.
+    /// - Parameter song: the `rpmId` of the song on the row, for its marks. Nil for a row that is
+    ///   not a song.
     private func entry<Picture: View, End: View>(
         _ title: String, _ line: String, song: String? = nil, explicit: Bool = false,
         @ViewBuilder picture: () -> Picture,
         @ViewBuilder end: () -> End
     ) -> some View {
-        HStack(spacing: SongRowMark.gap) {
-            // The slot, its place and its gap are an album page's rows', so the bars stand on the
-            // same line. A song found also shows the tick there while it is on the phone. It reads
-            // which song plays by itself. See ``SongRowMark``.
-            SongRowMark(rpmId: song, loose: true, tall: 26)
-
+        HStack(spacing: 10) {
+            // The marks stand on the picture, so it starts at the margin as the headings do: the
+            // bars in a dark circle while the song plays, else a song found has the tick on its
+            // corner while it is on the phone. They read which song plays by themselves. See
+            // ``SongCoverMarks``.
             picture()
+                .overlay { SongCoverMarks(rpmId: song, edge: 40) }
 
             VStack(alignment: .leading, spacing: 1) {
                 // The E after an explicit song's or record's title. See ``MarkedTitle``.
@@ -801,7 +802,7 @@ public struct LibraryPage: View {
 
             end()
         }
-        .padding(.leading, SongRowMark.edge)
+        .padding(.leading, RPMLayout.margin)
         .padding(.trailing, 16)
         .frame(minHeight: 58)
         .contentShape(Rectangle())
