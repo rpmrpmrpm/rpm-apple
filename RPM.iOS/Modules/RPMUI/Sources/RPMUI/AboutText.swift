@@ -50,13 +50,20 @@ struct CentredAboutText: View {
     /// is there on the first frame (read before, and kept) only fades in.
     let arrives: Bool
 
+    /// Whether the text is the app's own article and not Wikipedia's: a decade list's article.
+    /// Read more then unfolds every paragraph, not only the first, and there is no Wikipedia credit
+    /// under it. The first paragraph always ends with Read more, even when it fits in three lines,
+    /// because there is more to read after it.
+    let whole: Bool
+
     /// - Parameter column: the width of the column the text stands in, which the page measures
     ///   before the text arrives (``SwiftUI/View/measuresWidth(into:)``). The text is cut for it on
     ///   its first layout. The text also measures itself and is cut again if the two differ, so a
     ///   wrong column costs the movement described above, never a wrong cut.
     init(article: EncyclopediaArticle, column: CGFloat, lead: String? = nil,
-         capitalKeys: Bool = false, arrives: Bool = false) {
+         capitalKeys: Bool = false, arrives: Bool = false, whole: Bool = false) {
         self.article = article
+        self.whole = whole
         self.lead = lead
         self.capitalKeys = capitalKeys
         self.arrives = arrives
@@ -98,6 +105,14 @@ struct CentredAboutText: View {
     /// The first paragraph, after the lead-in words.
     private var words: String { prefix + (article.paragraphs.first { !$0.isEmpty } ?? "") }
 
+    /// What Read more unfolds: the first paragraph, or every paragraph of the app's own article.
+    private var unfoldedWords: String {
+        whole ? prefix + article.paragraphs.joined(separator: "\n\n") : words
+    }
+
+    /// Whether there is more than the first paragraph to unfold.
+    private var hasMore: Bool { whole && article.paragraphs.count > 1 }
+
     private func keyWord(_ key: String) -> String {
         (capitalKeys ? Loc.get(key).uppercased() : Loc.get(key)).replacingOccurrences(of: " ", with: "\u{00A0}")
     }
@@ -112,7 +127,7 @@ struct CentredAboutText: View {
             // one frame later at another height. Only a page that has not measured its column yet
             // gets here, on its own first frame.
             if let folded = Self.cut(words, key: keyWord("Rpm_About_ReadMore"), keySize: keySize,
-                                     width: width, size: size) {
+                                     width: width, size: size, alwaysKey: hasMore) {
                 laidOut(folded)
             } else {
                 Color.clear.frame(height: 0)
@@ -136,7 +151,7 @@ struct CentredAboutText: View {
             } label: {
                 Group {
                     if unfolded {
-                        written(words, key: keyWord("Rpm_About_ReadLess"))
+                        written(unfoldedWords, key: keyWord("Rpm_About_ReadLess"))
                     } else {
                         written(folded.text, key: folded.clipped ? keyWord("Rpm_About_ReadMore") : nil)
                             .lineLimit(Self.lines)
@@ -151,7 +166,7 @@ struct CentredAboutText: View {
             .buttonStyle(.plain)
             .accessibilityHint(fits ? "" : Loc.get(unfolded ? "Rpm_About_ReadLess" : "Rpm_About_ReadMore"))
 
-            if unfolded || fits {
+            if (unfolded || fits) && !whole {
                 WikipediaCredit(article: article)
             }
         }
@@ -200,15 +215,19 @@ struct CentredAboutText: View {
     ///
     /// Nil while the width is not known. Without a width there is no right answer: "it fits" puts the
     /// credit under the text for one frame, and "it is cut" takes it away for one.
+    /// - Parameter alwaysKey: whether the key ends the text even when the text fits whole, because
+    ///   there is more after it. The text is then cut to leave room for the key on the third line,
+    ///   and marked as cut.
     static func cut(_ words: String, key: String, keySize: CGFloat = 14, width: CGFloat,
-                    size: DynamicTypeSize) -> Cut? {
+                    size: DynamicTypeSize, alwaysKey: Bool = false) -> Cut? {
         guard width > 0 else { return nil }
 
         let room = width - 2
         let body = scaled(RPMFont.mediumFace, points: 14, size: size)
         let bold = scaled(RPMFont.boldFace, points: keySize, size: size)
 
-        if lineCount(NSAttributedString(string: words, attributes: [.font: body]), width: room) <= lines {
+        if !alwaysKey,
+           lineCount(NSAttributedString(string: words, attributes: [.font: body]), width: room) <= lines {
             return Cut(text: words, clipped: false)
         }
 

@@ -185,6 +185,10 @@ public struct PlaylistPage: View {
     /// Whether the panel that picks songs is shown.
     @State private var picking = false
 
+    /// The width of the header's column, for a decade list's article, which is cut to it on its first
+    /// layout (see ``CentredAboutText``).
+    @State private var aboutColumn: CGFloat = 0
+
     /// Whether the list is in rearranging mode. On this platform rearranging is a mode and not a
     /// handle on every row.
     ///
@@ -560,7 +564,15 @@ public struct PlaylistPage: View {
             // What the list is and who is on it: the line under the name in the desktop app. It is
             // placed where the album page puts its description, above the keys, in the same font.
             // Centred, as the album page centres the text about a record.
-            if let about {
+            // A decade list has an article of its own: its lead under the name, with Read more
+            // to unfold the rest. It stands where the album page puts Wikipedia's text, in the same
+            // look.
+            if let decadeArticle {
+                CentredAboutText(article: EncyclopediaArticle(language: "", title: title,
+                                                              extract: decadeArticle, url: ""),
+                                 column: aboutColumn, whole: true)
+                    .padding(.top, 4)
+            } else if let about {
                 Text(about)
                     .font(AboutText.font)
                     .foregroundStyle(AboutText.ink)
@@ -576,8 +588,16 @@ public struct PlaylistPage: View {
             keys
         }
         .frame(maxWidth: .infinity)
+        // Inside the margins: the width a decade list's article is laid out in.
+        .measuresWidth(into: $aboutColumn)
         .padding(.horizontal, RPMLayout.margin)
         .padding(.bottom, 14)
+    }
+
+    /// The article of a decade list, or nil for any other list. See ``DecadeArticle``.
+    private var decadeArticle: String? {
+        guard let showing, showing.origin == .generated, let cut = showing.cut else { return nil }
+        return DecadeArticle.text(kind: cut.kind, genre: cut.genre, decade: cut.decade)
     }
 
     /// The line under the name: a mood list's sentence, then "Featuring" and the artists. Nil for

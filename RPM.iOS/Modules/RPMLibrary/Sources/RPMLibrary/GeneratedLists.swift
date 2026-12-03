@@ -199,6 +199,9 @@ public enum GeneratedLists {
     /// own names, not inventions. A decade is named by its number. A cut with no title is
     /// named by the genre it cuts. The place the list sits in has already said which mood it is.
     public static func name(_ list: CloudMoodList) -> String {
+        // A decade's own list, and a genre's list in it, read in the phone's language, as a whole
+        // mood does: "Best of the 80's", "Decade in Rock: 80's".
+        if list.kind == decadeKind, list.decade > 0 { return decadeListName(list.decade, genre: list.genre) }
         if list.decade > 0 { return decadeName(list.decade) }
 
         let title = list.title?.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -217,6 +220,24 @@ public enum GeneratedLists {
     /// A decade by its number. This is not a resource. "1970s" is a number with a letter
     /// after it, the same in every locale this app supports.
     public static func decadeName(_ decade: Int) -> String { "\(decade)s" }
+
+    /// The kind of a decade's own list, as the desktop's `SmartPlaylistKind` spells it.
+    public static let decadeKind = "Decade"
+
+    /// A decade as the decade lists write it: "80's" in English, "années 80" in French. The last
+    /// two digits go into a localised pattern. This is the desktop's `ListNames.DecadeShort`.
+    public static func decadeShort(_ decade: Int) -> String {
+        Loc.get("Playlists_DecadeShort", String(format: "%02d", decade % 100))
+    }
+
+    /// What a decade's own list is called: "Best of the 80's" over every genre, and "Decade in
+    /// Rock: 80's" for one genre. The genre is the app's shelf name, the same in every language.
+    /// This is the desktop's `ListNames.DecadeListName`.
+    public static func decadeListName(_ decade: Int, genre: String?) -> String {
+        let when = decadeShort(decade)
+        guard let genre, !genre.isEmpty else { return Loc.get("Playlists_DecadeBestOf", when) }
+        return Loc.get("Playlists_DecadeInGenre", genre, when)
+    }
 
     /// The kinds that the computer sends to its owner's phone and to nobody else. These are
     /// the desktop's `SmartPlaylists.OwnerOnly`: Your mix and the listening lists. They are
@@ -301,7 +322,7 @@ public enum GeneratedLists {
 
     /// The folder chain that a list hangs under. This follows the desktop's tree.
     ///
-    /// - A decade sits in Decades.
+    /// - A decade sits in Decades, and a genre's list of a decade under that decade's own list.
     /// - A mood with no cuts under it sits in Moods, as a plain row.
     /// - A mood WITH cuts sits in a place of its own, `Moods/<mood>`. **The mood's own list
     ///   sits there too.** So its name is the first row in there, and the cuts follow it.
@@ -312,6 +333,15 @@ public enum GeneratedLists {
     ///   cuts under them is the collection's answer, and it changes as the collection
     ///   changes. So a mood with none must not become a folder that holds one thing.
     private static func placed(_ list: CloudMoodList, in siblings: [CloudMoodList]) -> [String] {
+        // A decade's lists are placed in the phone's language, because their names are: a genre's
+        // list hangs under its decade's own list. The computer sends the same shape in its own
+        // language, and a folder named in one language over a row named in another would not match.
+        if list.kind == decadeKind, list.decade > 0 {
+            let decades = Loc.get("Playlists_DecadesFolder")
+            guard let genre = list.genre, !genre.isEmpty else { return [decades] }
+            return [decades, decadeListName(list.decade, genre: nil)]
+        }
+
         // What the computer said. Blank steps are removed, because a blank step is a folder
         // with no name, and nothing can be put in it.
         let sent = list.folder.filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }

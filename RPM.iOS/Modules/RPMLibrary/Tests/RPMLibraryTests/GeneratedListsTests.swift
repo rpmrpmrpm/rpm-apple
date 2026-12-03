@@ -192,7 +192,33 @@ struct GeneratedListsTests {
         #expect(GeneratedLists.name(
             CloudMoodList(kind: "Calm", genre: "Rock", trackIds: ["a"])) == "Rock")
         #expect(GeneratedLists.name(
-            CloudMoodList(kind: "Decade", decade: 1970, trackIds: ["a"])) == "1970s")
+            CloudMoodList(kind: "Decade", decade: 1970, trackIds: ["a"])) == "Best of the 70's")
+    }
+
+    /// A decade's lists are named in the phone's language, whatever the computer sent, and a genre's
+    /// list hangs under its decade's own list.
+    @Test func aDecadeListIsTheBestOfItsDecadeAndAGenreHangsUnderIt() {
+        #expect(GeneratedLists.name(
+            CloudMoodList(kind: "Decade", decade: 2000, title: "Le meilleur des années 00",
+                          trackIds: ["a"])) == "Best of the 00's")
+        #expect(GeneratedLists.name(
+            CloudMoodList(kind: "Decade", genre: "Rock", decade: 1990, trackIds: ["a"]))
+                == "Decade in Rock: 90's")
+
+        let sets = GeneratedLists.sets(
+            cut([CloudMoodList(kind: "Decade", decade: 1990, folder: ["Décennies"], trackIds: ["a"]),
+                 CloudMoodList(kind: "Decade", genre: "Rock", decade: 1990,
+                               folder: ["Décennies", "Le meilleur des années 90"], trackIds: ["a"])]),
+            against: [track("a")], shelf: .own)
+        #expect(sets.map(\.folder) == [[decades], [decades, "Best of the 90's"]])
+    }
+
+    /// The article of a decade list is found by the key the desktop gives it.
+    @Test func aDecadeArticleKeyNamesTheDecadeAndTheGenre() {
+        #expect(DecadeArticle.key(decade: 1990, genre: nil) == "DecadeArticle_1990")
+        #expect(DecadeArticle.key(decade: 1990, genre: "Hip-Hop / Rap") == "DecadeArticle_1990_HipHopRap")
+        #expect(DecadeArticle.slug("R&B") == "RB")
+        #expect(DecadeArticle.text(kind: "Calm", genre: nil, decade: 0) == nil)
     }
 
     /// A mood this build has no name for is shown under the name the computer sent. The list still plays.
