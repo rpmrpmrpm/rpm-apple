@@ -280,6 +280,8 @@ struct RootView: View {
 
     /// The supporter pop-up (``SupporterNudgeCard``), and the subscription sheet opened from it. See ``considerNudge()``.
     @State private var nudging = false
+    /// The badges the server has just taken new, to celebrate (``BadgeUnlocked``); empty when there are none.
+    @State private var celebrating: [String] = []
     @State private var supportingFromNudge = false
 
     /// This process's launch number for the supporter pop-up, once ``countLaunch()`` has counted it. 0 before that.
@@ -516,6 +518,19 @@ struct RootView: View {
             }
         }
         .animation(.easeOut(duration: 0.18), value: nudging)
+        // A badge just unlocked, celebrated when nothing is over the app, as the supporter pop-up waits; never with it.
+        .overlay {
+            if !celebrating.isEmpty, nudgeIdle {
+                BadgeUnlocked(fresh: celebrating,
+                              colour: me?.profile?.badgeColour ?? "",
+                              onWear: { badge in
+                                  celebrating = []
+                                  Task { await me?.wear(badge) }
+                              },
+                              onClose: { celebrating = [] })
+                    .transition(.opacity)
+            }
+        }
         // Shown over everything, including the tab bar and the mini player. The stage is the whole
         // screen while the phone is turned.
         .overlay {
@@ -701,13 +716,18 @@ struct RootView: View {
         .task(id: BadgesAsked(albums: model.albums.count, own: model.viewing.isOwn,
                               reader: me?.profile?.userId)) {
             guard let me, me.profile != nil else { return }
-            if await me.reportBadges(ownBadges) { await notices?.readUnread() }
+            let fresh = await me.reportBadges(ownBadges)
+            if !fresh.isEmpty {
+                await notices?.readUnread()
+                celebrating = fresh
+            }
         }
         // Another account signed in: its pages are not the last account's.
         .onChange(of: model.who?.userId) { _, _ in
             me = nil
             showingMe = false
             settingUp = false
+            celebrating = []
             notices = nil
             feed = nil
             people = []

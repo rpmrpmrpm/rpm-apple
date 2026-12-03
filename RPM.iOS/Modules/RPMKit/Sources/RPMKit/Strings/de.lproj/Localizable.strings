@@ -2498,6 +2498,24 @@
 /* Phone notifications page: a badge was unlocked. {0} is the badge's name. */
 "Rpm_Notify_Badge" = "Du hast das Abzeichen %1$@ freigeschaltet";
 
+/* Phones: the celebration shown when the reader's collection unlocks a new profile badge: a gold medal spins in, then the badge's name on its pill. Its title, over the badge's name. */
+"BadgeUnlocked_Title" = "Neues Abzeichen freigeschaltet!";
+
+/* Phones: the celebration shown when the reader's collection unlocks a new profile badge: a gold medal spins in, then the badge's name on its pill. The line under the badge's name. */
+"BadgeUnlocked_Body" = "Deine Sammlung hat es sich gerade verdient. Trag es unter deinem Namen, damit alle es sehen!";
+
+/* Phones: the celebration shown when the reader's collection unlocks a new profile badge: a gold medal spins in, then the badge's name on its pill. Shown when two badges were unlocked at once; the other one is not named. */
+"BadgeUnlocked_MoreOne" = "Und noch eins dazu!";
+
+/* Phones: the celebration shown when the reader's collection unlocks a new profile badge: a gold medal spins in, then the badge's name on its pill. Shown when more than two badges were unlocked at once. {0} is how many more (2 or more). */
+"BadgeUnlocked_More" = "Und noch %1$@ dazu!";
+
+/* Phones: the celebration shown when the reader's collection unlocks a new profile badge: a gold medal spins in, then the badge's name on its pill. Button: shows this badge under the reader's name on their profile. */
+"BadgeUnlocked_Wear" = "Tragen";
+
+/* Phones: the celebration shown when the reader's collection unlocks a new profile badge: a gold medal spins in, then the badge's name on its pill. Button: closes the celebration. */
+"BadgeUnlocked_Close" = "Super!";
+
 /* Phone profile page: choice under Choose banner that picks a photo from the phone. */
 "Rpm_Profile_BannerPhoto" = "Foto wählen";
 

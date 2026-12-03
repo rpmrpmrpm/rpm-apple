@@ -2498,6 +2498,24 @@
 /* Phone notifications page: a badge was unlocked. {0} is the badge's name. */
 "Rpm_Notify_Badge" = "你解锁了徽章「%1$@」";
 
+/* Phones: the celebration shown when the reader's collection unlocks a new profile badge: a gold medal spins in, then the badge's name on its pill. Its title, over the badge's name. */
+"BadgeUnlocked_Title" = "解锁了新徽章！";
+
+/* Phones: the celebration shown when the reader's collection unlocks a new profile badge: a gold medal spins in, then the badge's name on its pill. The line under the badge's name. */
+"BadgeUnlocked_Body" = "这是你的收藏刚刚赢得的。把它佩戴在你的名字下面，让大家都看到吧！";
+
+/* Phones: the celebration shown when the reader's collection unlocks a new profile badge: a gold medal spins in, then the badge's name on its pill. Shown when two badges were unlocked at once; the other one is not named. */
+"BadgeUnlocked_MoreOne" = "还有一枚哦！";
+
+/* Phones: the celebration shown when the reader's collection unlocks a new profile badge: a gold medal spins in, then the badge's name on its pill. Shown when more than two badges were unlocked at once. {0} is how many more (2 or more). */
+"BadgeUnlocked_More" = "还有另外 %1$@ 枚哦！";
+
+/* Phones: the celebration shown when the reader's collection unlocks a new profile badge: a gold medal spins in, then the badge's name on its pill. Button: shows this badge under the reader's name on their profile. */
+"BadgeUnlocked_Wear" = "佩戴";
+
+/* Phones: the celebration shown when the reader's collection unlocks a new profile badge: a gold medal spins in, then the badge's name on its pill. Button: closes the celebration. */
+"BadgeUnlocked_Close" = "太棒了！";
+
 /* Phone profile page: choice under Choose banner that picks a photo from the phone. */
 "Rpm_Profile_BannerPhoto" = "选择照片";
 

@@ -575,13 +575,25 @@ final class PersonPage: Identifiable {
 
     /// Sends the badges this phone worked out when the server does not hold them all yet. The server notifies the
     /// reader of each new one. Only on the reader's own page, once it is read: the badge shown and its colour go with
-    /// them. Returns true when the server took new badges, so the caller reads the notification count again.
+    /// them. Returns the badges the server took that it did not hold before, oldest first: empty when there were none.
+    /// The caller reads the notification count again and celebrates them (``BadgeUnlocked``).
     @discardableResult
-    func reportBadges(_ unlocked: [String]) async -> Bool {
-        guard let shown = profile, isOwn, !isSample, !unlocked.allSatisfy(shown.badges.contains) else { return false }
+    func reportBadges(_ unlocked: [String]) async -> [String] {
+        guard let shown = profile, isOwn, !isSample, !unlocked.allSatisfy(shown.badges.contains) else { return [] }
         guard let stored = try? await community.setBadges(unlocked, badge: shown.badge, badgeColour: shown.badgeColour)
-        else { return false }
+        else { return [] }
         profile = profile?.with(badges: stored.badges)
+        return stored.badges.filter { !shown.badges.contains($0) }
+    }
+
+    /// Shows `badge` under the reader's name, in the colour the page has now. Only on the reader's own page. Returns
+    /// true when the server took it.
+    @discardableResult
+    func wear(_ badge: String) async -> Bool {
+        guard let shown = profile, isOwn, !isSample else { return false }
+        guard let stored = try? await community.setBadges(shown.badges, badge: badge, badgeColour: shown.badgeColour)
+        else { return false }
+        profile = profile?.with(badges: stored.badges, badge: stored.badge, badgeColour: stored.badgeColour)
         return true
     }
 

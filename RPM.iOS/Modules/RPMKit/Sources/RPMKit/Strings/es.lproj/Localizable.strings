@@ -2498,6 +2498,24 @@
 /* Phone notifications page: a badge was unlocked. {0} is the badge's name. */
 "Rpm_Notify_Badge" = "Has desbloqueado la insignia %1$@";
 
+/* Phones: the celebration shown when the reader's collection unlocks a new profile badge: a gold medal spins in, then the badge's name on its pill. Its title, over the badge's name. */
+"BadgeUnlocked_Title" = "¡Nueva insignia desbloqueada!";
+
+/* Phones: the celebration shown when the reader's collection unlocks a new profile badge: a gold medal spins in, then the badge's name on its pill. The line under the badge's name. */
+"BadgeUnlocked_Body" = "Tu colección acaba de ganarla. ¡Llévala bajo tu nombre para que todos la vean!";
+
+/* Phones: the celebration shown when the reader's collection unlocks a new profile badge: a gold medal spins in, then the badge's name on its pill. Shown when two badges were unlocked at once; the other one is not named. */
+"BadgeUnlocked_MoreOne" = "¡Y una más!";
+
+/* Phones: the celebration shown when the reader's collection unlocks a new profile badge: a gold medal spins in, then the badge's name on its pill. Shown when more than two badges were unlocked at once. {0} is how many more (2 or more). */
+"BadgeUnlocked_More" = "¡Y %1$@ más!";
+
+/* Phones: the celebration shown when the reader's collection unlocks a new profile badge: a gold medal spins in, then the badge's name on its pill. Button: shows this badge under the reader's name on their profile. */
+"BadgeUnlocked_Wear" = "Llevarla";
+
+/* Phones: the celebration shown when the reader's collection unlocks a new profile badge: a gold medal spins in, then the badge's name on its pill. Button: closes the celebration. */
+"BadgeUnlocked_Close" = "¡Genial!";
+
 /* Phone profile page: choice under Choose banner that picks a photo from the phone. */
 "Rpm_Profile_BannerPhoto" = "Elegir una foto";
 
