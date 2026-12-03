@@ -195,6 +195,13 @@ public struct PlaylistBrowse: Sendable, Equatable {
                 let (madeA, madeB) = (a.origin == .generated, b.origin == .generated)
                 if madeA != madeB { return madeA }
 
+                // Decade lists in the order of their decades: by its letters, "Best of the 00's"
+                // would come before "Best of the 60's".
+                if let decadeA = a.cut?.decade, let decadeB = b.cut?.decade,
+                   decadeA > 0, decadeB > 0, decadeA != decadeB {
+                    return decadeA < decadeB
+                }
+
                 return a.name.compare(b.name, options: .caseInsensitive,
                                       range: nil, locale: .current) == .orderedAscending
             }

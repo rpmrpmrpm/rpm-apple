@@ -210,7 +210,8 @@ struct GeneratedListsTests {
                  CloudMoodList(kind: "Decade", genre: "Rock", decade: 1990,
                                folder: ["Décennies", "Le meilleur des années 90"], trackIds: ["a"])]),
             against: [track("a")], shelf: .own)
-        #expect(sets.map(\.folder) == [[decades], [decades, "Best of the 90's"]])
+        // The decade's own list moves into the place named after it, as a mood with cuts does.
+        #expect(sets.map(\.folder) == [[decades, "Best of the 90's"], [decades, "Best of the 90's"]])
     }
 
     /// The article of a decade list is found by the key the desktop gives it.
@@ -494,7 +495,9 @@ struct GeneratedListsTests {
     @Test func theDecadesAreAFolderInsideTheMoods() {
         let inside = rows([moods, decades])
 
-        #expect(inside.map(\.name) == ["1960s", "1970s", "1980s", "1990s", "2000s", "2010s"])
+        // In the order of the decades, not of their letters: "00's" is the 2000s.
+        #expect(inside.map(\.name) == ["Best of the 60's", "Best of the 70's", "Best of the 80's",
+                                        "Best of the 90's", "Best of the 00's", "Best of the 10's"])
         #expect(inside.allSatisfy { !$0.isFolder })
     }
 }
