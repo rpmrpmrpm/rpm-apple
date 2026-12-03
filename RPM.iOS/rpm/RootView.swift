@@ -2622,10 +2622,17 @@ struct RootView: View {
                 // Found by a search that ran while this one waited, or before.
                 if let known = foundCovers[key] { return known }
                 do {
-                    let found = try await model.cloud.searchCover(artist: artist, album: title)
-                    // Kept also when there is no cover: the search is not asked again.
-                    foundCovers[key] = .some(found)
-                    return found
+                    let said = try await model.cloud.searchCover(artist: artist, album: title)
+                    // Kept also when there is no cover: the search is not asked again. No cover in a partial
+                    // answer is not "no cover": it is not kept, and the re-ask's answer is kept when it is whole.
+                    if said.value != nil || !said.partial {
+                        foundCovers[key] = .some(said.value)
+                    } else if let later = said.later {
+                        Task { @MainActor in
+                            if let second = await later.value, !second.partial { foundCovers[key] = .some(second.value) }
+                        }
+                    }
+                    return said.value
                 } catch {
                     // Not kept: asked again the next time the row is drawn.
                     return nil
