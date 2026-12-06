@@ -73,18 +73,21 @@ struct SidewaysLayoutTests {
         #expect(near(0.618, (laid.times.minY + clocks * SidewaysLayout.cabinAscent) / h, 0.0015))
 
         // The transport: previous and next glyphs at their edges, play in the middle.
-        #expect(near(0.743, laid.transport.midY / h))
+        #expect(near(0.730, laid.transport.midY / h))
         #expect(near(0.6445, (laid.transport.minX + (28 - 11) * s) / w))
         #expect(near(0.874, (laid.transport.maxX - (28 - 11) * s) / w))
         #expect(near(0.759, laid.transport.midX / w))
         #expect(near(0.057, 26 * 0.875 * s / h))
 
         // The capsule of keys.
-        #expect(near(0.757, laid.capsule.midX / w))
-        #expect(near(0.903, laid.capsule.midY / h))
+        #expect(near(0.759, laid.capsule.midX / w))
+        #expect(near(0.886, laid.capsule.midY / h))
         #expect(near(0.145, laid.capsule.width / w, 0.004))
         #expect(near(0.097, laid.capsule.height / h, 0.006))
         #expect(laid.capsule.maxY == laid.column.maxY)
+        // Both are centred on the column, as the seek bar is.
+        #expect(abs(laid.transport.midX - laid.column.midX) < 0.001)
+        #expect(abs(laid.capsule.midX - laid.column.midX) < 0.001)
 
         // The cast key in the corner, and the visualiser key 10 points to its left on its line.
         #expect(near(0.959, laid.cast.midX / w))
@@ -110,13 +113,16 @@ struct SidewaysLayoutTests {
         #expect(laid.spectrum.minX >= 47)
         #expect(laid.cover == Self.iphone.cover)
         #expect(abs(laid.spectrumReach.midX - laid.cover.midX) < 0.001)
-        // The column's right edge, the cast key and the capsule move in by the difference only.
+        // The column's right edge and the cast key move in by the difference only.
         #expect(abs(laid.column.maxX - 797) < 0.001)
         #expect(laid.column.minX == Self.iphone.column.minX)
         #expect(abs(laid.cast.maxX - 797) < 0.001)
-        #expect(abs(laid.capsule.maxY - 369) < 0.001)
-        #expect(laid.capsule.midX == Self.iphone.capsule.midX)
-        #expect(laid.transport == Self.iphone.transport)
+        // The transport and the capsule stay centred on the column that is left, under the
+        // middle of the seek bar, on their own lines.
+        #expect(abs(laid.transport.midX - laid.column.midX) < 0.001)
+        #expect(abs(laid.capsule.midX - laid.column.midX) < 0.001)
+        #expect(laid.transport.midY == Self.iphone.transport.midY)
+        #expect(laid.capsule.midY == Self.iphone.capsule.midY)
     }
 
     /// A phone much less wide than the drawing keeps the rules, with the cover held to its share of

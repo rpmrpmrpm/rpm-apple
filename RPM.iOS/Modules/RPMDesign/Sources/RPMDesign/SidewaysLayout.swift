@@ -13,9 +13,12 @@ import CoreGraphics
 /// past the safe area is moved in by the difference only. The column's two edges are each held inside
 /// on their own, and the spectrum is cut at the edge instead of moving the cover.
 ///
-/// **The cover sits further in than in the Android app's drawing** (``coverX``): on an iPhone on its
-/// side the sensor housing takes the left edge, so the cover is moved right, and the spectrum with it,
-/// so the bars on its left are not cut by the housing.
+/// **The cover sits far enough in that the sensor housing does not cut the bars on its left**
+/// (``coverX``). The Android phone uses the same places.
+///
+/// **The transport and the capsule are centred on the column**, on the column as it is after its
+/// right edge is held inside the safe area. On a screen with no insets that is the drawing's place;
+/// on an iPhone it keeps the keys under the middle of the seek bar.
 ///
 /// The player's pieces are given whole frames: the words (the title, the artist and the heart), the
 /// needle (the seek bar and the clocks), the transport and the capsule. The title's line, the heart,
@@ -124,10 +127,11 @@ public struct SidewaysLayout: Sendable, Equatable {
         needle = CGRect(x: left, y: seek.minY - Self.seekAbove * s, width: right - left,
                         height: times.maxY - seek.minY + Self.seekAbove * s)
 
-        transport = Self.around(width * Self.transportX, height * Self.transportLine,
+        let middle = (left + right) / 2
+        transport = Self.around(middle, height * Self.transportLine,
                                 (2 * Self.skipKey + 2 * Self.transportGap + Self.playKey) * s,
                                 Self.playKey * s).inside(safe)
-        capsule = Self.around(width * Self.capsuleX, height * Self.capsuleLine,
+        capsule = Self.around(middle, height * Self.capsuleLine,
                               3 * Self.smallKey * s, Self.smallKey * s).inside(safe)
         column = CGRect(x: left, y: title.minY, width: right - left, height: capsule.maxY - title.minY)
 
@@ -159,11 +163,10 @@ public struct SidewaysLayout: Sendable, Equatable {
     static let titleInkTop: CGFloat = 0.388
     /// The middle of the seek bar.
     static let seekLine: CGFloat = 0.5556
-    /// The play key's middle.
-    static let transportX: CGFloat = 0.7595
-    static let transportLine: CGFloat = 0.743
-    static let capsuleX: CGFloat = 0.7575
-    static let capsuleLine: CGFloat = 0.904
+    /// The play key's middle. Across, it is the column's middle.
+    static let transportLine: CGFloat = 0.730
+    /// The capsule's middle. Across, it is the column's middle.
+    static let capsuleLine: CGFloat = 0.886
     static let castX: CGFloat = 0.959
     static let castY: CGFloat = 0.0846
 
