@@ -1,16 +1,13 @@
 import SwiftUI
 import RPMKit
 
-/// The settings card that chooses the language of the Wikipedia texts on the artist and album
-/// pages: the phone's own language first, then the languages offered (``ArticleLanguages``), each
-/// named in itself, as a language picker names them.
+/// The menu that chooses the language of the Wikipedia texts on the artist and album pages: the
+/// phone's own language first, then the languages offered (``ArticleLanguages``), each named in
+/// itself, as a language picker names them. It is in the Language card on the settings page.
 ///
 /// It writes the choice to the user defaults. The app reads the same key and tells its article
 /// store, so the next page opened reads the new language. A page already open keeps its text.
-///
-/// It has the shape of every card on the settings page: the glyph and the kicker, then the
-/// value. It is a view of its own, so the page only places it.
-struct ArticleLanguageCard: View {
+struct ArticleLanguageMenu: View {
     @AppStorage(ArticleLanguages.key) private var chosen = ""
 
     /// The phone's own language, named in itself, in the first choice's words.
@@ -26,31 +23,17 @@ struct ArticleLanguageCard: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 8) {
-                Text(Glyph.globe)
-                    .font(RPMFont.icon(12))
-                    .foregroundStyle(RPMInk.white(0x66 / 255))
-
-                Text(Loc.get("Settings_ArticleLanguage")).rpmKicker()
-            }
-
-            Menu {
-                Picker(Loc.get("Settings_ArticleLanguage"), selection: $chosen) {
-                    Text(phone).tag("")
-                    ForEach(ArticleLanguages.offered, id: \.self) { code in
-                        Text(ArticleLanguages.name(of: code)).tag(code)
-                    }
+        Menu {
+            Picker(Loc.get("Rpm_Settings_DescriptionLanguage"), selection: $chosen) {
+                Text(phone).tag("")
+                ForEach(ArticleLanguages.offered, id: \.self) { code in
+                    Text(ArticleLanguages.name(of: code)).tag(code)
                 }
-            } label: {
-                closed
             }
-            .onChange(of: chosen) { _, _ in Haptics.pick() }
+        } label: {
+            closed
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 14)
-        .rpmSection()
+        .onChange(of: chosen) { _, _ in Haptics.pick() }
     }
 
     /// The menu while it is closed: the choice in a dark field, with the up-down mark that shows it

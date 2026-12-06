@@ -2156,8 +2156,44 @@
 /* Phone tab bar label for the home screen. The page itself uses Home_Heading, in lower case. */
 "Rpm_Tab_Home" = "主页";
 
-/* Phone settings page: tab with the app version, crash reports and the cover cache. */
+/* Phone settings page (iPhone and Android phone): tab with the language, downloads, startup and About cards. */
 "Rpm_Settings_General" = "通用";
+
+/* Phone settings page (iPhone and Android phone): heading of the General card that holds the app language and the description language. */
+"Rpm_Settings_Language" = "语言";
+
+/* Phone settings page (iPhone and Android phone): label over the menu that picks the language of the Wikipedia texts on artist and album pages. */
+"Rpm_Settings_DescriptionLanguage" = "简介语言";
+
+/* Phone settings page (iPhone and Android phone): label over the size of the kept covers, with a Clear key beside it. */
+"Rpm_Settings_CachedArtwork" = "已缓存的封面";
+
+/* Phone settings page (iPhone and Android phone): heading of the General card with the opening sound and the first-run hints. */
+"Rpm_Settings_Startup" = "启动";
+
+/* Phone settings page (iPhone and Android phone): key in the About card that opens the acknowledgements. */
+"Rpm_Settings_Credits" = "致谢";
+
+/* Phone settings page (iPhone and Android phone): heading of the Appearance card with the background, the button colours and night mode. */
+"Rpm_Settings_AppInterface" = "应用界面";
+
+/* Phone settings page (iPhone and Android phone): label over the colour bubbles that tint the app's buttons and cards. */
+"Rpm_Settings_ButtonColours" = "按钮颜色";
+
+/* Phone settings page (iPhone and Android phone): heading of the Appearance card with cover corners, the visualizer, karaoke, disc art and the landscape player. */
+"Rpm_Settings_PlayerAndLibrary" = "播放器和资料库";
+
+/* Phone settings page (iPhone and Android phone): switch for the bars beside the player's cover that move with the music. */
+"Rpm_Settings_Visualizer" = "可视化效果";
+
+/* Phone settings page (iPhone and Android phone): label over the menu that picks what spins for an album with no disc picture: a CD or a vinyl record. */
+"Rpm_Settings_DefaultDiscArt" = "默认唱片图案";
+
+/* Phone settings page (iPhone and Android phone): label over the Classic/Modern choice for the player with the phone on its side. */
+"Rpm_Settings_LandscapeView" = "横屏视图";
+
+/* Phone settings page (iPhone and Android phone): label over the volume levelling menu: off, match albums, match tracks. */
+"Rpm_Settings_HowToMatch" = "匹配方式";
 
 /* Phone settings page: tab with the background, night mode and the disc stand-in. */
 "Rpm_Settings_Appearance" = "外观";

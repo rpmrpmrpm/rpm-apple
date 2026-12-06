@@ -12,21 +12,19 @@ public enum PlayerBars {
     public static let initial = true
 }
 
-/// The player's look, on the Appearance settings: whether the bars beside the cover move with the
-/// music. The card has its controls only, as on the Android phone.
-struct PlayerLookCard: View {
+/// The Visualizer switch, in the Player and library card on the Appearance settings: whether the
+/// bars beside the player's cover move with the music, as on the Android phone.
+struct PlayerBarsSwitch: View {
     @AppStorage(PlayerBars.key) private var bars = PlayerBars.initial
 
     var body: some View {
-        SettingsCardFrame(Glyph.play, Loc.get("Playlists_NowPlaying")) {
-            Toggle(isOn: $bars) {
-                Text(Loc.get("Settings_PlayerBars"))
-                    .font(RPMFont.display(13))
-                    .foregroundStyle(RPMInk.white(0xB3 / 255))
-            }
-            .rpmControlTint()
-            .onChange(of: bars) { _, _ in Haptics.pick() }
+        Toggle(isOn: $bars) {
+            Text(Loc.get("Rpm_Settings_Visualizer"))
+                .font(RPMFont.display(13))
+                .foregroundStyle(RPMInk.white(0xB3 / 255))
         }
+        .rpmControlTint()
+        .onChange(of: bars) { _, _ in Haptics.pick() }
     }
 }
 

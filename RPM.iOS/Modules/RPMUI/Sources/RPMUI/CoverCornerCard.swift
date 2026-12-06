@@ -1,18 +1,9 @@
 import SwiftUI
 import RPMKit
 
-/// The settings card that chooses how round the covers are (``CoverCorner``), from square corners
-/// to round ones. See ``CoverCornerSlider``.
-struct CoverCornerCard: View {
-    var body: some View {
-        SettingsCardFrame(Glyph.corners, Loc.get("Settings_CoverCorners")) {
-            CoverCornerSlider()
-        }
-    }
-}
-
-/// The slider that chooses how round the covers are, with a cover beside it that shows the
-/// rounding as it moves. It is on the Appearance settings and in the welcome's look step.
+/// The slider that chooses how round the covers are (``CoverCorner``), from square corners to
+/// round ones, with a cover beside it that shows the rounding as it moves. It is on the Appearance
+/// settings, in the Player and library card, and in the welcome's look step.
 ///
 /// **The covers of the app change when the finger lifts**, not on every step of the slider. Every
 /// cover on every page that is built reads the setting, and drawing them all again on each step

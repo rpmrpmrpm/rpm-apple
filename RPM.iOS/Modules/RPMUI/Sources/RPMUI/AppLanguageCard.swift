@@ -1,20 +1,11 @@
 import SwiftUI
 import RPMKit
 
-/// The settings card that chooses the app's language: the phone's own first, then the five
-/// languages of the app, each named in itself.
+/// The menu of the app's languages: the phone's own first, then the five languages of the app,
+/// each named in itself. It is closed to the choice in a dark field, as the other menus on the
+/// settings page. The Language card on the settings page and the welcome's language step use it.
 ///
 /// A new choice shows at once: the app shows itself again in the new language (see `RPMApp`).
-struct AppLanguageCard: View {
-    var body: some View {
-        SettingsCardFrame(Glyph.globe, Loc.get("Settings_AppLanguage")) {
-            AppLanguageMenu()
-        }
-    }
-}
-
-/// The menu of the app's languages, closed to the choice in a dark field, as the other menus on
-/// the settings page. The welcome's language step uses it too.
 struct AppLanguageMenu: View {
     @AppStorage(Loc.chosenKey) private var chosen = ""
 

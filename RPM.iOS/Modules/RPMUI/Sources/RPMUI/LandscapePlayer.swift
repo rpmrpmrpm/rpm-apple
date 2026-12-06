@@ -53,25 +53,18 @@ enum LandscapeVisual {
     }
 }
 
-/// The choice of how the player looks on its side, on the Appearance settings: Classic or Modern,
-/// as a segmented pair under one line that says what the choice is for.
-struct LandscapePlayerCard: View {
+/// The choice of how the player looks on its side, Classic or Modern, as a segmented pair. It is
+/// under Landscape view in the Player and library card on the Appearance settings.
+struct LandscapePlayerPicker: View {
     @AppStorage(LandscapePlayer.key) private var chosen = LandscapePlayer.initial
 
     var body: some View {
-        SettingsCardFrame(Glyph.phone, Loc.get("Settings_LandscapePlayer")) {
-            Text(Loc.get("Settings_LandscapePlayerHint"))
-                .font(RPMFont.display(13))
-                .foregroundStyle(RPMInk.white(0xB3 / 255))
-                .fixedSize(horizontal: false, vertical: true)
-
-            Picker(Loc.get("Settings_LandscapePlayer"), selection: $chosen) {
-                ForEach(LandscapePlayer.allCases, id: \.self) { style in
-                    Text(style.name).tag(style)
-                }
+        Picker(Loc.get("Rpm_Settings_LandscapeView"), selection: $chosen) {
+            ForEach(LandscapePlayer.allCases, id: \.self) { style in
+                Text(style.name).tag(style)
             }
-            .pickerStyle(.segmented)
-            .onChange(of: chosen) { _, _ in Haptics.pick() }
         }
+        .pickerStyle(.segmented)
+        .onChange(of: chosen) { _, _ in Haptics.pick() }
     }
 }

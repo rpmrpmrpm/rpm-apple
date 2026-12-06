@@ -5,17 +5,14 @@ import RPMAudio
 
 /// The parts of the settings page, one tab each in the row under its header.
 public enum SettingsSection: String, CaseIterable, Sendable, PageTab {
-    /// The version, the acknowledgements, crash reports and the cover cache.
+    /// The languages, the downloads and the cover cache, what happens at startup, and About.
     case general
 
-    /// The background, night mode and what spins for a record with no disc picture.
+    /// The app's background, colour and night mode, then the look of the player and the library.
     case appearance
 
-    /// The streaming rates, volume levelling and karaoke.
+    /// The streaming rates, volume levelling and the equaliser.
     case playback
-
-    /// The albums on the phone and the rate that downloads ask for.
-    case downloads
 
     /// The account, its cloud storage and its plan.
     case account
@@ -28,7 +25,6 @@ public enum SettingsSection: String, CaseIterable, Sendable, PageTab {
         case .general: Loc.get("Rpm_Settings_General")
         case .appearance: Loc.get("Rpm_Settings_Appearance")
         case .playback: Loc.get("Rpm_Profile_Playback")
-        case .downloads: Loc.get("Rpm_Downloads_Title")
         case .account: Loc.get("Rpm_Settings_Account")
         }
     }
@@ -42,7 +38,6 @@ public enum SettingsSection: String, CaseIterable, Sendable, PageTab {
         case .general: Glyph.general
         case .appearance: Glyph.picture
         case .playback: Glyph.speaker
-        case .downloads: Glyph.download
         case .account: Glyph.profile
         }
     }
@@ -231,24 +226,17 @@ public struct SettingsPage: View {
             VStack(alignment: .leading, spacing: 14) {
                 switch shown {
                 case .general:
-                    HintsCard()
+                    languages
+                    downloads
+                    startup
                     about
-                    device
-                    OpeningSoundCard()
-                    AppLanguageCard()
-                    ArticleLanguageCard()
                 case .appearance:
-                    backdrop
-                    AppColourCard()
-                    CoverCornerCard()
-                    PlayerLookCard()
-                    LandscapePlayerCard()
+                    appInterface
+                    playerAndLibrary
                 case .playback:
                     playback
                     loudness
                     EqualizerCard()
-                case .downloads:
-                    downloads
                 case .account:
                     account
                     sharing
@@ -420,16 +408,33 @@ public struct SettingsPage: View {
 
     // ── on this phone ──
 
-    /// The albums and playlists kept on the phone for listening offline, and the way to the list
-    /// of them.
+    /// What the app keeps on the phone: the covers it has cached, the albums and playlists
+    /// downloaded for listening offline with the way to the list of them, and the rate that
+    /// downloads ask for.
     private var downloads: some View {
         card(Glyph.download, Loc.get("Rpm_Downloads_Title")) {
-            Text(DownloadsPage.summary(albums: downloaded.albums, playlists: downloaded.playlists,
-                                       songs: downloaded.songs, bytes: downloaded.bytes))
-                .font(RPMFont.display(17))
-                .foregroundStyle(.white)
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    label(Loc.get("Rpm_Settings_CachedArtwork"))
 
-            key(Loc.get("Rpm_Downloads_Manage"), stretches: true, action: onDownloads)
+                    Text(bytes(cached))
+                        .font(RPMFont.display(17))
+                        .foregroundStyle(.white)
+                }
+
+                Spacer()
+
+                key(Loc.get("Catalog_FanartClear"), stretches: false, action: onClearCache)
+            }
+
+            item(Loc.get("Rpm_Downloads_Title")) {
+                Text(DownloadsPage.summary(albums: downloaded.albums, playlists: downloaded.playlists,
+                                           songs: downloaded.songs, bytes: downloaded.bytes))
+                    .font(RPMFont.display(17))
+                    .foregroundStyle(.white)
+
+                key(Loc.get("Rpm_Downloads_Manage"), stretches: true, action: onDownloads)
+            }
 
             // A download asks for this rate on any network, so it is not with the streaming
             // rates on Playback.
@@ -510,8 +515,6 @@ public struct SettingsPage: View {
             }
 
             capped
-
-            karaokeSwitch
         }
     }
 
@@ -530,7 +533,7 @@ public struct SettingsPage: View {
     }
 
     /// Karaoke lyrics. Shown to everyone and switchable only by a supporter, with the reason under
-    /// it for everyone else, as the quality menus above are. Hidden until the quota is read, so a
+    /// it for everyone else, as the quality menus are. Hidden until the quota is read, so a
     /// supporter does not see it greyed out for a moment.
     @ViewBuilder
     private var karaokeSwitch: some View {
@@ -617,14 +620,16 @@ public struct SettingsPage: View {
     /// would have no effect.
     private var loudness: some View {
         card(Glyph.levelling, Loc.get("Settings_Normalize")) {
-            Menu {
-                Picker(Loc.get("Settings_Normalize"), selection: levelling) {
-                    ForEach(NormalizeMode.allCases, id: \.self) { mode in
-                        Text(named(mode)).tag(mode)
+            item(Loc.get("Rpm_Settings_HowToMatch")) {
+                Menu {
+                    Picker(Loc.get("Rpm_Settings_HowToMatch"), selection: levelling) {
+                        ForEach(NormalizeMode.allCases, id: \.self) { mode in
+                            Text(named(mode)).tag(mode)
+                        }
                     }
+                } label: {
+                    closedMenu(named(levelling.wrappedValue), dimmed: false)
                 }
-            } label: {
-                closedMenu(named(levelling.wrappedValue), dimmed: false)
             }
 
             // Hidden while levelling is off, as in the desktop app, because there is nothing to
@@ -648,25 +653,23 @@ public struct SettingsPage: View {
         }
     }
 
-    // ── what is on the phone itself ──
+    // ── general ──
 
-    private var device: some View {
-        card(Glyph.phone, Loc.get("Rpm_Playback_FromPhone")) {
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(Loc.get("Rpm_Profile_ArtCache"))
-                        .font(RPMFont.display(13))
-                        .foregroundStyle(RPMInk.white(0xB3 / 255))
+    /// The two languages: the app's own (``AppLanguageMenu``), and the one of the Wikipedia texts
+    /// on the artist and album pages (``ArticleLanguageMenu``).
+    private var languages: some View {
+        card(Glyph.globe, Loc.get("Rpm_Settings_Language")) {
+            item(Loc.get("Settings_AppLanguage")) { AppLanguageMenu() }
+            item(Loc.get("Rpm_Settings_DescriptionLanguage")) { ArticleLanguageMenu() }
+        }
+    }
 
-                    Text(bytes(cached))
-                        .font(RPMFont.display(17))
-                        .foregroundStyle(.white)
-                }
-
-                Spacer()
-
-                key(Loc.get("Catalog_FanartClear"), stretches: false, action: onClearCache)
-            }
+    /// What happens when the app starts: the opening sound, and the key that shows the welcome and
+    /// the first-run hints again.
+    private var startup: some View {
+        card(Glyph.speaker, Loc.get("Rpm_Settings_Startup")) {
+            OpeningSoundSwitch()
+            item(Loc.get("Settings_Hints")) { HintsKey() }
         }
     }
 
@@ -674,17 +677,11 @@ public struct SettingsPage: View {
 
     private var about: some View {
         card(Glyph.about, Loc.get("Rpm_Profile_About")) {
-            Text(Loc.get("Rpm_Profile_Tagline"))
-                .font(RPMFont.display(13))
-                .foregroundStyle(RPMInk.white(0xB3 / 255))
-
-            Text(Loc.get("Rpm_Profile_Version", version))
-                .font(RPMFont.display(11))
-                .foregroundStyle(RPMInk.white(0x66 / 255))
+            label(Loc.get("Rpm_Profile_Version", version))
 
             // A sheet and not a push: this tab is not inside a `NavigationStack`, because a stack
             // paints its own opaque background over the app's background.
-            key(Loc.get("About_Acknowledgements"), stretches: true) { credits = true }
+            key(Loc.get("Rpm_Settings_Credits"), stretches: true) { credits = true }
 
             Toggle(isOn: crashReports) {
                 Text(Loc.get("Settings_CrashReports"))
@@ -698,45 +695,58 @@ public struct SettingsPage: View {
         }
     }
 
-    // ── the app background ──
+    // ── appearance ──
 
-    /// The built-in backdrops, as tiles.
+    /// The look of the whole app: the background, the colour of the buttons and cards, and night
+    /// mode.
     ///
-    /// **A row of the real pictures**, as in the desktop app's settings. The supporter backdrop
-    /// is shown to everybody and is not greyed out, so that users can see what it looks like.
-    /// A tap on it without support opens the page that explains it.
-    private var backdrop: some View {
-        card(Glyph.picture, Loc.get("Settings_Background")) {
-            // Clipped at the card's inner margin, so the tiles stay inside the card.
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(alignment: .top, spacing: 10) {
-                    ForEach(Backdrop.Choice.allCases, id: \.self) { choice in
-                        tile(choice)
+    /// The backdrops are **a row of the real pictures**, as in the desktop app's settings. The
+    /// supporter backdrop is shown to everybody and is not greyed out, so that users can see what
+    /// it looks like. A tap on it without support opens the page that explains it.
+    private var appInterface: some View {
+        card(Glyph.picture, Loc.get("Rpm_Settings_AppInterface")) {
+            item(Loc.get("Settings_Background")) {
+                // Clipped at the card's inner margin, so the tiles stay inside the card.
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(alignment: .top, spacing: 10) {
+                        ForEach(Backdrop.Choice.allCases, id: \.self) { choice in
+                            tile(choice)
+                        }
                     }
+                    .padding(.vertical, 2)
                 }
-                .padding(.vertical, 2)
+
+                // Right under the backdrops, so the picture and how it is quietened are read
+                // together.
+                BackdropVeilSliders()
             }
 
-            // Right under the backdrops, so the picture and how it is quietened are read together.
-            BackdropVeilSliders()
+            item(Loc.get("Rpm_Settings_ButtonColours")) { AppColourBubbles() }
 
-            // Under the backdrops: it changes the other kind of background, the photograph a
-            // page stands on. See ``NightMode``.
+            // It changes the other kind of background, the photograph a page stands on. See
+            // ``NightMode``.
             Toggle(isOn: $night) {
-                Text(Loc.get("Settings_NightMode"))
-                    .font(RPMFont.display(13))
-                    .foregroundStyle(RPMInk.white(0xB3 / 255))
+                label(Loc.get("Settings_NightMode"))
             }
             .rpmControlTint()
+        }
+    }
+
+    /// The look of the player and the library: how round the covers are, the bars beside the
+    /// player's cover, karaoke lyrics, what spins for a record with no disc picture, and how the
+    /// player looks with the phone on its side.
+    private var playerAndLibrary: some View {
+        card(Glyph.play, Loc.get("Rpm_Settings_PlayerAndLibrary")) {
+            item(Loc.get("Settings_CoverCorners")) { CoverCornerSlider() }
+
+            PlayerBarsSwitch()
+
+            karaokeSwitch
 
             // What spins for a record with no disc picture. See ``BlankDisc``.
-            VStack(alignment: .leading, spacing: 6) {
-                Text(Loc.get("Settings_DiscStandIn"))
-                    .font(RPMFont.display(13))
-                    .foregroundStyle(RPMInk.white(0xB3 / 255))
-
+            item(Loc.get("Rpm_Settings_DefaultDiscArt")) {
                 Menu {
-                    Picker(Loc.get("Settings_DiscStandIn"), selection: $discStandIn) {
+                    Picker(Loc.get("Rpm_Settings_DefaultDiscArt"), selection: $discStandIn) {
                         ForEach(DiscStandIn.allCases, id: \.self) { choice in
                             Text(named(choice)).tag(choice)
                         }
@@ -746,6 +756,8 @@ public struct SettingsPage: View {
                 }
                 .onChange(of: discStandIn) { _, _ in Haptics.pick() }
             }
+
+            item(Loc.get("Rpm_Settings_LandscapeView")) { LandscapePlayerPicker() }
         }
     }
 
@@ -866,6 +878,22 @@ public struct SettingsPage: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
         .rpmSection()
+    }
+
+    /// The name of one setting in a card, over its control.
+    private func label(_ text: String) -> some View {
+        Text(text)
+            .font(RPMFont.display(13))
+            .foregroundStyle(RPMInk.white(0xB3 / 255))
+    }
+
+    /// One setting in a card: its name, then its controls under it.
+    private func item<Content: View>(_ name: String, @ViewBuilder _ content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            label(name)
+            content()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     /// The keys on this screen are smaller than the app's standard glass button. None of them is

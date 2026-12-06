@@ -173,15 +173,6 @@ struct AppColourBubbles: View {
     }
 }
 
-/// The settings card that chooses the colour of the app's glass.
-struct AppColourCard: View {
-    var body: some View {
-        SettingsCardFrame(Glyph.palette, Loc.get("Settings_Colour")) {
-            AppColourBubbles()
-        }
-    }
-}
-
 /// The colour of the album or playlist on screen, which the app's glass takes while it is shown:
 /// the main colour of its cover (``AppColour/shown(_:)``).
 ///

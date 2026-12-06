@@ -80,20 +80,18 @@ public enum OpeningSound {
     }
 }
 
-/// The opening sound, on the General settings. The card has its switch only, as on the Android
-/// phone.
-struct OpeningSoundCard: View {
+/// The switch for the opening sound, in the Startup card on the General settings, as on the
+/// Android phone.
+struct OpeningSoundSwitch: View {
     @AppStorage(OpeningSound.key) private var on = OpeningSound.initial
 
     var body: some View {
-        SettingsCardFrame(Glyph.speaker, Loc.get("Settings_Sound")) {
-            Toggle(isOn: $on) {
-                Text(Loc.get("Settings_StartupSound"))
-                    .font(RPMFont.display(13))
-                    .foregroundStyle(RPMInk.white(0xB3 / 255))
-            }
-            .rpmControlTint()
-            .onChange(of: on) { _, _ in Haptics.pick() }
+        Toggle(isOn: $on) {
+            Text(Loc.get("Settings_StartupSound"))
+                .font(RPMFont.display(13))
+                .foregroundStyle(RPMInk.white(0xB3 / 255))
         }
+        .rpmControlTint()
+        .onChange(of: on) { _, _ in Haptics.pick() }
     }
 }
