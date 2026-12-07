@@ -1650,9 +1650,6 @@
 /* Row in Pegasus's settings panel: masks explicit words in the lyrics. The same setting as the lyric view's censor key. */
 "Viz_SettingsCensor" = "Masquer les mots explicites";
 
-/* Row in Pegasus's settings panel: times each lyric word against the recording. Supporters only; the same setting as the lyric view's timing key. */
-"Viz_SettingsAlign" = "Suivre les mots à l'oreille";
-
 /* Value of a switch row in Pegasus's settings panel. */
 "Viz_SettingOn" = "Activé";
 
@@ -5331,12 +5328,6 @@
 /* Caption under a picture well (cover or disc) in the import queue's tag panel: where the record's picture is. The record has no such picture yet. 'Picture' is the implied subject (feminine in French and Spanish, 'Bild' in German). */
 "Queue_ArtNone" = "Aucune pour l’instant";
 
-/* Tooltip of the word-timing button in the full-screen Pegasus lyric view while words are spread evenly across each line, so the next press measures them against the recording. */
-"Viz_AlignOff" = "Suivre les mots à l'oreille";
-
-/* Tooltip of the same button while words are timed against the recording, so the next press goes back to spreading them evenly across the line. */
-"Viz_AlignOn" = "Espacer les mots régulièrement";
-
 /* Heading over the library panel's Artists view. */
 "Artists_Title" = "Artistes";
 
@@ -7872,7 +7863,7 @@
 /* Sort option on the Android TV albums screen and in its settings: albums by release year, oldest first. */
 "AlbumSort_Date" = "Par date";
 
-/* Row in the Android TV app's settings, and a switch on the Profile page of the iPhone app: whether the sung lyric line lights word by word. */
+/* Row in the Android TV app's settings and in the desktop Pegasus settings panel, the name of the microphone key in desktop Pegasus's lyric view, and a switch on the Profile page of the iPhone app: whether the sung lyric line lights word by word. */
 "Tv_SettingsKaraoke" = "Paroles karaoké";
 
 /* Line under the "Mixtape when a record ends" heading (Tv_SettingsMixtapeAfter) on the desktop Sound settings page, above its on/off switch. */
