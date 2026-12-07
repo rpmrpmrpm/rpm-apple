@@ -4296,9 +4296,6 @@
 /* Desktop and web Settings, under Manage subscription: the account's support is paid through Google Play, so there is no Stripe page to open. */
 "Supporter_ManageInGooglePlay" = "Verwalte dein Abo in Google Play.";
 
-/* Web app beta code card, above the Become a supporter button: paying opens the closed beta. */
-"Web_BetaSupporter" = "Unterstützer können rpm schon jetzt nutzen, ohne Code.";
-
 /* Cloud settings usage line for a supporter, who has no ceiling to show. */
 "Cloud_UsageUnlimited" = "%1$@ belegt (unbegrenzter Speicher)";
 
@@ -8229,12 +8226,6 @@
 /* Setup wizard step 4, over the import's progress bar after ten seconds of importing. */
 "Wizard_ImportSlow" = "Gleich geschafft! Eine große Sammlung braucht etwas Zeit zum Importieren, also hol dir ruhig einen Kaffee, während rpm alles ablegt.";
 
-/* Web app sign-in card, in place of the sign-up link while sign-up is closed. */
-"Web_BetaClosed" = "rpm ist in einer geschlossenen Beta. Du brauchst den Code aus deiner Willkommensmail.";
-
-/* Web app sign-in card, a link to the beta form on the website. */
-"Web_BetaApply" = "Für die Beta bewerben";
-
 /* Web app library pane, when the account has no tracks yet. */
 "Web_LibraryEmpty" = "Noch nichts da. Importiere deine Musik, dann erscheint sie hier.";
 
@@ -8267,9 +8258,6 @@
 
 /* Web app tag panel, placeholder of a field whose value differs between the ticked tracks. */
 "Web_ImportMixed" = "Unterschiedliche Werte";
-"Web_CodeTitle" = "Dein Code";
-"Web_CodeRefused" = "Dieser Code funktioniert nicht. Wenn er mit deiner Willkommensmail übereinstimmt, antworte auf diese Mail, dann helfen wir dir.";
-"Web_CodeFailed" = "Dein Code konnte nicht geprüft werden. Bitte versuche es noch einmal.";
 "Web_ImportClearDone" = "Erledigte entfernen";
 
 /* Web app import pane: caption under the animation while an import is running. The web app uploads the files to the cloud. */
@@ -8293,7 +8281,6 @@
 "Web_DesktopOpen" = "rpm öffnen";
 "Web_DesktopHere" = "rpm ist auf diesem Computer installiert.";
 "Web_DesktopDidNotOpen" = "rpm wurde nicht geöffnet. Vielleicht ist es noch nicht installiert.";
-"Web_DesktopFailed" = "Der Download konnte nicht gestartet werden. Bitte versuche es noch einmal.";
 "Web_DesktopAppleSilicon" = "Mac mit Apple-Chip";
 "Web_DesktopIntel" = "Mac mit Intel-Prozessor";
 "Web_DesktopIntelOld" = "Intel-Mac mit macOS 12 bis 14";

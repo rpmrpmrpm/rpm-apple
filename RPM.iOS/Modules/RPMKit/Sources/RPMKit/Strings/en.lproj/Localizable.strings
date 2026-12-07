@@ -4296,9 +4296,6 @@
 /* Desktop and web Settings, under Manage subscription: the account's support is paid through Google Play, so there is no Stripe page to open. */
 "Supporter_ManageInGooglePlay" = "Manage your subscription in Google Play.";
 
-/* Web app beta code card, above the Become a supporter button: paying opens the closed beta. */
-"Web_BetaSupporter" = "Supporters can use rpm now, without a code.";
-
 /* Cloud settings usage line for a supporter, who has no ceiling to show. */
 "Cloud_UsageUnlimited" = "%1$@ used (unlimited storage)";
 
@@ -8229,12 +8226,6 @@
 /* Setup wizard step 4, over the import's progress bar after ten seconds of importing. */
 "Wizard_ImportSlow" = "Hang tight! A big collection can take a while to import, so feel free to grab a coffee while rpm files it all away.";
 
-/* Web app sign-in card, in place of the sign-up link while sign-up is closed. */
-"Web_BetaClosed" = "rpm is in a closed beta. You need the code from your welcome mail.";
-
-/* Web app sign-in card, a link to the beta form on the website. */
-"Web_BetaApply" = "Apply for the beta";
-
 /* Web app library pane, when the account has no tracks yet. */
 "Web_LibraryEmpty" = "Nothing here yet. Import your music and it shows up here.";
 
@@ -8267,9 +8258,6 @@
 
 /* Web app tag panel, placeholder of a field whose value differs between the ticked tracks. */
 "Web_ImportMixed" = "Different values";
-"Web_CodeTitle" = "Your code";
-"Web_CodeRefused" = "That code doesn't work. If it matches your welcome mail, reply to that mail and we'll help.";
-"Web_CodeFailed" = "Your code could not be checked. Please try again.";
 "Web_ImportClearDone" = "Clear finished";
 
 /* Web app import pane: caption under the animation while an import is running. The web app uploads the files to the cloud. */
@@ -8293,7 +8281,6 @@
 "Web_DesktopOpen" = "Open rpm";
 "Web_DesktopHere" = "rpm is installed on this computer.";
 "Web_DesktopDidNotOpen" = "rpm did not open. It may not be installed yet.";
-"Web_DesktopFailed" = "The download could not start. Please try again.";
 "Web_DesktopAppleSilicon" = "Mac with Apple silicon";
 "Web_DesktopIntel" = "Mac with an Intel processor";
 "Web_DesktopIntelOld" = "Intel Mac with macOS 12 to 14";

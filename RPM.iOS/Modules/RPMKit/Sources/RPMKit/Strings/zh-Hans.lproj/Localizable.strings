@@ -4296,9 +4296,6 @@
 /* Desktop and web Settings, under Manage subscription: the account's support is paid through Google Play, so there is no Stripe page to open. */
 "Supporter_ManageInGooglePlay" = "请在 Google Play 中管理你的订阅。";
 
-/* Web app beta code card, above the Become a supporter button: paying opens the closed beta. */
-"Web_BetaSupporter" = "支持者现在即可使用 rpm，无需代码。";
-
 /* Cloud settings usage line for a supporter, who has no ceiling to show. */
 "Cloud_UsageUnlimited" = "已使用 %1$@（存储无限）";
 
@@ -8229,12 +8226,6 @@
 /* Setup wizard step 4, over the import's progress bar after ten seconds of importing. */
 "Wizard_ImportSlow" = "请稍候！大型收藏的导入可能需要一些时间，不妨去喝杯咖啡，让 rpm 慢慢整理。";
 
-/* Web app sign-in card, in place of the sign-up link while sign-up is closed. */
-"Web_BetaClosed" = "rpm 正处于封闭测试阶段。你需要欢迎邮件中的代码。";
-
-/* Web app sign-in card, a link to the beta form on the website. */
-"Web_BetaApply" = "申请加入测试";
-
 /* Web app library pane, when the account has no tracks yet. */
 "Web_LibraryEmpty" = "这里还没有内容。导入你的音乐后就会显示在这里。";
 
@@ -8267,9 +8258,6 @@
 
 /* Web app tag panel, placeholder of a field whose value differs between the ticked tracks. */
 "Web_ImportMixed" = "多个不同的值";
-"Web_CodeTitle" = "你的代码";
-"Web_CodeRefused" = "此代码无效。如果它与欢迎邮件中的一致，请回复该邮件，我们会帮你解决。";
-"Web_CodeFailed" = "无法验证你的代码，请重试。";
 "Web_ImportClearDone" = "清除已完成";
 
 /* Web app import pane: caption under the animation while an import is running. The web app uploads the files to the cloud. */
@@ -8293,7 +8281,6 @@
 "Web_DesktopOpen" = "打开 rpm";
 "Web_DesktopHere" = "这台电脑已安装 rpm。";
 "Web_DesktopDidNotOpen" = "rpm 未能打开，可能尚未安装。";
-"Web_DesktopFailed" = "无法开始下载，请重试。";
 "Web_DesktopAppleSilicon" = "搭载 Apple 芯片的 Mac";
 "Web_DesktopIntel" = "搭载 Intel 处理器的 Mac";
 "Web_DesktopIntelOld" = "macOS 12 至 14 的 Intel Mac";
