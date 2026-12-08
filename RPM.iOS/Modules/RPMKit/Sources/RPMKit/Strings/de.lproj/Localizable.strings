@@ -9012,6 +9012,15 @@
 /* Heading over the row of the world's most played stations on the phone's radio home. */
 "Radio_HomePopular" = "Am beliebtesten";
 
+/* Heading on the phone's radio home, under the saved stations: groups of stations the rpm staff suggest, each shown as a banner card with its stations under it (for example every Pinguin Radio stream). */
+"Radio_HomeStaffPicks" = "Vom Team empfohlen";
+
+/* Words before the bio on a station group's page (phone), in the style of TrackInfo_AboutAlbum on a record's page: 'About the station: Pinguin Radio is a Dutch online radio station...'. A group is the streams of one broadcaster. */
+"Radio_GroupAbout" = "Über den Sender";
+
+/* Heading of the row at the foot of a station group's page (phone): the other groups of stations the staff suggest, each as a banner card. A group is the streams of one broadcaster, such as Pinguin Radio. */
+"Radio_GroupOthers" = "Weitere empfohlene Sender";
+
 /* Line under a station on the radio home's Quick selection (phone): the listener pinned it there. */
 "Radio_HomePinned" = "Angeheftet";
 
