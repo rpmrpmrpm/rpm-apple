@@ -113,6 +113,7 @@ public final class Holds {
         kept.shownName = nil
         kept.otherLogos = []
         kept.alsoFiledAs = []
+        kept.mergedFrom = []
         kept.edit = nil
         pinnedStations = on ? Array((others + [kept]).suffix(Self.pinnedStationsMost)) : others
         if let data = try? JSONEncoder().encode(pinnedStations) {

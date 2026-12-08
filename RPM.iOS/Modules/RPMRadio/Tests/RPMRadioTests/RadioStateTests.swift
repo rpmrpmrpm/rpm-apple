@@ -55,7 +55,7 @@ struct RadioStateTests {
     @Test func nothingIsHiddenAndThereIsNoStampBeforeTheFirstAnswer() {
         let state = RadioState(record: Record())
 
-        #expect(state.isHidden(station) == false)
+        #expect(state.isHidden(station.uuid) == false)
         #expect(state.logoStamp.isEmpty)
     }
 
@@ -66,43 +66,63 @@ struct RadioStateTests {
 
         await state.refresh()
 
-        #expect(state.isHidden(RadioStation(uuid: "abc-DEF", name: "One", streamUrl: "https://a/1")))
-        #expect(state.isHidden(RadioStation(uuid: "other", name: "Two", streamUrl: "https://a/2")) == false)
+        #expect(state.isHidden("abc-DEF"))
+        #expect(state.isHidden("other") == false)
         #expect(state.logoStamp == "20260928")
     }
 
-    /// A station is hidden only when every row merged into it is hidden, whichever uuid the kept row has.
-    @Test func aStationIsHiddenWhenEveryRowItIsFiledAsIsHidden() async {
+    /// A row that was not folded, such as a favourite, goes only when it is hidden under every uuid
+    /// it carries, in any case.
+    @Test func aRowThatWasNotFoldedIsHiddenWhenEveryUuidItIsFiledAsIsHidden() async {
         let record = Record()
         record.answer(.success(.init(logos: "", hidden: ["npo-2", "npo-radio-2"])))
         let state = RadioState(record: record)
-        var folded = RadioStation(uuid: "npo-2", name: "NPO 2", streamUrl: "https://a/npo2")
-        folded.alsoFiledAs = ["NPO-RADIO-2"]
+        var favourite = RadioStation(uuid: "npo-2", name: "NPO 2", streamUrl: "https://a/npo2")
+        favourite.alsoFiledAs = ["NPO-RADIO-2"]
+        var halfHidden = RadioStation(uuid: "npo-2", name: "NPO 2", streamUrl: "https://a/npo2")
+        halfHidden.alsoFiledAs = ["npo-radio-2-aac"]
 
         await state.refresh()
 
-        #expect(state.isHidden(folded))
+        let gone = RadioResults.withoutHidden([favourite]) { state.isHidden($0) }
+        let kept = RadioResults.withoutHidden([halfHidden]) { state.isHidden($0) }
+        #expect(gone.isEmpty)
+        #expect(kept == [halfHidden])
     }
 
-    /// Example: NPO Radio 1 has two hidden 32k AAC rows and one shown 192k MP3 row. The station
-    /// stays in the list, as it does on the desktop.
-    @Test func aStationWithOneRowStillShownIsListed() async {
+    /// Example: NPO Radio 1 has two 32k AAC rows and one 192k MP3 row. With the AAC rows hidden the
+    /// station stays on the MP3 stream. With the MP3 row hidden, the row the fold kept, it stays on
+    /// an AAC stream and never plays the hidden one.
+    @Test func aFoldedStationKeepsTheRowsThatAreNotHidden() async {
         let record = Record()
         record.answer(.success(.init(logos: "", hidden: ["radio1-aac-a", "radio1-aac-b"])))
-        let state = RadioState(record: record)
+        let clock = Clock()
+        let state = RadioState(record: record, now: { clock.now })
 
-        var keptTheShownRow = RadioStation(uuid: "radio1-mp3", name: "NPO Radio 1",
-                                           streamUrl: "http://icecast.omroep.nl/radio1-bb-mp3")
-        keptTheShownRow.alsoFiledAs = ["radio1-aac-a", "radio1-aac-b"]
-
-        var keptAHiddenRow = RadioStation(uuid: "radio1-aac-a", name: "NPO Radio 1",
-                                          streamUrl: "http://icecast.omroep.nl/radio1-sb-aac")
-        keptAHiddenRow.alsoFiledAs = ["radio1-mp3", "radio1-aac-b"]
+        var aacA = RadioStation(uuid: "radio1-aac-a", name: "NPO Radio 1",
+                                streamUrl: "http://icecast.omroep.nl/radio1-sb-aac")
+        aacA.codec = "AAC"
+        aacA.bitrateKbps = 32
+        var mp3 = RadioStation(uuid: "radio1-mp3", name: "NPO Radio 1",
+                               streamUrl: "http://icecast.omroep.nl/radio1-bb-mp3")
+        mp3.codec = "MP3"
+        mp3.bitrateKbps = 192
+        var aacB = RadioStation(uuid: "radio1-aac-b", name: "NPO Radio 1",
+                                streamUrl: "http://icecast.omroep.nl/radio1-sb-aac-2")
+        aacB.codec = "AAC"
+        aacB.bitrateKbps = 32
+        let folded = RadioResults.onePerStation([aacA, mp3, aacB])
+        #expect(folded.map(\.uuid) == ["radio1-mp3"])
 
         await state.refresh()
+        let onTheMp3 = RadioResults.withoutHidden(folded) { state.isHidden($0) }
+        #expect(onTheMp3.map(\.uuid) == ["radio1-mp3"])
 
-        #expect(state.isHidden(keptTheShownRow) == false)
-        #expect(state.isHidden(keptAHiddenRow) == false)
+        record.answer(.success(.init(logos: "", hidden: ["radio1-mp3"])))
+        clock.passed = RadioState.fresh + .seconds(1)
+        await state.refresh()
+        let onAnAac = RadioResults.withoutHidden(folded) { state.isHidden($0) }
+        #expect(onAnAac.map(\.uuid) == ["radio1-aac-a"])
     }
 
     /// The first request after launch goes past the local store, so a change made in the admin
@@ -159,7 +179,7 @@ struct RadioStateTests {
         await state.refresh()
 
         #expect(record.readings.count == 2)
-        #expect(state.isHidden(RadioStation(uuid: "abc", name: "One", streamUrl: "https://a/1")))
+        #expect(state.isHidden("abc"))
         #expect(state.logoStamp == "one")
     }
 

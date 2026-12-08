@@ -15,12 +15,12 @@ public final class StationSearch {
     /// What the directory answered, one row per station.
     private var found: [RadioStation] = []
 
-    /// The stations to list, less any hidden in the admin and carrying the admin's edits. The rules
-    /// are applied when this is read, not when `found` is stored, because the state usually arrives
-    /// after the first search.
+    /// The stations to list, less the streams hidden in the admin (`RadioResults.withoutHidden`) and
+    /// carrying the admin's edits. The rules are applied when this is read, not when `found` is
+    /// stored, because the state usually arrives after the first search.
     public var stations: [RadioStation] {
         let rules = radioState.rules
-        return found.filter { !rules.hides($0) }.map(rules.edited)
+        return RadioResults.withoutHidden(found, rules.isHidden).map(rules.edited)
     }
 
     public private(set) var countries: [RadioFacet] = []

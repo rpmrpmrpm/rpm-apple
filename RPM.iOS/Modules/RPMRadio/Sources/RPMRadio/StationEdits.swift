@@ -58,11 +58,13 @@ public struct StationRules: Equatable, Sendable {
     /// Nothing hidden, nothing edited and no card pictures: the app before the first answer.
     public static let none = StationRules(hidden: [], edits: [:])
 
-    /// Hidden only when the station and every entry folded into it are hidden, as on the desktop.
-    public func hides(_ station: RadioStation) -> Bool {
-        guard !hidden.isEmpty else { return false }
-        return hidden.contains(station.uuid.lowercased())
-            && station.alsoFiledAs.allSatisfy { hidden.contains($0.lowercased()) }
+    /// Whether the admin hid this one directory row, by its uuid in any case.
+    ///
+    /// Asked of each row, not of a station as the list shows it: a station is several rows folded
+    /// into one, and the admin can hide some of them and keep the others. Use
+    /// ``RadioResults/withoutHidden(_:_:)`` to apply this to a list, as ``shown(_:)`` does.
+    public func isHidden(_ uuid: String) -> Bool {
+        !hidden.isEmpty && hidden.contains(uuid.lowercased())
     }
 
     /// The admin's edit for `station`: its own entry's, else the first folded entry's that has one
@@ -83,10 +85,10 @@ public struct StationRules: Equatable, Sendable {
         return drawn
     }
 
-    /// `stations` without the hidden ones, carrying their edits, with the full name given where two
-    /// would print the same.
+    /// `stations` without the hidden streams (``RadioResults/withoutHidden(_:_:)``), carrying their
+    /// edits, with the full name given where two would print the same.
     public func shown(_ stations: [RadioStation]) -> [RadioStation] {
-        RadioNames.distinguish(stations.filter { !hides($0) }.map(edited))
+        RadioNames.distinguish(RadioResults.withoutHidden(stations, isHidden).map(edited))
     }
 
     /// The uuids of the stations the admin filed under `genre` by their tags, in a stable order. A

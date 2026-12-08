@@ -297,12 +297,14 @@ public actor RadioListens {
         held.theirs = kept
     }
 
-    /// How a station is kept: the directory's answer, without the two fields that describe a list
-    /// rather than a station.
+    /// How a station is kept: the directory's answer, without the fields that describe a list
+    /// rather than a station. Without ``RadioStation/mergedFrom`` it is one stream, so the hidden
+    /// rule treats it as a station somebody chose (``RadioResults/withoutHidden(_:_:)``).
     private static func stored(_ station: RadioStation) -> RadioStation {
         var station = station
         station.otherLogos = []
         station.shownName = nil
+        station.mergedFrom = []
         return station
     }
 

@@ -52,9 +52,10 @@ public struct TunerList: Equatable, Sendable {
     public let asking: Bool
     public let directoryDown: Bool
 
-    /// Builds the list from the directory's stations or from the saved ones. Stations that rpm
-    /// hides are removed, and the admin's edits are applied. The list is then filtered, put in the
-    /// chosen order, and given full names where two names would look the same.
+    /// Builds the list from the directory's stations or from the saved ones. The streams that rpm
+    /// hides are removed (``RadioResults/withoutHidden(_:_:)``), and the admin's edits are applied.
+    /// The list is then filtered, put in the chosen order, and given full names where two names
+    /// would look the same.
     public static func of(_ settings: TunerSettings, _ answer: TunerAnswer, saved: [RadioStation],
                           rules: StationRules) -> TunerList {
         let listed: [RadioStation]
@@ -63,7 +64,7 @@ public struct TunerList: Equatable, Sendable {
         case (false, .listed(let found)): listed = found
         default: listed = []
         }
-        let shown = listed.filter { !rules.hides($0) }.map(rules.edited)
+        let shown = RadioResults.withoutHidden(listed, rules.isHidden).map(rules.edited)
         let kept = settings.sieve.through(shown)
         let stations = RadioNames.distinguish(StationSort.by(settings.order, kept))
 

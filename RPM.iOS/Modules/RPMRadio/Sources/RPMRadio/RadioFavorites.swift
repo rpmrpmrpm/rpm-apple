@@ -51,8 +51,14 @@ public final class RadioFavorites {
 
     /// Saves a station, or refreshes one that is already saved with the directory's current
     /// details. A station that was renamed or moved keeps its place in the list.
+    ///
+    /// The station is saved as the one stream that was chosen, without the rows it was merged from
+    /// (``RadioStation/mergedFrom``), so the hidden rule never swaps it for another stream
+    /// (``RadioResults/withoutHidden(_:_:)``).
     public func add(_ station: RadioStation) {
-        settle(ledger.holds(station.uuid) ? ledger.refreshed(station) : ledger.changed(station, saved: true, now: Self.now()))
+        var chosen = station
+        chosen.mergedFrom = []
+        settle(ledger.holds(chosen.uuid) ? ledger.refreshed(chosen) : ledger.changed(chosen, saved: true, now: Self.now()))
     }
 
     public func remove(_ uuid: String) {

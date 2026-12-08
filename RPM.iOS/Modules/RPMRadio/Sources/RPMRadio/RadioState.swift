@@ -60,18 +60,14 @@ public final class RadioState {
         self.now = now
     }
 
-    /// Whether this station has been taken out of the app: every row the directory files it
-    /// under is hidden.
+    /// Whether this directory row has been taken out of the app, by its uuid in any case. A port of
+    /// the desktop's `RadioState.IsHidden`.
     ///
-    /// **The station, not its uuid.** A listed station is several directory rows folded into one,
-    /// and the fold keeps one uuid (the others are in ``RadioStation/alsoFiledAs``). See
-    /// ``StationRules/hides(_:)``.
-    ///
-    /// **Every row, not any row**, as the desktop's `RadioState.IsHidden` does. The admin hides the
-    /// row that was pressed, and a duplicate row is often hidden while the station's main row is
-    /// not. Hiding on any row would remove a station such as NPO Radio 1, whose two 32k AAC rows
-    /// are hidden but whose 192k MP3 row is not.
-    public func isHidden(_ station: RadioStation) -> Bool { rules.hides(station) }
+    /// **Asked of each row, not of a station as the list shows it.** A station reaches the list as
+    /// several directory rows folded into one, and the admin can hide some of them and keep the
+    /// others, for example a 32k copy of a 192k stream. Use ``RadioResults/withoutHidden(_:_:)``
+    /// to apply this to a list: a folded station loses only its hidden rows.
+    public func isHidden(_ uuid: String) -> Bool { rules.isHidden(uuid) }
 
     /// Asks, unless an answer is under an hour old. Nothing waits on it and nothing is reported.
     /// Without an answer the phone shows no stamp and hides nothing.

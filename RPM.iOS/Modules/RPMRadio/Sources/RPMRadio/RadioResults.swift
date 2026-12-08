@@ -129,6 +129,58 @@ public enum RadioResults {
         return kept
     }
 
+    /// The list without the streams the admin has hidden. `isHidden` says whether one directory
+    /// row is hidden, by its uuid.
+    ///
+    /// **A merged station** (see ``RadioStation/mergedFrom``) loses only its hidden rows. The rows
+    /// that are left are merged again with ``onePerStation(_:)``, so the station plays the best
+    /// stream that is not hidden. When every row is hidden, the station leaves the list. So the
+    /// admin can hide the 32k and 64k copies of a station and keep its 192k stream, and the apps
+    /// never fall back to the hidden copies.
+    ///
+    /// **A row that was not merged**, such as a favourite or a heard station, is one stream that
+    /// somebody chose. It leaves the list only when its own uuid and every uuid in
+    /// ``RadioStation/alsoFiledAs`` are hidden. Playing a different stream instead would silently
+    /// retune a favourite.
+    ///
+    /// The order of the list is kept. Where the rows that are left no longer belong together (the
+    /// hidden row was what joined them), each part takes the place of the station it came from.
+    /// The list is returned as it is when nothing is hidden.
+    ///
+    /// The desktop's `RadioResults.WithoutHidden` (RPM.Core) and Android's core radio
+    /// (`RadioResults.withoutHidden`) have the same rule. Change all three together, so that the
+    /// apps agree on which stations are hidden.
+    public static func withoutHidden(_ stations: [RadioStation],
+                                     _ isHidden: (String) -> Bool) -> [RadioStation] {
+        // Copied only when something changes, so a list with nothing hidden is returned as it is.
+        var shown: [RadioStation]?
+
+        for (i, station) in stations.enumerated() {
+            // What takes the station's place, or nil where it stays as it is.
+            let changed: [RadioStation]?
+            if station.mergedFrom.isEmpty {
+                changed = ([station.uuid] + station.alsoFiledAs).allSatisfy(isHidden) ? [] : nil
+            } else {
+                let left = station.mergedFrom.filter { !isHidden($0.uuid) }
+                if left.count == station.mergedFrom.count {
+                    changed = nil
+                } else {
+                    changed = left.isEmpty ? [] : onePerStation(left)
+                }
+            }
+
+            guard let instead = changed else {
+                shown?.append(station)
+                continue
+            }
+
+            if shown == nil { shown = Array(stations.prefix(i)) }
+            shown?.append(contentsOf: instead)
+        }
+
+        return shown ?? stations
+    }
+
     /// Merges two rows for the same station into one: the better stream, with the best logo
     /// that exists.
     private static func better(_ kept: RadioStation, _ other: RadioStation) -> RadioStation {
@@ -147,6 +199,10 @@ public enum RadioResults {
             }
         }
         winner.alsoFiledAs = filed
+
+        // The original rows of both, for ``withoutHidden(_:_:)``. A row that was not merged yet
+        // stands for itself.
+        winner.mergedFrom = rowsOf(kept) + rowsOf(other)
 
         // Every logo from both rows is kept, not only the winner's own, because the row with a
         // working logo is often the 32k stream. The logos are kept as a list and not reduced to
@@ -211,6 +267,12 @@ public enum RadioResults {
         winner.favicon = logos[0]
         winner.otherLogos = Array(logos.dropFirst())
         return winner
+    }
+
+    /// The directory rows behind `station`: the rows it was merged from, or the station itself when
+    /// it was not merged.
+    private static func rowsOf(_ station: RadioStation) -> [RadioStation] {
+        station.mergedFrom.isEmpty ? [station] : station.mergedFrom
     }
 
     /// Every drawable logo address of one row, in the row's own order.

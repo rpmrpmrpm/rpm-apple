@@ -50,6 +50,18 @@ public struct RadioStation: Codable, Hashable, Sendable, Identifiable {
     /// Not saved with a preset, for the same reason as ``otherLogos``.
     public var alsoFiledAs: [String] = []
 
+    /// The directory rows this station was merged from, this row's own among them. Empty when it
+    /// was not merged.
+    ///
+    /// **What it is for.** The admin can hide one stream of a station, for example its 32k copy,
+    /// and keep the others. The hidden list often arrives after the directory has answered and the
+    /// rows were merged. ``RadioResults/withoutHidden(_:_:)`` then takes the hidden rows out of
+    /// this list and merges the rest again, so the station plays only the streams that are left.
+    /// Matches `RadioStation.MergedFrom` in the desktop app.
+    ///
+    /// Not saved with a preset, for the same reason as ``otherLogos``.
+    public var mergedFrom: [RadioStation] = []
+
     /// Whether this row is the station with that uuid, under any of the uuids that the directory
     /// uses for it.
     public func isFiled(as uuid: String) -> Bool {
