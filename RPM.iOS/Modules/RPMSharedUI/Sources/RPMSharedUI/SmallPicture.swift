@@ -100,8 +100,9 @@ public enum SmallPictures {
 
         let data = try await fetch()
 
-        // No picture, or one this decoder cannot read. The API serves a drawing as SVG, which
-        // `UIImage` cannot open; the caller then tries the next address it has.
+        // No picture, or one this decoder cannot read, such as an SVG from a directory address
+        // (`UIImage` cannot open SVG; rpm's own logos arrive as pixels, see
+        // `RadioRepositoryClient.rasterEdge`). The caller then tries the next address it has.
         guard let data, let picture = UIImage(data: data) else {
             refused.setObject(1, forKey: key)
             return nil

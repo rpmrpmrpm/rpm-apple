@@ -32,7 +32,7 @@ struct RadioRepositoryClientTests {
 
         #expect(answer == .found(Data([1, 2, 3])))
         #expect(seen.value?.url?.path == "/radio/logo/96062a7e-0601-11e8-ae97-52543be04c81")
-        #expect(seen.value?.url?.query == nil)
+        #expect(seen.value?.url?.query == "raster=512")
         #expect(seen.value?.value(forHTTPHeaderField: AppKey.header) == AppKey.value)
     }
 
@@ -43,7 +43,7 @@ struct RadioRepositoryClientTests {
         _ = try await repository(answering(200, Data([1]), seen: seen))
             .logo(station: uuid, stamp: "20260928211500")
 
-        #expect(seen.value?.url?.query == "v=20260928211500")
+        #expect(seen.value?.url?.query == "raster=512&v=20260928211500")
     }
 
     @Test func aStationWithNoLogoIsAnAnswer() async throws {

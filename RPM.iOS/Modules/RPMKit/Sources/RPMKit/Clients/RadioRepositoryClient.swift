@@ -98,7 +98,8 @@ public struct RadioRepositoryClient: Sendable {
 
     /// A station's logo as the API holds it.
     public enum Logo: Sendable, Equatable {
-        /// The picture's bytes: WebP for a raster image, SVG for a drawing, as the stored object says.
+        /// The picture's bytes: WebP for a raster image, and a PNG drawn from it by the server for a
+        /// drawing (see ``RadioRepositoryClient/rasterEdge``).
         case found(Data)
 
         /// The crawl found no logo for this station. This is an answer, and the server lets it be
@@ -116,9 +117,9 @@ public struct RadioRepositoryClient: Sendable {
         // that is not a uuid has no logo here.
         guard let id = UUID(uuidString: uuid) else { return .none }
 
-        var path = "radio/logo/\(id.uuidString.lowercased())"
+        var path = "radio/logo/\(id.uuidString.lowercased())?raster=\(Self.rasterEdge)"
         if !stamp.isEmpty {
-            path += "?v=" + (stamp.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? "")
+            path += "&v=" + (stamp.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? "")
         }
 
         let (status, data) = try await transport.raw("GET", path, cache: .useProtocolCachePolicy)
@@ -129,6 +130,15 @@ public struct RadioRepositoryClient: Sendable {
         default: throw RPMError.status(status)
         }
     }
+
+    /// The long side, in pixels, of a logo the server draws for this app.
+    ///
+    /// Some logos are stored as SVG drawings, and `UIImage` cannot open an SVG. Without this the app
+    /// skipped rpm's logo for those stations and showed the directory's, often a 32 pixel favicon or
+    /// nothing, while the desktop and the admin showed rpm's. With `raster` in the address the server
+    /// sends a PNG of the drawing instead. A raster logo is sent as it is. 512 is the size the desktop
+    /// draws a drawing at for its largest surface.
+    public static let rasterEdge = 512
 
     /// A station's card picture as the API holds it: the bytes as the admin uploaded them, or nil where
     /// the station has none (404). Ask only for a station that ``State/cards`` lists.
