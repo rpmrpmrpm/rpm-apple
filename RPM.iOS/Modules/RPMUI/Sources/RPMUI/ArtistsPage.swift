@@ -88,6 +88,9 @@ public struct ArtistsPage: View {
     /// The earlier searches, shown under the box while it is empty. See ``SearchHistory``.
     @AppStorage(SearchHistory.key) private var history = ""
 
+    /// The pinned artists and the long-press menus. See ``Holds``.
+    @Environment(Holds.self) private var holds: Holds?
+
     public var body: some View {
         VStack(spacing: 0) {
             VStack(spacing: 0) {
@@ -231,6 +234,20 @@ public struct ArtistsPage: View {
         return wall.filter { ArtistWall.searchKey($0.name).contains(wanted) }
     }
 
+    /// The pinned artists that this collection holds, in the order they were pinned, for the
+    /// shelf over the boxes (``PinnedArtists``). None while a search has words in it: the shelf
+    /// is not over a search's answers.
+    private var pinned: [ArtistWallItem] {
+        guard let names = holds?.pinnedArtists, !names.isEmpty,
+              ArtistWall.searchKey(asked).isEmpty else { return [] }
+        let wanted = Set(names)
+        var byName: [String: ArtistWallItem] = [:]
+        for artist in inOrder(order) where wanted.contains(artist.name) {
+            byName[artist.name] = artist
+        }
+        return names.compactMap { byName[$0] }
+    }
+
     @ViewBuilder
     private var wall: some View {
         if inOrder(order).isEmpty {
@@ -255,8 +272,13 @@ public struct ArtistsPage: View {
 
             // Read once for the grid and the read-ahead: it sorts and filters the wall.
             let list = shown
+            let shelf = pinned
 
             DissolvingScroll {
+                if !shelf.isEmpty {
+                    PinnedArtists(artists: shelf, albums: albums, covers: covers, onOpen: onOpen)
+                }
+
                 LazyVGrid(
                     columns: Array(repeating: GridItem(.flexible(), spacing: Self.gutter),
                                    count: columns),
@@ -380,7 +402,8 @@ public struct ArtistsPage: View {
 /// One box: their photograph, a veil that falls down it, and their name across the middle.
 ///
 /// The whole box is the press target, as on the desktop. If only the name could be pressed,
-/// the target would be the size of one word inside a box the size of a postcard.
+/// the target would be the size of one word inside a box the size of a postcard. A long press
+/// offers to pin the artist to the top of the artists view (``PinnedArtists``).
 struct ArtistBox: View {
     let artist: ArtistWallItem
     let width: Double
@@ -450,6 +473,9 @@ struct ArtistBox: View {
                 .strokeBorder(RPMInk.cardBorder, lineWidth: 1)
         }
         .contentShape(Rectangle())
+        // A long press offers to pin the artist to the top of the artists view. On the box, so
+        // the artists view, an artist's related acts and a genre's artists all carry it.
+        .artistHold(artist.name)
         .animation(.easeOut(duration: 0.25), value: picture != nil)
         .animation(.easeOut(duration: 0.25), value: sleeve != nil)
         // Keyed on the artist and not on the size: the box asks again when it shows a

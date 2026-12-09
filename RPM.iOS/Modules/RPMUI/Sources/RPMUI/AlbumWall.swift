@@ -19,6 +19,10 @@ public struct AlbumWall: View {
     private let targetStride: Double
     private let onOpen: (CloudAlbum) -> Void
 
+    /// The records the person pinned, drawn as rows over the covers across the whole width
+    /// (``PinnedAlbums``). Empty for none.
+    private let pinned: [CloudAlbum]
+
     /// A pinch, as a factor on the target stride: 1 is no change.
     ///
     /// Reported upward rather than handled here, because the wall does not own the
@@ -48,12 +52,14 @@ public struct AlbumWall: View {
         albums: [CloudAlbum],
         covers: any CoverStore,
         targetStride: Double = 194,
+        pinned: [CloudAlbum] = [],
         onOpen: @escaping (CloudAlbum) -> Void = { _ in },
         onPinch: @escaping (Double?) -> Void = { _ in }
     ) {
         self.albums = albums
         self.covers = covers
         self.targetStride = targetStride
+        self.pinned = pinned
         self.onOpen = onOpen
         self.onPinch = onPinch
     }
@@ -73,7 +79,7 @@ public struct AlbumWall: View {
                 minColumns: Self.minColumns)
 
             LazyGridWall(albums: albums, covers: covers, columns: columns,
-                         art: art, onOpen: onOpen)
+                         art: art, pinned: pinned, onOpen: onOpen)
                 // simultaneousGesture, not gesture: a plain one loses the race to
                 // the ScrollView's own pan and never fires.
                 .simultaneousGesture(
@@ -91,6 +97,7 @@ private struct LazyGridWall: View {
     let covers: any CoverStore
     let columns: Int
     let art: Double
+    let pinned: [CloudAlbum]
     let onOpen: (CloudAlbum) -> Void
 
     /// The covers of the next rows, loaded before they scroll in.
@@ -103,6 +110,10 @@ private struct LazyGridWall: View {
         // The covers dissolve into the top edge rather than being cut off on the line
         // under the heading: see ``DissolvingScroll``.
         DissolvingScroll {
+            if !pinned.isEmpty {
+                PinnedAlbums(albums: pinned, covers: covers, onOpen: onOpen)
+            }
+
             LazyVGrid(
                 columns: Array(repeating: GridItem(.flexible(), spacing: AlbumWall.gutter),
                                count: columns),

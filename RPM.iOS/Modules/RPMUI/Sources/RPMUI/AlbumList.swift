@@ -39,6 +39,10 @@ struct AlbumList: View {
     let onFile: (CloudTrack) -> Void
     let upNext: TrackActions.UpNext
 
+    /// The records the person pinned, drawn as rows over the list (``PinnedAlbums``), as over the
+    /// grid. Empty for none.
+    var pinned: [CloudAlbum] = []
+
     /// The letter under the finger on the rail, shown large in the middle of the list while the
     /// finger is down. Nil otherwise.
     @State private var held: Character?
@@ -54,6 +58,8 @@ struct AlbumList: View {
         ScrollViewReader { proxy in
             DissolvingScroll {
                 LazyVStack(alignment: .leading, spacing: 0) {
+                    if !pinned.isEmpty { shelf }
+
                     ForEach(listing.rows) { row in
                         switch row {
                         case .record(let album): block(album).id(row.id)
@@ -84,6 +90,13 @@ struct AlbumList: View {
             }
             .animation(.easeOut(duration: 0.12), value: held)
         }
+    }
+
+    /// The pinned records. Their ends stop short of the rail, as every other row does, so the pin
+    /// mark is not under a letter.
+    private var shelf: some View {
+        PinnedAlbums(albums: pinned, covers: covers, onOpen: onOpen)
+            .padding(.trailing, Self.railRoom - RPMLayout.margin)
     }
 
     // ── a record and its songs ──

@@ -199,6 +199,9 @@ public struct LibraryPage: View {
     /// The earlier searches, shown under the box while it is empty. See ``SearchHistory``.
     @AppStorage(SearchHistory.key) private var history = ""
 
+    /// The pinned records and the long-press menus. See ``Holds``.
+    @Environment(Holds.self) private var holds: Holds?
+
     public var body: some View {
         VStack(spacing: 0) {
             // **The header has `zIndex(1)` so it is drawn in front of the field.** A stack
@@ -479,6 +482,17 @@ public struct LibraryPage: View {
     /// per evaluation of `body`. See ``SortedWall``.
     private var ordered: [CloudAlbum] { inOrder.wall(albums, in: order) }
 
+    /// The pinned records that this collection holds, in the order they were pinned, for the
+    /// shelf over the grid and the list (``PinnedAlbums``). A record pinned on another collection,
+    /// or gone since, is left out. The library is walked only when something is pinned.
+    private var pinned: [CloudAlbum] {
+        guard let keys = holds?.pinnedAlbums, !keys.isEmpty else { return [] }
+        let wanted = Set(keys)
+        var byKey: [String: CloudAlbum] = [:]
+        for album in albums where wanted.contains(album.key) { byKey[album.key] = album }
+        return keys.compactMap { byKey[$0] }
+    }
+
     /// The wall, with pull to refresh, which reads the library again.
     ///
     /// **`refreshable` is on the wall and not on the page, and this matters.** It is passed
@@ -532,7 +546,8 @@ public struct LibraryPage: View {
                 AlbumList(listing: listing.built, covers: covers,
                           onOpen: onOpen, onPlay: onPlay,
                           isTrackMarked: isTrackMarked, isTrackMine: isTrackMine,
-                          onMarkTrack: onMarkTrack, onFile: onFile, upNext: upNext)
+                          onMarkTrack: onMarkTrack, onFile: onFile, upNext: upNext,
+                          pinned: pinned)
             } else {
                 waiting
             }
@@ -552,6 +567,7 @@ public struct LibraryPage: View {
     private func records(_ ordered: [CloudAlbum]) -> some View {
         AlbumWall(albums: ordered, covers: covers,
                   targetStride: pinching ?? Self.bounded(stride),
+                  pinned: pinned,
                   onOpen: onOpen,
                   onPinch: { factor in
                       guard let factor else {

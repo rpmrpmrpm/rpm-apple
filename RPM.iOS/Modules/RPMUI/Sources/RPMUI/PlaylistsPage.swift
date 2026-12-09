@@ -361,10 +361,10 @@ public struct PlaylistsPage: View {
                 if !history.isEmpty {
                     Button { onOpenHistory() } label: {
                         // The cover of the song played last, so the row shows what was just heard.
-                        headLine(title: Loc.get("Playlists_RecentlyPlayed"),
-                                 detail: PlaylistWords.holding(history.count, Self.length(history),
-                                                               missing: 0),
-                                 end: Glyph.history) {
+                        ShelfLine(title: Loc.get("Playlists_RecentlyPlayed"),
+                                  detail: PlaylistWords.holding(history.count, Self.length(history),
+                                                                missing: 0),
+                                  end: Glyph.history) {
                             PlaylistSleeve(track: history.first, glyph: Glyph.history,
                                            edge: 44, mark: 16, covers: covers)
                         }
@@ -374,10 +374,10 @@ public struct PlaylistsPage: View {
 
                 ForEach(pinned) { set in
                     Button { onOpen(PlaylistRow.of(set)) } label: {
-                        headLine(title: set.name,
-                                 detail: PlaylistWords.holding(set.tracks.count, set.duration,
-                                                               missing: set.missing),
-                                 end: Glyph.pin) {
+                        ShelfLine(title: set.name,
+                                  detail: PlaylistWords.holding(set.tracks.count, set.duration,
+                                                                missing: set.missing),
+                                  end: Glyph.pin) {
                             PlaylistSleeve(list: set.picture, track: set.tracks.first,
                                            glyph: Glyph.record, edge: 44, mark: 16,
                                            covers: covers, framed: FramedList.of(set))
@@ -387,11 +387,7 @@ public struct PlaylistsPage: View {
                     .listHold(set)
                 }
 
-                Rectangle()
-                    .fill(RPMInk.white(0x1A / 255))
-                    .frame(height: 1)
-                    .padding(.horizontal, RPMLayout.margin)
-                    .padding(.vertical, 8)
+                ShelfRule()
             }
         }
     }
@@ -399,35 +395,6 @@ public struct PlaylistsPage: View {
     /// How long a run of songs plays, as a list's line says it.
     private static func length(_ tracks: [CloudTrack]) -> Duration {
         .seconds(tracks.reduce(0.0) { $0 + ($1.tags?.durationSeconds ?? 0) })
-    }
-
-    /// One row of ``heads``: a row like the tree's own, with its own picture and a quiet mark at
-    /// its end that says why it stands up here.
-    private func headLine<Picture: View>(title: String, detail: String, end: String,
-                                         @ViewBuilder picture: () -> Picture) -> some View {
-        HStack(spacing: 12) {
-            picture()
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(RPMFont.display(15))
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
-
-                Text(detail)
-                    .font(RPMFont.display(11))
-                    .foregroundStyle(RPMInk.white(0x88 / 255))
-                    .lineLimit(1)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-
-            Text(end)
-                .font(RPMFont.icon(12))
-                .foregroundStyle(RPMInk.white(0x55 / 255))
-        }
-        .padding(.horizontal, RPMLayout.margin)
-        .frame(minHeight: 64)
-        .contentShape(Rectangle())
     }
 
     /// The row from the computer's drawer, on the phone: the square cover, the name, and one

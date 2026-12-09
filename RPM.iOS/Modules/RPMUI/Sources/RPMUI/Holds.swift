@@ -4,8 +4,9 @@ import RPMLibrary
 import RPMRadio
 
 /// What a long press offers beyond a song's own menu: what the person put on home's Quick
-/// selection, the playlists they pinned to the top of the playlists tab, play next for a record,
-/// and, on a station, a pin to the radio home's Quick selection and the saved stations.
+/// selection, the playlists, records and artists they pinned to the top of their views, play next
+/// for a record, and, on a station, a pin to the radio home's Quick selection and the saved
+/// stations.
 ///
 /// One for the app, made by the root and handed down in the environment. Every view that offers
 /// these reads it there (`@Environment(Holds.self)`, optional), so a view drawn without one, in a
@@ -21,6 +22,15 @@ public final class Holds {
     /// The ids of the playlists pinned to the top of the playlists tab, in the order they were
     /// pinned.
     public private(set) var pinned: [String]
+
+    /// The keys of the records pinned to the top of the records view, in the order they were
+    /// pinned.
+    public private(set) var pinnedAlbums: [String]
+
+    /// The names of the artists pinned to the top of the artists view, in the order they were
+    /// pinned. An artist is known by the name the artists view gives them
+    /// (``ArtistWallItem/name``).
+    public private(set) var pinnedArtists: [String]
 
     /// The stations pinned to the radio home's Quick selection, in the order they were pinned.
     ///
@@ -52,6 +62,12 @@ public final class Holds {
     /// Where the pinned playlists are kept.
     public static let pinnedKey = "playlists.pinned"
 
+    /// Where the pinned records are kept.
+    public static let pinnedAlbumsKey = "albums.pinned"
+
+    /// Where the pinned artists are kept.
+    public static let pinnedArtistsKey = "artists.pinned"
+
     /// Where the pinned stations are kept, as JSON.
     public static let pinnedStationsKey = "radio.pinned"
 
@@ -73,6 +89,8 @@ public final class Holds {
         self.toggleSaved = toggleSaved
         quickAdded = store.stringArray(forKey: Self.quickKey) ?? []
         pinned = store.stringArray(forKey: Self.pinnedKey) ?? []
+        pinnedAlbums = store.stringArray(forKey: Self.pinnedAlbumsKey) ?? []
+        pinnedArtists = store.stringArray(forKey: Self.pinnedArtistsKey) ?? []
         pinnedStations = Self.readStations(store.data(forKey: Self.pinnedStationsKey))
     }
 
@@ -94,8 +112,31 @@ public final class Holds {
     /// Pins a list to the top of the playlists tab, after the ones pinned before it, or lets it go
     /// back to its own place.
     public func togglePin(_ id: String) {
-        pinned = isPinned(id) ? pinned.filter { $0 != id } : pinned.filter { $0 != id } + [id]
+        pinned = Self.toggled(id, in: pinned)
         store.set(pinned, forKey: Self.pinnedKey)
+    }
+
+    public func isPinned(album key: String) -> Bool { pinnedAlbums.contains(key) }
+
+    /// Pins a record to the top of the records view, after the ones pinned before it, or lets it
+    /// go. A pinned record also stays in its own place on the wall.
+    public func togglePin(album key: String) {
+        pinnedAlbums = Self.toggled(key, in: pinnedAlbums)
+        store.set(pinnedAlbums, forKey: Self.pinnedAlbumsKey)
+    }
+
+    public func isPinned(artist name: String) -> Bool { pinnedArtists.contains(name) }
+
+    /// Pins an artist to the top of the artists view, after the ones pinned before them, or lets
+    /// them go. A pinned artist also stays in their own place on the wall.
+    public func togglePin(artist name: String) {
+        pinnedArtists = Self.toggled(name, in: pinnedArtists)
+        store.set(pinnedArtists, forKey: Self.pinnedArtistsKey)
+    }
+
+    /// `ids` with `id` taken out where it is there, and put last where it is not.
+    private static func toggled(_ id: String, in ids: [String]) -> [String] {
+        ids.contains(id) ? ids.filter { $0 != id } : ids + [id]
     }
 
     // ── a station ──
@@ -172,10 +213,15 @@ enum HoldItems {
     /// Pin to the top, or Unpin where the list is pinned.
     @MainActor
     static func pin(_ holds: Holds, id: String) -> some View {
-        let on = holds.isPinned(id)
-        return Button {
+        pin(holds.isPinned(id)) { holds.togglePin(id) }
+    }
+
+    /// Pin to the top, or Unpin where the thing is pinned (`on`). `toggle` pins it or lets it go.
+    @MainActor
+    static func pin(_ on: Bool, toggle: @escaping @MainActor () -> Void) -> some View {
+        Button {
             Haptics.commit()
-            holds.togglePin(id)
+            toggle()
         } label: {
             Label(Loc.get(on ? "Playlists_Unpin" : "Playlists_Pin"),
                   systemImage: on ? "pin.slash" : "pin")
@@ -183,9 +229,9 @@ enum HoldItems {
     }
 }
 
-/// The long-press menu on a record, wherever one is shown: play next, and Quick selection. A
-/// starter record is not offered for Quick selection: it goes away once the person has music of
-/// their own (``StarterTracks``).
+/// The long-press menu on a record, wherever one is shown: play next, pinned to the top of the
+/// records view, and Quick selection. A starter record is not offered for a pin or for Quick
+/// selection: it goes away once the person has music of their own (``StarterTracks``).
 private struct AlbumHold: ViewModifier {
     let album: CloudAlbum
 
@@ -204,6 +250,9 @@ private struct AlbumHold: ViewModifier {
                 }
 
                 if !StarterTracks.isStarter(album) {
+                    HoldItems.pin(holds.isPinned(album: album.key)) {
+                        holds.togglePin(album: album.key)
+                    }
                     HoldItems.quick(holds, ref: QuickRefs.of(album: album.key))
                 }
 
@@ -229,6 +278,25 @@ private struct ListHold: ViewModifier {
             content.contextMenu {
                 HoldItems.pin(holds, id: list.id)
                 HoldItems.quick(holds, ref: QuickRefs.of(list: list.id))
+            }
+        } else {
+            content
+        }
+    }
+}
+
+/// The long-press menu on an artist, wherever their box or row is shown: pinned to the top of the
+/// artists view. The artist is known by the name the artists view gives them.
+private struct ArtistHold: ViewModifier {
+    let name: String
+
+    @Environment(Holds.self) private var holds: Holds?
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if let holds {
+            content.contextMenu {
+                HoldItems.pin(holds.isPinned(artist: name)) { holds.togglePin(artist: name) }
             }
         } else {
             content
@@ -283,6 +351,9 @@ extension View {
 
     /// The long-press menu on a record. See ``Holds``.
     func albumHold(_ album: CloudAlbum) -> some View { modifier(AlbumHold(album: album)) }
+
+    /// The long-press menu on an artist, by the name the artists view gives them. See ``Holds``.
+    func artistHold(_ name: String) -> some View { modifier(ArtistHold(name: name)) }
 
     /// The long-press menu on a playlist, or nothing where `list` is nil. See ``Holds``.
     func listHold(_ list: PlaylistSet?) -> some View { modifier(ListHold(list: list)) }
