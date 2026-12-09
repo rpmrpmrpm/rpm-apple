@@ -38,7 +38,8 @@ public struct StationEdit: Equatable, Hashable, Sendable {
 }
 
 /// What the rpm API says about stations: the ones the admin hid, the ones shown with a different
-/// title, tags or description, by lower-case uuid, and the ones with a card picture. The Android
+/// title, tags or description, by lower-case uuid, the ones with a card picture, and the groups of
+/// stations the admin made. The Android
 /// `StationRules`. Applied when a list is
 /// drawn, never when an answer is stored: the rules can land after the answer.
 public struct StationRules: Equatable, Sendable {
@@ -48,11 +49,17 @@ public struct StationRules: Equatable, Sendable {
     public let edits: [String: StationEdit]
     /// The stations with a card picture.
     public let cards: StationCards
+    /// The groups of stations the admin made, in the admin's order (``StationGroup``). A station
+    /// of a group is still drawn through ``shown(_:)``, so a station the admin hid is left out of
+    /// its group.
+    public let groups: [StationGroup]
 
-    public init(hidden: Set<String>, edits: [String: StationEdit], cards: StationCards = .none) {
+    public init(hidden: Set<String>, edits: [String: StationEdit], cards: StationCards = .none,
+                groups: [StationGroup] = []) {
         self.hidden = hidden
         self.edits = edits
         self.cards = cards
+        self.groups = groups
     }
 
     /// Nothing hidden, nothing edited and no card pictures: the app before the first answer.

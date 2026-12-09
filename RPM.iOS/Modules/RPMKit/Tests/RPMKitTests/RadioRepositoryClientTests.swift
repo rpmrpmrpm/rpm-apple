@@ -117,4 +117,41 @@ struct RadioRepositoryClientTests {
     @Test func aStationWithNoCardPictureIsAnAnswer() async throws {
         #expect(try await repository(answering(404, Data())).card(station: uuid, stamp: "") == nil)
     }
+
+    /// The station groups the admin made, and the stamp for their pictures. A value missing on the
+    /// wire reads as empty, false or nil.
+    @Test func theStateListsTheStationGroups() async throws {
+        let body = #"""
+        {"logos":"","hidden":[],"groupStamp":"20261208120000","groups":[
+          {"id":"pinguin","name":"Pinguin Radio","stations":["a","b"],"suggested":true,"banner":true,
+           "description":"Fresh music","bio":"One.\n\nTwo.","links":[{"url":"https://pinguinradio.com"},
+           {"url":"https://x.com/pinguin","name":"X"}],"logo":true,"logoStation":"b"},
+          {"id":"other","name":"Other","stations":["c"]}]}
+        """#
+        let state = try await repository(answering(200, Data(body.utf8))).state(.stored)
+
+        #expect(state.groupStamp == "20261208120000")
+        #expect(state.groups.count == 2)
+        let first = state.groups[0]
+        #expect(first.id == "pinguin")
+        #expect(first.stations == ["a", "b"])
+        #expect(first.suggested && first.banner && first.logo)
+        #expect(first.bio == "One.\n\nTwo.")
+        #expect(first.links == [.init(url: "https://pinguinradio.com"),
+                                .init(url: "https://x.com/pinguin", name: "X")])
+        #expect(first.logoStation == "b")
+        #expect(state.groups[1] == .init(id: "other", name: "Other", stations: ["c"]))
+    }
+
+    @Test func aGroupPictureIsAtItsIdWithItsStamp() {
+        let client = repository(answering(200, Data()))
+        let banner = client.groupPicture(id: "pinguin", logo: false, stamp: "20261208120000")
+        let logo = client.groupPicture(id: "pinguin", logo: true, stamp: "")
+
+        #expect(banner?.path == "/radio/group/pinguin")
+        #expect(banner?.query == "v=20261208120000")
+        #expect(logo?.path == "/radio/group/pinguin/logo")
+        #expect(logo?.query == nil)
+        #expect(client.groupPicture(id: " ", logo: false, stamp: "") == nil)
+    }
 }

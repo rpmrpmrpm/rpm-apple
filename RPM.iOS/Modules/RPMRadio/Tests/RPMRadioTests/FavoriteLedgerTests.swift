@@ -31,6 +31,13 @@ struct FavoriteLedgerTests {
         #expect(ledger.holds("C"))
     }
 
+    @Test func savedAtGivesWhenEachSavedStationWasSaved() {
+        let ledger = FavoriteLedger.of([station("A"), station("b")])
+            .changed(station("c"), saved: true, now: 1000)
+            .changed(station("b"), saved: false, now: 1001)
+        #expect(ledger.savedAt == ["a": 0, "c": 1000])
+    }
+
     @Test func aChangeIsNewerThanTheOneItReplacesWhateverTheClockSays() {
         let ledger = FavoriteLedger.empty.changed(station("a"), saved: true, now: 5000)
             .changed(station("a"), saved: false, now: 10)

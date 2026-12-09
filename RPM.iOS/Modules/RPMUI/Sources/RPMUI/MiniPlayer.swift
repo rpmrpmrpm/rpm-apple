@@ -105,13 +105,13 @@ public struct MiniPlayer: View {
             // Previous, play and next. There is no stop key: on a strip this small it
             // would be easy to hit by accident, and stopping the music is never urgent.
             //
-            // **The two outer keys are disabled on a station.** A station has no queue,
-            // so there is nothing to step to.
+            // **The two outer keys are not shown on a station.** A station has no queue,
+            // so there is nothing to step to. Play then stands alone at the right.
             HStack(spacing: 0) {
-                key(Glyph.backward) { Task { await player.previous() } }
-                    .accessibilityLabel(Loc.get("Transport_Previous"))
-                    .opacity(player.onTheRadio ? 0.3 : 1)
-                    .disabled(player.onTheRadio)
+                if !player.onTheRadio {
+                    key(Glyph.backward) { Task { await player.previous() } }
+                        .accessibilityLabel(Loc.get("Transport_Previous"))
+                }
 
                 // The key shows what the user asked for, not the actual audio state. It
                 // shows a pause key during the second a track takes to open, and a ring
@@ -121,10 +121,12 @@ public struct MiniPlayer: View {
                         .accessibilityLabel(player.wantsToPlay ? Loc.get("CloudChip_Pause") : Loc.get("AlbumMenu_Play"))
                 }
 
-                key(Glyph.forward) { Task { await player.next() } }
-                    .accessibilityLabel(Loc.get("Transport_Next"))
-                    .opacity(player.hasNext ? 1 : 0.3)
-                    .disabled(!player.hasNext)
+                if !player.onTheRadio {
+                    key(Glyph.forward) { Task { await player.next() } }
+                        .accessibilityLabel(Loc.get("Transport_Next"))
+                        .opacity(player.hasNext ? 1 : 0.3)
+                        .disabled(!player.hasNext)
+                }
             }
         }
         .frame(height: Self.rowHeight)

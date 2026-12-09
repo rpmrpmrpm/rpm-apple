@@ -52,13 +52,107 @@ public struct RadioRepositoryClient: Sendable {
             }
         }
 
+        /// The groups of stations the admin made, such as every stream of one broadcaster, in the
+        /// admin's order. Empty from an API that sends none.
+        public let groups: [Group]
+
+        /// Changes whenever a group's banner or logo picture changes. It goes in the pictures'
+        /// addresses (``groupPicture(id:logo:stamp:)``), as ``cardStamp`` does for a card picture.
+        public let groupStamp: String
+
+        /// One group of stations as the API sends it. Every value is optional on the wire: a missing
+        /// value reads as empty, false or nil. The app's `StationGroup` checks what is usable.
+        public struct Group: Decodable, Sendable, Equatable {
+            public let id: String
+            public let name: String
+
+            /// The directory uuids of the group's stations, in the admin's order.
+            public let stations: [String]
+
+            /// Whether the admin suggests the group on the radio home.
+            public let suggested: Bool
+
+            /// Whether the group has a banner picture.
+            public let banner: Bool
+
+            /// One line about the group, such as its slogan.
+            public let description: String?
+
+            /// A few paragraphs about the broadcaster, separated by a blank line.
+            public let bio: String?
+
+            /// The broadcaster's own pages, in the admin's order.
+            public let links: [Link]
+
+            /// Whether the group has a logo picture of its own.
+            public let logo: Bool
+
+            /// The uuid of the station whose logo stands for the group when it has no logo picture.
+            public let logoStation: String?
+
+            /// One link: the address, and the name the admin gave it, if any.
+            public struct Link: Decodable, Sendable, Equatable {
+                public let url: String
+                public let name: String?
+
+                public init(url: String, name: String? = nil) {
+                    self.url = url
+                    self.name = name
+                }
+
+                public init(from decoder: any Decoder) throws {
+                    let c = try decoder.container(keyedBy: CodingKeys.self)
+                    url = (try? c.decodeIfPresent(String.self, forKey: .url)) ?? ""
+                    name = try? c.decodeIfPresent(String.self, forKey: .name)
+                }
+
+                private enum CodingKeys: String, CodingKey { case url, name }
+            }
+
+            public init(id: String, name: String, stations: [String], suggested: Bool = false,
+                        banner: Bool = false, description: String? = nil, bio: String? = nil,
+                        links: [Link] = [], logo: Bool = false, logoStation: String? = nil) {
+                self.id = id
+                self.name = name
+                self.stations = stations
+                self.suggested = suggested
+                self.banner = banner
+                self.description = description
+                self.bio = bio
+                self.links = links
+                self.logo = logo
+                self.logoStation = logoStation
+            }
+
+            public init(from decoder: any Decoder) throws {
+                let c = try decoder.container(keyedBy: CodingKeys.self)
+                id = (try? c.decodeIfPresent(String.self, forKey: .id)) ?? ""
+                name = (try? c.decodeIfPresent(String.self, forKey: .name)) ?? ""
+                stations = (try? c.decodeIfPresent([String].self, forKey: .stations)) ?? []
+                suggested = (try? c.decodeIfPresent(Bool.self, forKey: .suggested)) ?? false
+                banner = (try? c.decodeIfPresent(Bool.self, forKey: .banner)) ?? false
+                description = try? c.decodeIfPresent(String.self, forKey: .description)
+                bio = try? c.decodeIfPresent(String.self, forKey: .bio)
+                links = (try? c.decodeIfPresent([Link].self, forKey: .links)) ?? []
+                logo = (try? c.decodeIfPresent(Bool.self, forKey: .logo)) ?? false
+                logoStation = try? c.decodeIfPresent(String.self, forKey: .logoStation)
+            }
+
+            private enum CodingKeys: String, CodingKey {
+                case id, name, stations, suggested, banner, description, bio, links, logo, logoStation
+            }
+        }
+
         public init(logos: String, hidden: [String], edits: [String: Edit] = [:],
-                    cards: [String] = [], cardStamp: String = "") {
+                    cards: [String] = [], cardStamp: String = "",
+                    groups: [Group] = [], groupStamp: String = "") {
             self.logos = logos
             self.hidden = hidden
             self.edits = edits
             self.cards = cards
             self.cardStamp = cardStamp
+            self.groups = groups
+            self.groupStamp = groupStamp
         }
 
         public init(from decoder: any Decoder) throws {
@@ -70,9 +164,14 @@ public struct RadioRepositoryClient: Sendable {
             // The same for the card pictures: without them the cards are drawn as before.
             cards = (try? c.decodeIfPresent([String].self, forKey: .cards)) ?? []
             cardStamp = (try? c.decodeIfPresent(String.self, forKey: .cardStamp)) ?? ""
+            // The same for the groups: without them the radio home has no staff suggestions.
+            groups = (try? c.decodeIfPresent([Group].self, forKey: .groups)) ?? []
+            groupStamp = (try? c.decodeIfPresent(String.self, forKey: .groupStamp)) ?? ""
         }
 
-        private enum CodingKeys: String, CodingKey { case logos, hidden, edits, cards, cardStamp }
+        private enum CodingKeys: String, CodingKey {
+            case logos, hidden, edits, cards, cardStamp, groups, groupStamp
+        }
     }
 
     /// Whether a stored answer may be used instead of asking the server.
@@ -162,5 +261,27 @@ public struct RadioRepositoryClient: Sendable {
         case 404: return nil
         default: throw RPMError.status(status)
         }
+    }
+
+    /// The address of a station group's banner picture (`radio/group/{id}`), or of its logo picture
+    /// with `logo` (`radio/group/{id}/logo`). Nil for an id that cannot be part of a path.
+    ///
+    /// It is an address and not a read, because the pictures are drawn by views that load an
+    /// address with the app key (`RemotePicture` in the app). The API is the host, so the key is
+    /// sent (``AppKey/owns(_:)``).
+    ///
+    /// - Parameter stamp: The ``State/groupStamp`` currently held. It goes in the address, so a
+    ///   changed picture is a new address that no cache has kept.
+    public func groupPicture(id: String, logo: Bool, stamp: String) -> URL? {
+        let trimmed = id.trimmingCharacters(in: .whitespaces)
+        guard !trimmed.isEmpty,
+              let escaped = trimmed.addingPercentEncoding(withAllowedCharacters: .alphanumerics)
+        else { return nil }
+
+        var path = "radio/group/\(escaped)" + (logo ? "/logo" : "")
+        if !stamp.isEmpty {
+            path += "?v=" + (stamp.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? "")
+        }
+        return URL(string: path, relativeTo: transport.base)?.absoluteURL
     }
 }

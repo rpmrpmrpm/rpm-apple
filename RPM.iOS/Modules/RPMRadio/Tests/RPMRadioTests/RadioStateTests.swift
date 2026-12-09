@@ -52,6 +52,25 @@ struct RadioStateTests {
     private let station = RadioStation(uuid: "ABC", name: "Radio One",
                                        streamUrl: "https://streams.example/one.mp3")
 
+    /// The groups the admin made land in the rules, in the admin's order. A group the API sent
+    /// without a station is left out. This fake serves no pictures, so no group has a banner.
+    @Test func anAnswerBringsTheStationGroups() async {
+        let record = Record()
+        record.answer(.success(.init(logos: "", hidden: [], groups: [
+            .init(id: "pinguin", name: "Pinguin Radio", stations: ["A", "b"], suggested: true, banner: true),
+            .init(id: "empty", name: "Empty", stations: []),
+            .init(id: "other", name: "Other", stations: ["c"]),
+        ], groupStamp: "1")))
+        let state = RadioState(record: record)
+
+        await state.refresh()
+
+        #expect(state.rules.groups.map(\.id) == ["pinguin", "other"])
+        #expect(state.rules.groups.first?.stations == ["a", "b"])
+        #expect(state.rules.groups.first?.banner == nil)
+        #expect(state.rules.suggestedGroups.isEmpty)
+    }
+
     @Test func nothingIsHiddenAndThereIsNoStampBeforeTheFirstAnswer() {
         let state = RadioState(record: Record())
 

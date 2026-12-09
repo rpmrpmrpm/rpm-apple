@@ -27,6 +27,10 @@ public final class RadioFavorites {
     /// The saved stations, in the order they were saved.
     public private(set) var stations: [RadioStation] = []
 
+    /// When each saved station was saved (``FavoriteLedger/savedAt``). The radio home puts the
+    /// newest first in its row of saved stations.
+    public private(set) var savedAt: [String: Int64] = [:]
+
     private var ledger = FavoriteLedger.empty
 
     private let file: URL?
@@ -101,6 +105,7 @@ public final class RadioFavorites {
         guard next != ledger else { return }
         ledger = next
         stations = next.saved
+        savedAt = next.savedAt
         save()
     }
 
@@ -117,6 +122,7 @@ public final class RadioFavorites {
             mayWrite = kept.mayWrite
             ledger = held
             stations = held.saved
+            savedAt = held.savedAt
             return
         }
 
@@ -136,6 +142,7 @@ public final class RadioFavorites {
 
         ledger = FavoriteLedger.of(list)
         stations = ledger.saved
+        savedAt = ledger.savedAt
     }
 
     #if os(tvOS)

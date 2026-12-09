@@ -7,6 +7,16 @@ public protocol RadioRecord: Sendable {
     func state(_ reading: RadioRepositoryClient.Reading) async throws -> RadioRepositoryClient.State
     func logo(station uuid: String, stamp: String) async throws -> RadioRepositoryClient.Logo
     func card(station uuid: String, stamp: String) async throws -> Data?
+
+    /// The address of a station group's banner picture, or of its logo picture with `logo`. See
+    /// ``RadioRepositoryClient/groupPicture(id:logo:stamp:)``.
+    func groupPicture(id: String, logo: Bool, stamp: String) -> URL?
+}
+
+extension RadioRecord {
+    /// No address: a record that serves no group pictures, such as a fake in a test. A group
+    /// without a banner address is not suggested.
+    public func groupPicture(id: String, logo: Bool, stamp: String) -> URL? { nil }
 }
 
 extension RadioRepositoryClient: RadioRecord {}
@@ -96,7 +106,14 @@ public final class RadioState {
             let cards = StationCards(
                 stations: Set(read.cards.map { $0.trimmingCharacters(in: .whitespaces).lowercased() }),
                 stamp: read.cardStamp)
-            let next = StationRules(hidden: named, edits: edits, cards: cards)
+            let groupStamp = read.groupStamp
+            let record = self.record
+            let groups = read.groups.compactMap { wire in
+                StationGroup.of(wire) { id, logo in
+                    record.groupPicture(id: id, logo: logo, stamp: groupStamp)
+                }
+            }
+            let next = StationRules(hidden: named, edits: edits, cards: cards, groups: groups)
             if stamp != logoStamp { logoStamp = stamp }
             if next != rules { rules = next }
         } catch RPMError.offline {

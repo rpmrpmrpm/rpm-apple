@@ -60,6 +60,12 @@ public struct FavoriteLedger: Codable, Hashable, Sendable {
             .map(\.value.station)
     }
 
+    /// When each saved station was saved, in Unix milliseconds, by its uuid in lower case. A
+    /// device's first ledger has its places (0, 1, 2, and so on) there, which count as long ago.
+    public var savedAt: [String: Int64] {
+        changes.filter { $0.value.saved }.mapValues(\.changedAt)
+    }
+
     public func holds(_ uuid: String) -> Bool { changes[Self.key(uuid)]?.saved == true }
 
     /// The station saved or unsaved here at `now`. If `now` is not newer than the change it
