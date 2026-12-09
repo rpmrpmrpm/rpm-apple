@@ -290,6 +290,9 @@ public struct ReviewPage: View {
             }
             .scrollIndicators(.hidden)
         }
+        // On a phone on its side the content keeps to a column in the middle, and the ground still
+        // fills the screen. See ``SwiftUI/View/sheetColumn()``.
+        .sheetColumn()
         .background { PageGroundView(wire: ground) }
     }
 }

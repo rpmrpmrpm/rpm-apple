@@ -7,6 +7,7 @@ import RPMArt
 import RPMDesign
 import RPMStages
 import QuartzCore
+import UIKit
 
 /// The look of the front card, passed up so the page behind it can use the same picture.
 ///
@@ -87,11 +88,27 @@ public struct HomeBannerView: View {
         /// and the card stands on its room.
         public let picture: StationPicture?
 
-        public init(kicker: String, line: String?, lines: Int = 1, picture: StationPicture? = nil) {
+        /// What the card says in place of the station's name, where the page has a better title
+        /// for it: a station group's page puts the group's name there. Nil for the station's name.
+        public let title: String?
+
+        /// Whether the kicker is drawn under the title instead of over it, in the kicker's small
+        /// letters: a station group's page puts the group's description there, under its name.
+        public let kickerUnder: Bool
+
+        /// The address of a picture for the square beside the words, in place of the station's
+        /// logo: a station group's own logo. Nil for the station's logo.
+        public let sleeve: URL?
+
+        public init(kicker: String, line: String?, lines: Int = 1, picture: StationPicture? = nil,
+                    title: String? = nil, kickerUnder: Bool = false, sleeve: URL? = nil) {
             self.kicker = kicker
             self.line = line
             self.lines = lines
             self.picture = picture
+            self.title = title
+            self.kickerUnder = kickerUnder
+            self.sleeve = sleeve
         }
     }
 
@@ -105,8 +122,16 @@ public struct HomeBannerView: View {
         /// Nil where it could not be read.
         public let load: @MainActor (Int) async -> CGImage?
 
-        public init(key: String, load: @escaping @MainActor (Int) async -> CGImage?) {
+        /// Whether the picture is drawn whole across the card, under the status bar, on a field of
+        /// its own edge colour, instead of cut to fill the card (``WholePicture``). A station
+        /// group's page asks for this for its banner: cut to fill a card this shape, a picture with
+        /// the group's name written across it would lose the ends of the name.
+        public let whole: Bool
+
+        public init(key: String, whole: Bool = false,
+                    load: @escaping @MainActor (Int) async -> CGImage?) {
             self.key = key
+            self.whole = whole
             self.load = load
         }
     }
@@ -160,6 +185,13 @@ public struct HomeBannerView: View {
     @State private var roomZero = Date()
 
     @Environment(\.scenePhase) private var phase
+
+    /// Whether the phone is on its side, where the plate is lower (``base``).
+    @Environment(\.sideLayout) private var sideways
+
+    /// The plate's height without the overhang: lower on a phone on its side, so the card along its
+    /// foot stays clear of the mini player. See ``SideLayout/bandHeight``.
+    private var base: Double { HomeFeatureCard.base(sideways: sideways) }
 
     /// For the size a station's card picture is read at, when it is warmed. See ``warm(width:)``.
     @Environment(\.displayScale) private var displayScale
@@ -235,7 +267,7 @@ public struct HomeBannerView: View {
             .onChange(of: ring) { _, _ in
                 if still { settle() }
             }
-            .frame(height: HomeBannerMetrics.height(above: overhang))
+            .frame(height: HomeBannerMetrics.height(above: overhang, base: base))
             .onGeometryChange(for: Double.self, of: { $0.size.width }) { width = $0 }
 
             if strip.count > 1 {
@@ -323,7 +355,7 @@ public struct HomeBannerView: View {
     /// its pictures and does not start loading then.
     ///
     /// **It makes the same requests as the cards**: the cover at the card's cover size and the
-    /// photograph cut for ``HomeFeatureCard/scene(width:overhang:)``. Each result goes into the
+    /// photograph cut for ``HomeFeatureCard/scene(width:overhang:statusBar:base:)``. Each result goes into the
     /// cache that the card reads (`ArtworkStore` for the cover, `BackdropStore` for the cut).
     /// `BackdropStore` keeps eight photographs and the strip has at most seven cards, so warming
     /// does not remove the front card's photograph.
@@ -335,7 +367,7 @@ public struct HomeBannerView: View {
     /// cover is the station's logo, which the card fetches itself.
     private func warm(width: Double) async {
         let scene = HomeFeatureCard.scene(width: width, overhang: overhang,
-                                          statusBar: RPMSafeArea.top)
+                                          statusBar: RPMSafeArea.top, base: base)
 
         for (index, feature) in strip.enumerated() where index != ring.card(at: at) {
             guard !Task.isCancelled else { return }
@@ -352,7 +384,8 @@ public struct HomeBannerView: View {
                 guard let station = stations[feature.key],
                       let picture = stationWords?(station).picture else { continue }
                 _ = await picture.load(HomeFeatureCard.stationPictureEdge(
-                    width: width, plate: HomeBannerMetrics.height(above: overhang), scale: displayScale))
+                    width: width, plate: HomeBannerMetrics.height(above: overhang, base: base),
+                    scale: displayScale))
 
             default:
                 guard let album = albums[feature.key] else { continue }
@@ -409,12 +442,15 @@ public struct HomeBannerView: View {
             // as a record's card shows its photograph. The room stays while the picture is read.
             if let station = stations[feature.key] {
                 let words = stationWords?(station)
-                HomeFeatureCard(kicker: words?.kicker ?? kicker(feature.kind), title: station.display,
+                HomeFeatureCard(kicker: words?.kicker ?? kicker(feature.kind),
+                                title: words?.title ?? station.display,
                                 subtitle: words?.line, album: nil, artist: nil,
                                 list: nil, track: nil, glyph: Glyph.radio,
                                 room: words?.picture == nil, live: live, onScreen: onScreen, mirror: mirror,
                                 station: station, stationPicture: words?.picture,
                                 subtitleLines: words?.lines ?? 1,
+                                kickerUnder: words?.kickerUnder ?? false,
+                                sleevePicture: words?.sleeve,
                                 overhang: overhang, covers: covers, backdrops: backdrops,
                                 key: feature.key, onDressed: onDressed, onLooked: frontLooked,
                                 roomZero: roomZero)
@@ -538,6 +574,13 @@ struct HomeFeatureCard: View {
     /// How many lines the subtitle may take. See ``HomeBannerView/StationWords/lines``.
     var subtitleLines = 1
 
+    /// Whether the kicker is drawn under the title. See ``HomeBannerView/StationWords/kickerUnder``.
+    var kickerUnder = false
+
+    /// A picture for the square in place of the station's logo. See
+    /// ``HomeBannerView/StationWords/sleeve``.
+    var sleevePicture: URL? = nil
+
     /// How far the card reaches up behind the page's heading and the status bar. See
     /// ``HomeBannerView/overhang``.
     let overhang: Double
@@ -562,6 +605,11 @@ struct HomeFeatureCard: View {
 
     @State private var cover: Cover?
     @State private var picture: CGImage?
+
+    /// The picture read for ``sleevePicture``, and whether it has been looked for. The square stays
+    /// empty while it is read, and shows the station's logo where it could not be read.
+    @State private var sleeveImage: UIImage?
+    @State private var sleeveLooked = false
 
     /// The photograph's colour, for the page's ground. See ``BannerDress/lead``.
     @State private var pictureLead: Color?
@@ -679,13 +727,21 @@ struct HomeFeatureCard: View {
     ///
     /// - Parameter statusBar: the height of the status bar. The card runs up behind it, so a face
     ///   placed there would be behind the Dynamic Island. See ``ArtScene/clearTop``.
-    static func scene(width: Double, overhang: Double, statusBar: Double) -> ArtScene {
-        let plate = HomeBannerMetrics.height(above: overhang)
+    ///
+    /// - Parameter base: the plate's height without the overhang (``base(sideways:)``).
+    static func scene(width: Double, overhang: Double, statusBar: Double, base: Double) -> ArtScene {
+        let plate = HomeBannerMetrics.height(above: overhang, base: base)
         return ArtScene.forClearLeft(
             width: width, height: plate,
-            clearTop: HomeBannerMetrics.clearTop(statusBar: statusBar, above: overhang),
+            clearTop: HomeBannerMetrics.clearTop(statusBar: statusBar, above: overhang, base: base),
             clearRight: HomeBannerMetrics.clearRight(plate: width),
-            clearBottom: HomeBannerMetrics.clearBottom(above: overhang))
+            clearBottom: HomeBannerMetrics.clearBottom(above: overhang, base: base))
+    }
+
+    /// The plate's height without the overhang: ``HomeBannerMetrics/height`` upright, and
+    /// ``SideLayout/bandHeight`` on a phone on its side, where the screen is short.
+    static func base(sideways: Bool) -> Double {
+        sideways ? Double(SideLayout.bandHeight) : HomeBannerMetrics.height
     }
 
     /// Which picture this card shows, as a value that changes exactly when the picture changes.
@@ -743,7 +799,12 @@ struct HomeFeatureCard: View {
     }
 
     /// The height of this card: the composition plus the part that reaches up behind the heading.
-    private var plate: Double { HomeBannerMetrics.height(above: overhang) }
+    private var plate: Double {
+        HomeBannerMetrics.height(above: overhang, base: Self.base(sideways: sideways))
+    }
+
+    /// Whether the phone is on its side, where the plate is lower. See ``base(sideways:)``.
+    @Environment(\.sideLayout) private var sideways
 
     @ViewBuilder
     /// The card's ground, and the same ground again under it, upside down and fading out.
@@ -954,22 +1015,13 @@ struct HomeFeatureCard: View {
             sleeve
 
             VStack(alignment: .leading, spacing: 4) {
-                // A station's card has the AD mark beside the kicker, where it does not cut the
-                // title short. Home and the radio home both draw this card.
-                HStack(spacing: 8) {
-                    Text(kicker)
-                        .font(RPMFont.display(12))
-                        .tracking(1.5)
-                        .foregroundStyle(RPMInk.white(0xCC / 255))
-
-                    if station?.carriesAds == true {
-                        AdsBadge()
-                    }
-                }
+                if !kickerUnder { kickerLine }
 
                 Text(title)
                     .font(RPMFont.displayBold(22))
                     .lineLimit(2)
+
+                if kickerUnder { kickerLine }
 
                 if let subtitle, !subtitle.isEmpty {
                     Text(subtitle)
@@ -984,11 +1036,36 @@ struct HomeFeatureCard: View {
         }
     }
 
+    /// The kicker, over the title or under it (``kickerUnder``). A station's card has the AD mark
+    /// beside the kicker, where it does not cut the title short. Home and the radio home both draw
+    /// this card.
+    private var kickerLine: some View {
+        HStack(spacing: 8) {
+            Text(kicker)
+                .font(RPMFont.display(12))
+                .tracking(1.5)
+                .foregroundStyle(RPMInk.white(0xCC / 255))
+                .lineLimit(2)
+
+            if station?.carriesAds == true {
+                AdsBadge()
+            }
+        }
+    }
+
     private var sleeve: some View {
         ZStack {
             Color.black.opacity(0x22 / 255)
 
-            if let framed, framed.look.roomed, RoomView.works {
+            if sleevePicture != nil, let sleeveImage {
+                // A station group's own logo, in place of its station's.
+                Image(uiImage: sleeveImage)
+                    .resizable()
+                    .aspectRatio(contentMode: .fill)
+            } else if sleevePicture != nil, !sleeveLooked {
+                // The group's logo is still being read: nothing yet, so no other logo flashes.
+                Color.clear
+            } else if let framed, framed.look.roomed, RoomView.works {
                 // There is nothing of its own to show behind the window. The room is static and
                 // does not drift, because the plate behind it is already a live room, and two
                 // shaders on every frame for one card would cost too much.
@@ -1019,6 +1096,15 @@ struct HomeFeatureCard: View {
         // The cover is drawn on a photograph and not on a flat plate. The shadow and border keep
         // it looking like a record and not like a hole in the picture.
         .shadow(color: .black.opacity(0.5), radius: 10, y: 4)
+        .task(id: sleevePicture) {
+            sleeveImage = nil
+            sleeveLooked = false
+            guard let sleevePicture else { return }
+            let found = await PictureCache.shared.image(sleevePicture)
+            guard !Task.isCancelled else { return }
+            sleeveImage = found
+            sleeveLooked = true
+        }
     }
 
     /// Fetches the cover first and the photograph after it. The phone probably already has the
@@ -1049,10 +1135,20 @@ struct HomeFeatureCard: View {
 
         // A station's card picture, where the admin chose one, in place of a photograph. It is
         // read at the card's size and fills the card from its middle.
+        // A picture drawn whole (``HomeBannerView/StationPicture/whole``) is made into a card of
+        // its own, the picture across the width under the status bar.
         if let stationPicture, width > 0 {
-            let found = await stationPicture.load(
+            var found = await stationPicture.load(
                 Self.stationPictureEdge(width: width, plate: plate, scale: displayScale))
             guard !Task.isCancelled else { return }
+            if stationPicture.whole, let read = found {
+                let ask = WholePicture.Ask(width: width, height: plate, top: RPMSafeArea.top,
+                                           scale: displayScale)
+                found = await Task.detached(priority: .userInitiated) {
+                    WholePicture.make(read, ask)
+                }.value
+                guard !Task.isCancelled else { return }
+            }
             let lead = await Self.lead(of: found)
             withAnimation(.easeOut(duration: 0.35)) {
                 picture = found
@@ -1072,7 +1168,8 @@ struct HomeFeatureCard: View {
         // **It is cut for the height it is DRAWN at**, including the overhang. If it were cut for
         // the composition alone and then stretched to fill a taller plate, the face that the crop
         // placed in the clear area would end up behind the status bar.
-        let scene = Self.scene(width: width, overhang: overhang, statusBar: RPMSafeArea.top)
+        let scene = Self.scene(width: width, overhang: overhang, statusBar: RPMSafeArea.top,
+                               base: Self.base(sideways: sideways))
 
         // The artist's square picture if fanart.tv has one. On a phone the card is nearly upright,
         // and a square picture centred on the person loses much less than a 16:9 press photo.

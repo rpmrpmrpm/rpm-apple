@@ -191,6 +191,13 @@ public struct AlbumPage: View {
 
     @State private var width: CGFloat = 0
 
+    /// Whether the page is laid out for a phone on its side: the sleeve beside its words and keys,
+    /// the songs beside them (``Beside``).
+    @Environment(\.sideLayout) private var sideways
+
+    /// The page's size on its side, for where its header stands. See ``SideBand``.
+    @State private var besideRoom = BesideRoom()
+
     /// This page, among the pages that colour the glass. See ``PageColour``.
     @State private var colourPage = UUID()
 
@@ -209,42 +216,7 @@ public struct AlbumPage: View {
     /// ``TrackActions`` depend on it. Every row here is `plainRow()` (no fill, no inset,
     /// no separator), so the page looks like a plain stack.
     public var body: some View {
-        List {
-            Group {
-                header(edge: coverEdge).scrollProbe()
-                tracks
-                creditsLines
-                similarRow
-                wall
-
-                // The clearance belongs to whatever is actually last on the page, not
-                // to the list's own padding.
-                Color.clear.frame(height: 40)
-            }
-            .plainRow()
-        }
-        .listStyle(.plain)
-        // The rows are laid out at this list's width and not at the cell's,
-        // so a swipe moves them instead of squeezing them. See
-        // ``View/rowsKeepTheirWidth()``.
-        .rowsKeepTheirWidth()
-        .scrollContentBackground(.hidden)
-        .background {
-            GeometryReader { geometry in
-                Color.clear.preference(key: PageWidth.self, value: geometry.size.width)
-            }
-        }
-        // The rows size themselves. A list's own minimum row height would give a song's
-        // row and a disc's heading the same forty-four points.
-        .environment(\.defaultMinListRowHeight, 1)
-        .scrollIndicators(.hidden)
-        // The list runs up behind the status bar, and what scrolls up behind the clock and the
-        // back key dissolves into the page's background there, as on home. Before the ground
-        // and the back key, so the mask takes the list and nothing laid over it, and the back
-        // key keeps the safe area.
-        .ignoresSafeArea(edges: .top)
-        .dissolvesAtTop(under: RPMSafeArea.top + RPMLayout.backRow)
-        .onPreferenceChange(PageWidth.self) { width = $0 }
+        page
         // Behind and in front, rather than as siblings in a stack. A background and
         // an overlay are sized to the view they belong to and take no part in its
         // layout, so the page keeps the geometry it would have had on its own.
@@ -294,6 +266,76 @@ public struct AlbumPage: View {
         }
     }
 
+    /// The page for the way the phone is held: the sleeve over its words and the songs under them,
+    /// or on its side the sleeve beside its words and the songs beside them.
+    @ViewBuilder
+    private var page: some View {
+        if sideways { besidePage } else { tallPage }
+    }
+
+    /// The upright page: one list, the header first.
+    private var tallPage: some View {
+        songList { header(edge: coverEdge).scrollProbe() }
+            .background {
+                GeometryReader { geometry in
+                    Color.clear.preference(key: PageWidth.self, value: geometry.size.width)
+                }
+            }
+            .onPreferenceChange(PageWidth.self) { width = $0 }
+    }
+
+    /// The page on its side: the record's column on the left and the songs on the right. Each
+    /// scrolls on its own, and both start level under the back key. See ``Beside``.
+    private var besidePage: some View {
+        let left = Beside.column(besideRoom.width)
+        return HStack(spacing: 0) {
+            DissolvingScroll(under: RPMSafeArea.top + RPMLayout.backRow) {
+                besideHeader(side: SideBand.of(besideRoom), left: left)
+            }
+            .scrollIndicators(.hidden)
+            .ignoresSafeArea(edges: .top)
+            .frame(width: left)
+
+            songList { Color.clear.frame(height: RPMSafeArea.top + RPMLayout.backRow).scrollProbe() }
+        }
+        .measuresBeside(into: $besideRoom)
+    }
+
+    /// **A `List`, but it draws nothing a list normally draws**: see ``body``. `head` is its first
+    /// row: the header upright, and on its side the room for the back key.
+    private func songList<Head: View>(@ViewBuilder head: () -> Head) -> some View {
+        List {
+            Group {
+                head()
+                tracks
+                creditsLines
+                similarRow
+                wall
+
+                // The clearance belongs to whatever is actually last on the page, not
+                // to the list's own padding.
+                Color.clear.frame(height: 40)
+            }
+            .plainRow()
+        }
+        .listStyle(.plain)
+        // The rows are laid out at this list's width and not at the cell's,
+        // so a swipe moves them instead of squeezing them. See
+        // ``View/rowsKeepTheirWidth()``.
+        .rowsKeepTheirWidth()
+        .scrollContentBackground(.hidden)
+        // The rows size themselves. A list's own minimum row height would give a song's
+        // row and a disc's heading the same forty-four points.
+        .environment(\.defaultMinListRowHeight, 1)
+        .scrollIndicators(.hidden)
+        // The list runs up behind the status bar, and what scrolls up behind the clock and the
+        // back key dissolves into the page's background there, as on home. Before the ground
+        // and the back key, so the mask takes the list and nothing laid over it, and the back
+        // key keeps the safe area.
+        .ignoresSafeArea(edges: .top)
+        .dissolvesAtTop(under: RPMSafeArea.top + RPMLayout.backRow)
+    }
+
     /// What the Wikipedia text is about: the record, named as the desktop's album page names it.
     private var subject: ArticleStore.Subject { Self.subject(of: album) }
 
@@ -328,89 +370,29 @@ public struct AlbumPage: View {
     // ── the record ──
 
     private func header(edge: CGFloat) -> some View {
-        let title = AlbumTitle.split(album.album)
-        return VStack(spacing: 12) {
+        VStack(spacing: 12) {
             // Room for the status bar and the back key, which floats rather than scrolling
             // with the page. The list starts at the top of the screen.
             Color.clear.frame(height: RPMSafeArea.top + RPMLayout.backRow)
 
-            caseAndDisc(edge: edge)
+            caseAndDisc(edge: edge, across: width > 0 ? width : 390)
 
-            VStack(spacing: 4) {
-                // Two lines, and shortened only past them. **Never squeezed**: a `Text` given a
-                // point less height than its lines need drops a whole line and ends in "...". The
-                // list row can be measured a little short while the about text and the page width
-                // settle, and the title is the first thing it would take that from.
-                MarkedTitle(title.name, explicit: album.isExplicit, edge: 18)
-                    .font(RPMFont.displayBold(24))
-                    .foregroundStyle(.white)
-                    .multilineTextAlignment(.center)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
+            titleLines
+                .padding(.top, 10)
 
-                // The record's edition ("Deluxe", "Bonus Edition") on a quieter line of its own
-                // under its name, as the desktop's record page shows it (``AlbumTitle``).
-                if !title.editions.isEmpty {
-                    Text(title.editions.joined(separator: "  \u{00B7}  "))
-                        .font(RPMFont.display(13).weight(.semibold))
-                        .foregroundStyle(RPMInk.white(0xB3 / 255))
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-
-                artistLine
-            }
-            .padding(.top, 10)
-
-            // How much record there is, and what it is made of. The count is a chip
-            // because it describes the record above it. The format sits under it,
-            // quieter, because it describes the file and not the music.
-            VStack(spacing: 4) {
-                (yearLead + Text(count).foregroundStyle(RPMInk.white(0xE6 / 255)))
-                    .font(RPMFont.display(12))
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 3)
-                    .background(Capsule().fill(RPMInk.white(0x1F / 255)))
-
-                if !format.isEmpty {
-                    Text(format)
-                        .font(RPMFont.display(12).italic())
-                        .foregroundStyle(RPMInk.white(0x8A / 255))
-                }
-            }
-
-            if let rating, rating.count > 0 {
-                HStack(spacing: 8) {
-                    StarRating(rating.average, size: 13)
-
-                    Text(rating.count == 1 ? Loc.get("Rpm_Album_RatingsOne")
-                                           : Loc.get("Rpm_Album_Ratings", rating.count))
-                        .font(RPMFont.display(12))
-                        .foregroundStyle(RPMInk.white(0xAA / 255))
-                }
-            }
+            facts
+            ratingLine
 
             // What Wikipedia says about the record, where it says anything, centred and said to be
             // about the album. Above the keys, so it is read before the record is played. The space
             // above it and under it are the same. Text that arrives from the network moves the keys
             // and the songs down in one step, and nothing else moves: the row grows, and a row that
             // grows is not animated (see AboutRead). The text fades in.
-            if let article = about.article(for: subject) {
-                CentredAboutText(article: article, column: aboutColumn,
-                                 lead: Loc.get("TrackInfo_AboutAlbum"), capitalKeys: true,
-                                 arrives: !aboutAtOpen)
-                    .padding(.top, 6)
-            }
+            aboutText(top: 6)
 
             keys
 
-            // Only while it is true. The page says so plainly: the list is then in the
-            // order the server returned, and it is not shown as the running order.
-            if !album.isOrdered {
-                Text(Loc.get("Rpm_Album_Unordered"))
-                    .font(RPMFont.display(11))
-                    .foregroundStyle(RPMInk.white(0x77 / 255))
-            }
+            unorderedNote
         }
         .frame(maxWidth: .infinity)
         // Inside the margins: the width the Wikipedia text is laid out in.
@@ -418,6 +400,121 @@ public struct AlbumPage: View {
         .padding(.horizontal, RPMLayout.margin)
         // The space under the keys sets the songs apart from the header.
         .padding(.bottom, 30)
+    }
+
+    /// The header on a phone on its side (``BesideColumn``): the sleeve, its words and facts
+    /// centred under it, Shuffle, Play and the download one above the other at the end of the
+    /// column, and the text about the record under them, as wide as the column.
+    private func besideHeader(side: SideBand, left: CGFloat) -> some View {
+        let edge = Beside.sleeve(left)
+        return BesideColumn(side: side, edge: edge) {
+            caseAndDisc(edge: edge, across: left)
+            titleLines
+            facts
+            ratingLine
+        } keys: {
+            keyFaces
+        } under: {
+            besideUnder
+        }
+    }
+
+    /// What follows the keys on a phone on its side: the text about the record and the note on an
+    /// unordered record, in a column whose width the text is laid out in.
+    private var besideUnder: some View {
+        VStack(spacing: 12) {
+            aboutText(top: 12)
+            unorderedNote
+        }
+        .frame(maxWidth: .infinity)
+        .measuresWidth(into: $aboutColumn)
+    }
+
+    /// The record's name, its edition and its artist.
+    private var titleLines: some View {
+        let title = AlbumTitle.split(album.album)
+        return VStack(spacing: 4) {
+            // Two lines, and shortened only past them. **Never squeezed**: a `Text` given a
+            // point less height than its lines need drops a whole line and ends in "...". The
+            // list row can be measured a little short while the about text and the page width
+            // settle, and the title is the first thing it would take that from.
+            MarkedTitle(title.name, explicit: album.isExplicit, edge: 18)
+                .font(RPMFont.displayBold(24))
+                .foregroundStyle(.white)
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+
+            // The record's edition ("Deluxe", "Bonus Edition") on a quieter line of its own
+            // under its name, as the desktop's record page shows it (``AlbumTitle``).
+            if !title.editions.isEmpty {
+                Text(title.editions.joined(separator: "  \u{00B7}  "))
+                    .font(RPMFont.display(13).weight(.semibold))
+                    .foregroundStyle(RPMInk.white(0xB3 / 255))
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            artistLine
+        }
+    }
+
+    /// How much record there is, and what it is made of. The count is a chip because it
+    /// describes the record above it. The format sits under it, quieter, because it describes the
+    /// file and not the music.
+    private var facts: some View {
+        VStack(spacing: 4) {
+            (yearLead + Text(count).foregroundStyle(RPMInk.white(0xE6 / 255)))
+                .font(RPMFont.display(12))
+                .padding(.horizontal, 10)
+                .padding(.vertical, 3)
+                .background(Capsule().fill(RPMInk.white(0x1F / 255)))
+
+            if !format.isEmpty {
+                Text(format)
+                    .font(RPMFont.display(12).italic())
+                    .foregroundStyle(RPMInk.white(0x8A / 255))
+            }
+        }
+    }
+
+    /// What the wall makes of the record, once it has answered.
+    @ViewBuilder
+    private var ratingLine: some View {
+        if let rating, rating.count > 0 {
+            HStack(spacing: 8) {
+                StarRating(rating.average, size: 13)
+
+                Text(rating.count == 1 ? Loc.get("Rpm_Album_RatingsOne")
+                                       : Loc.get("Rpm_Album_Ratings", rating.count))
+                    .font(RPMFont.display(12))
+                    .foregroundStyle(RPMInk.white(0xAA / 255))
+            }
+        }
+    }
+
+    /// What Wikipedia says about the record, where it says anything, centred and said to be about
+    /// the album.
+    /// `top` is the space above it, kept only while there is text.
+    @ViewBuilder
+    private func aboutText(top: CGFloat) -> some View {
+        if let article = about.article(for: subject) {
+            CentredAboutText(article: article, column: aboutColumn,
+                             lead: Loc.get("TrackInfo_AboutAlbum"), capitalKeys: true,
+                             arrives: !aboutAtOpen)
+                .padding(.top, top)
+        }
+    }
+
+    /// Only while it is true. The page says so plainly: the list is then in the order the server
+    /// returned, and it is not shown as the running order.
+    @ViewBuilder
+    private var unorderedNote: some View {
+        if !album.isOrdered {
+            Text(Loc.get("Rpm_Album_Unordered"))
+                .font(RPMFont.display(11))
+                .foregroundStyle(RPMInk.white(0x77 / 255))
+        }
     }
 
     /// The record's artist. Pressing it opens their page; on a record two acts made, it
@@ -476,40 +573,44 @@ public struct AlbumPage: View {
     /// download key its place is kept, so Play stays in the middle. The mark on the record is at the
     /// top right, across from the back key.
     private var keys: some View {
-        HStack(spacing: 12) {
-            Button(action: onShuffle) {
-                Text(Glyph.shuffle)
-                    .font(RPMFont.icon(17))
-                    .foregroundStyle(RPMInk.white(0xF0 / 255))
-                    .frame(width: 56, height: 50)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Loc.get("AlbumMenu_Shuffle"))
-            .disabled(!anyPlayable)
-            .opacity(anyPlayable ? 1 : 0.4)
+        HStack(spacing: 12) { keyFaces }
+            .frame(maxWidth: .infinity)
+            .padding(.top, 6)
+    }
 
-            Button { onPlay(0, .list) } label: {
-                // The triangle's weight is left of its middle, so it is moved right a little to
-                // look centred in the circle.
-                Text(Glyph.play)
-                    .font(RPMFont.icon(18))
-                    .foregroundStyle(RPMInk.white(0xF5 / 255))
-                    .offset(x: 2)
-            }
-            .buttonStyle(RPMGlassKey(edge: 50))
-            .accessibilityLabel(Loc.get("AlbumGrid_PlayAll"))
-            .disabled(!anyPlayable)
-            .opacity(anyPlayable ? 1 : 0.4)
-
-            if let download {
-                DownloadButton(key: download, bare: true)
-            } else {
-                Color.clear.frame(width: 56, height: 50)
-            }
+    /// The three keys, for a row upright and for a column on a phone on its side.
+    @ViewBuilder
+    private var keyFaces: some View {
+        Button(action: onShuffle) {
+            Text(Glyph.shuffle)
+                .font(RPMFont.icon(17))
+                .foregroundStyle(RPMInk.white(0xF0 / 255))
+                .frame(width: 56, height: 50)
+                .contentShape(Rectangle())
         }
-        .frame(maxWidth: .infinity)
-        .padding(.top, 6)
+        .buttonStyle(.plain)
+        .accessibilityLabel(Loc.get("AlbumMenu_Shuffle"))
+        .disabled(!anyPlayable)
+        .opacity(anyPlayable ? 1 : 0.4)
+
+        Button { onPlay(0, .list) } label: {
+            // The triangle's weight is left of its middle, so it is moved right a little to
+            // look centred in the circle.
+            Text(Glyph.play)
+                .font(RPMFont.icon(18))
+                .foregroundStyle(RPMInk.white(0xF5 / 255))
+                .offset(x: 2)
+        }
+        .buttonStyle(RPMGlassKey(edge: 50))
+        .accessibilityLabel(Loc.get("AlbumGrid_PlayAll"))
+        .disabled(!anyPlayable)
+        .opacity(anyPlayable ? 1 : 0.4)
+
+        if let download {
+            DownloadButton(key: download, bare: true)
+        } else {
+            Color.clear.frame(width: 56, height: 50)
+        }
     }
 
     /// The year the record came out, before the count in the pill and dimmer than it. The earliest
@@ -534,9 +635,11 @@ public struct AlbumPage: View {
     /// **Both move by offset, inside a box as tall as the sleeve.** Nothing in the header's layout
     /// changes, so nothing under the sleeve moves while the disc comes and goes, and the disc's
     /// close shadow stays within the sleeve's height.
-    private func caseAndDisc(edge: CGFloat) -> some View {
+    ///
+    /// `across` is the width the two have to move in: the page upright, the record's column on a
+    /// phone on its side.
+    private func caseAndDisc(edge: CGFloat, across page: CGFloat) -> some View {
         let diameter = edge * Self.discShare
-        let page = width > 0 ? width : 390
         // How far each goes: the sleeve aside and the disc past it, so the two sit in the middle
         // together, kept clear of the page's edges.
         let room = page / 2 - Self.caseEdge

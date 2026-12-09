@@ -52,15 +52,21 @@ public struct StageView: View {
     /// Pictures of the artist. `nil` means the stage shows no photographs.
     private let backdrops: BackdropStore?
 
+    /// Puts the player away, and with it the stage: the pages show on their side. `nil` shows no
+    /// close key.
+    private let onClose: (() -> Void)?
+
     public init(player: Player, playing: PlayingRecord?,
                 playingOn: String? = nil,
                 backdrops: BackdropStore? = nil,
-                onSpeakers: ((@escaping () -> Void) -> AnyView)? = nil) {
+                onSpeakers: ((@escaping () -> Void) -> AnyView)? = nil,
+                onClose: (() -> Void)? = nil) {
         self.player = player
         self.playing = playing
         self.playingOn = playingOn
         self.backdrops = backdrops
         self.onSpeakers = onSpeakers
+        self.onClose = onClose
     }
 
     /// The artist's photographs, which one is shown, and the swipe that pages them.
@@ -504,6 +510,17 @@ public struct StageView: View {
                     .foregroundStyle(RPMInk.white(0xB8 / 255))
             }
             .accessibilityLabel(Loc.get("Rpm_Stage_Portrait"))
+
+            // Puts the player away, and the stage with it. The pages under it are laid out on
+            // their side.
+            if let onClose {
+                key(onClose) {
+                    Text(Glyph.close)
+                        .font(RPMFont.icon(15))
+                        .foregroundStyle(RPMInk.white(0xB8 / 255))
+                }
+                .accessibilityLabel(Loc.get("About_Close"))
+            }
         }
         .padding(.leading, Self.columnInset)
         .padding(.top, 14)
@@ -588,12 +605,14 @@ public struct StageView: View {
     /// glyph in the middle, so a row flush with the column would start its first GLYPH
     /// about half a button width to the right of the seek bar's left end, and the glyph is
     /// what the user sees, not the invisible circle. Moving the row back by that gap puts
-    /// the tip of the rewind arrow at the start of the bar.
+    /// the tip of the first glyph at the start of the bar.
+    ///
+    /// On a station the previous and next keys are not shown, because a station has no queue.
     private var transport: some View {
         HStack(spacing: 18) {
-            transportKey(Glyph.backward) { Task { await player.previous() } }
-                .opacity(player.onTheRadio ? 0.3 : 1)
-                .disabled(player.onTheRadio)
+            if !player.onTheRadio {
+                transportKey(Glyph.backward) { Task { await player.previous() } }
+            }
 
             // This shows what the user asked for, not what is playing: while a track is
             // opening, the engine has nothing loaded. See `Transport`.
@@ -609,9 +628,11 @@ public struct StageView: View {
                 .disabled(nothingLoaded)
             }
 
-            transportKey(Glyph.forward) { Task { await player.next() } }
-                .opacity(player.hasNext ? 1 : 0.3)
-                .disabled(!player.hasNext)
+            if !player.onTheRadio {
+                transportKey(Glyph.forward) { Task { await player.next() } }
+                    .opacity(player.hasNext ? 1 : 0.3)
+                    .disabled(!player.hasNext)
+            }
 
             transportKey(Glyph.stop) { player.stop(); showChrome() }
                 .opacity(nothingLoaded ? 0.3 : 1)

@@ -20,6 +20,10 @@ import RPMDesign
 /// The stations can also be shown as a wall of their squares, as the playlists can. The key
 /// for this is on the title's line, with the order and the saved stations.
 public struct RadioPage: View {
+    /// Whether the pages are on their side: the wall then has more, smaller squares
+    /// (``SideLayout/wall(stride:most:sideways:)``).
+    @Environment(\.sideLayout) private var sideways
+
     private let stations: [RadioStation]
 
     /// The listener's own saved stations, or the saved stations of a shared library's owner, which
@@ -366,12 +370,13 @@ public struct RadioPage: View {
     /// press offers the same menu as a row's.
     private func wall(_ showing: [RadioStation]) -> some View {
         GeometryReader { geometry in
+            let fit = SideLayout.wall(stride: Self.wallStride, most: AlbumWall.maxColumns, sideways: sideways)
             let (columns, art) = WallLayout.wall(
                 available: geometry.size.width,
-                targetStride: Self.wallStride,
+                targetStride: fit.stride,
                 edge: AlbumWall.edge,
                 gutter: AlbumWall.gutter,
-                maxColumns: AlbumWall.maxColumns,
+                maxColumns: fit.most,
                 minColumns: AlbumWall.minColumns)
             let caption = AlbumCaption.of(art: art)
 
@@ -434,11 +439,64 @@ public struct RadioPage: View {
     // ── one row ──
 
     private func row(_ station: RadioStation) -> some View {
+        StationRow(station: station, playing: station.uuid == tuned, saved: saved, onSave: onSave)
+    }
+
+    @ViewBuilder
+    private var empty: some View {
+        VStack(spacing: 10) {
+            if standing == .reading || (showingSaved && saved == .reading) {
+                RecordSpinner(diameter: 44)
+            } else {
+                Text(Glyph.radio)
+                    .font(RPMFont.icon(40))
+                    .foregroundStyle(RPMInk.white(0x3A / 255))
+
+                Text(nothing)
+                    .font(RPMFont.display(14))
+                    .foregroundStyle(RPMInk.white(0x88 / 255))
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: 300)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var nothing: String {
+        if showingSaved {
+            switch saved {
+            case .mine: return Loc.get("Radio_NoFavorites")
+            case .owners, .reading: return Loc.get("Radio_SharedNoFavorites")
+            case .unreadable: return Loc.get("Radio_SharedFavoritesError")
+            }
+        }
+        if genre != nil || country != nil { return Loc.get("Radio_NoFilterMatch") }
+        return Loc.get("Radio_NoResults")
+    }
+}
+
+/// One station as a row of the tuner's list: the playing bars while it plays, its logo, its name
+/// with its country, genres and quality under it, and the heart that saves it. A station group's
+/// page lists its stations with the same rows (``StationGroupPage``). The caller makes the row a
+/// button that tunes the station in.
+struct StationRow: View {
+    let station: RadioStation
+
+    /// Whether this station is the one playing.
+    let playing: Bool
+
+    /// The saved stations the heart shows. In a shared library they are its owner's, and the heart
+    /// cannot be pressed. See ``SavedStations``.
+    let saved: SavedStations
+
+    let onSave: (RadioStation) -> Void
+
+    var body: some View {
         HStack(spacing: SongRowMark.gap) {
             // The playing bars while the station plays, in the slot an album page's rows have,
             // at its place and with its gap, so the bars stand on one line on every page. See
             // ``SongRowMark``.
-            PlayingSlot(playing: station.uuid == tuned, tall: 26)
+            PlayingSlot(playing: playing, tall: 26)
 
             // The station's own mark, as the Uno head draws it. An antenna is shown
             // if a station has no mark or its link no longer works.
@@ -507,37 +565,5 @@ public struct RadioPage: View {
         if !station.quality.isEmpty { parts.append(station.quality) }
 
         return parts.joined(separator: "  \u{b7}  ")
-    }
-
-    @ViewBuilder
-    private var empty: some View {
-        VStack(spacing: 10) {
-            if standing == .reading || (showingSaved && saved == .reading) {
-                RecordSpinner(diameter: 44)
-            } else {
-                Text(Glyph.radio)
-                    .font(RPMFont.icon(40))
-                    .foregroundStyle(RPMInk.white(0x3A / 255))
-
-                Text(nothing)
-                    .font(RPMFont.display(14))
-                    .foregroundStyle(RPMInk.white(0x88 / 255))
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: 300)
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-
-    private var nothing: String {
-        if showingSaved {
-            switch saved {
-            case .mine: return Loc.get("Radio_NoFavorites")
-            case .owners, .reading: return Loc.get("Radio_SharedNoFavorites")
-            case .unreadable: return Loc.get("Radio_SharedFavoritesError")
-            }
-        }
-        if genre != nil || country != nil { return Loc.get("Radio_NoFilterMatch") }
-        return Loc.get("Radio_NoResults")
     }
 }

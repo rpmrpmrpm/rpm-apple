@@ -259,6 +259,10 @@ public struct GenresPage: View {
 /// genres, its records by decade, and a wall of all its records. ``GenreShelves`` builds the
 /// shelves from the collection.
 public struct GenrePage: View {
+    /// Whether the pages are on their side: the wall then has more, smaller covers
+    /// (``SideLayout/wall(stride:most:sideways:)``).
+    @Environment(\.sideLayout) private var sideways
+
     private let genre: String
     private let shelves: GenreShelves
     private let albums: [String: CloudAlbum]
@@ -516,10 +520,11 @@ public struct GenrePage: View {
 
     /// All of the genre's records.
     private func wall(width: Double) -> some View {
+        let fit = SideLayout.wall(stride: 194, most: AlbumWall.maxColumns, sideways: sideways)
         let (columns, art) = WallLayout.wall(
-            available: width, targetStride: 194,
+            available: width, targetStride: fit.stride,
             edge: AlbumWall.edge, gutter: AlbumWall.gutter,
-            maxColumns: AlbumWall.maxColumns, minColumns: AlbumWall.minColumns)
+            maxColumns: fit.most, minColumns: AlbumWall.minColumns)
 
         return VStack(alignment: .leading, spacing: 10) {
             heading(Loc.get("Artists_Albums"))

@@ -246,6 +246,13 @@ public struct PlaylistPage: View {
 
     @State private var width: CGFloat = 0
 
+    /// Whether the page is laid out for a phone on its side: the picture beside its name and keys,
+    /// the songs beside them, as on the record page (``Beside``).
+    @Environment(\.sideLayout) private var sideways
+
+    /// The page's size on its side, for where its header stands. See ``SideBand``.
+    @State private var besideRoom = BesideRoom()
+
     /// This page, among the pages that colour the glass. See ``PageColour``.
     @State private var colourPage = UUID()
 
@@ -261,37 +268,7 @@ public struct PlaylistPage: View {
     /// floats over it. It is a `List` because its rows can be removed and rearranged, and the
     /// framework's swipe and reorder work only inside a `List`.
     public var body: some View {
-        List {
-            header.scrollProbe().plainRow()
-
-            if empty {
-                nothing.plainRow()
-            } else {
-                songs
-            }
-
-            // The space at the bottom belongs to whatever is last on the page.
-            Color.clear.frame(height: 40).plainRow()
-        }
-        .listStyle(.plain)
-        // The rows are laid out at the width of the list and not the width of the cell, so a
-        // swipe moves them and does not squeeze them. See ``View/rowsKeepTheirWidth()``.
-        .rowsKeepTheirWidth()
-        .scrollContentBackground(.hidden)
-        .background {
-            GeometryReader { geometry in
-                Color.clear.preference(key: PageWidth.self, value: geometry.size.width)
-            }
-        }
-        .environment(\.defaultMinListRowHeight, 1)
-        .scrollIndicators(.hidden)
-        // The list extends behind the status bar, and content that scrolls up behind the clock
-        // and the back key fades into the page background there, as on the home page. This comes
-        // before the backdrop and the back key, so the mask applies to the list and not to
-        // anything placed over it, and the back key keeps the safe area.
-        .ignoresSafeArea(edges: .top)
-        .dissolvesAtTop(under: RPMSafeArea.top + RPMLayout.backRow)
-        .onPreferenceChange(PageWidth.self) { width = $0 }
+        page
         .background { backdrop }
         .rpmFloatingBack(RPMBackKey(label: Loc.get("AddMusic_Back"), action: goBack))
         // The menu, across from the back key and in the same glass, where a record has its heart.
@@ -330,6 +307,71 @@ public struct PlaylistPage: View {
         .task(id: title) { await dress() }
         // The glass takes the list's colour while it is on screen.
         .coloursGlass(glass, page: colourPage)
+    }
+
+    /// The page for the way the phone is held: the picture over the name and the songs under them,
+    /// or on its side the picture beside its name and keys and the songs beside them.
+    @ViewBuilder
+    private var page: some View {
+        if sideways { besidePage } else { tallPage }
+    }
+
+    /// The upright page: one list, the header first.
+    private var tallPage: some View {
+        songList { header.scrollProbe() }
+            .background {
+                GeometryReader { geometry in
+                    Color.clear.preference(key: PageWidth.self, value: geometry.size.width)
+                }
+            }
+            .onPreferenceChange(PageWidth.self) { width = $0 }
+    }
+
+    /// The page on its side: the list's column on the left and the songs on the right, as on the
+    /// record page. Each scrolls on its own, and both start level under the back key.
+    private var besidePage: some View {
+        let left = Beside.column(besideRoom.width)
+        return HStack(spacing: 0) {
+            DissolvingScroll(under: RPMSafeArea.top + RPMLayout.backRow) {
+                besideHeader(side: SideBand.of(besideRoom), left: left)
+            }
+            .scrollIndicators(.hidden)
+            .ignoresSafeArea(edges: .top)
+            .frame(width: left)
+
+            songList { Color.clear.frame(height: RPMSafeArea.top + RPMLayout.backRow).scrollProbe() }
+        }
+        .measuresBeside(into: $besideRoom)
+    }
+
+    /// The songs in one `List`, after `head`: the header upright, and on its side the room for the
+    /// back key.
+    private func songList<Head: View>(@ViewBuilder head: () -> Head) -> some View {
+        List {
+            head().plainRow()
+
+            if empty {
+                nothing.plainRow()
+            } else {
+                songs
+            }
+
+            // The space at the bottom belongs to whatever is last on the page.
+            Color.clear.frame(height: 40).plainRow()
+        }
+        .listStyle(.plain)
+        // The rows are laid out at the width of the list and not the width of the cell, so a
+        // swipe moves them and does not squeeze them. See ``View/rowsKeepTheirWidth()``.
+        .rowsKeepTheirWidth()
+        .scrollContentBackground(.hidden)
+        .environment(\.defaultMinListRowHeight, 1)
+        .scrollIndicators(.hidden)
+        // The list extends behind the status bar, and content that scrolls up behind the clock
+        // and the back key fades into the page background there, as on the home page. This comes
+        // before the backdrop and the back key, so the mask applies to the list and not to
+        // anything placed over it, and the back key keeps the safe area.
+        .ignoresSafeArea(edges: .top)
+        .dissolvesAtTop(under: RPMSafeArea.top + RPMLayout.backRow)
     }
 
     /// The colour the list gives the glass: a generated list's own middle colour, as its frame and
@@ -543,47 +585,14 @@ public struct PlaylistPage: View {
             // the page. The list starts at the top of the screen.
             Color.clear.frame(height: RPMSafeArea.top + RPMLayout.backRow)
 
-            sleeve
+            sleeve(edge: coverEdge)
 
-            Text(title)
-                .font(RPMFont.displayBold(24))
-                .foregroundStyle(.white)
-                .multilineTextAlignment(.center)
-                .lineLimit(3)
+            nameLine
                 .padding(.top, 10)
 
-            // How much is in the list, shown as a chip, like the album page shows the length of
-            // the record.
-            Text(PlaylistWords.holding(rows.count, length, missing: missing))
-                .font(RPMFont.display(12))
-                .foregroundStyle(RPMInk.white(0xE6 / 255))
-                .padding(.horizontal, 10)
-                .padding(.vertical, 3)
-                .background(Capsule().fill(RPMInk.white(0x1F / 255)))
+            holdingChip
 
-            // What the list is and who is on it: the line under the name in the desktop app. It is
-            // placed where the album page puts its description, above the keys, in the same font.
-            // Centred, as the album page centres the text about a record.
-            // A decade list has an article of its own: its lead under the name, with Read more
-            // to unfold the rest. It stands where the album page puts Wikipedia's text, in the same
-            // look.
-            if let decadeArticle {
-                CentredAboutText(article: EncyclopediaArticle(language: "", title: title,
-                                                              extract: decadeArticle, url: ""),
-                                 column: aboutColumn, whole: true)
-                    .padding(.top, 4)
-            } else if let about {
-                Text(about)
-                    .font(AboutText.font)
-                    .foregroundStyle(AboutText.ink)
-                    .lineSpacing(AboutText.lineSpacing)
-                    .multilineTextAlignment(.center)
-                    // One more line than the desktop app allows, because the column is narrower: a
-                    // mood list's sentence and its names need about three lines on a phone.
-                    .lineLimit(blurb == nil ? 2 : 3)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .padding(.top, 4)
-            }
+            aboutLine(top: 4)
 
             keys
         }
@@ -592,6 +601,74 @@ public struct PlaylistPage: View {
         .measuresWidth(into: $aboutColumn)
         .padding(.horizontal, RPMLayout.margin)
         .padding(.bottom, 14)
+    }
+
+    /// The header on a phone on its side, laid out as the record page's is there
+    /// (``BesideColumn``): the picture beside the back key with the name and the chip under it,
+    /// the keys one above the other at the end of the column, and the line about the list under
+    /// them all.
+    private func besideHeader(side: SideBand, left: CGFloat) -> some View {
+        let edge = Beside.sleeve(left)
+        return BesideColumn(side: side, edge: edge) {
+            sleeve(edge: edge)
+            nameLine
+            holdingChip
+        } keys: {
+            keyFaces
+        } under: {
+            aboutLine(top: 12)
+                .frame(maxWidth: .infinity)
+                .measuresWidth(into: $aboutColumn)
+        }
+    }
+
+    /// The list's name.
+    private var nameLine: some View {
+        Text(title)
+            .font(RPMFont.displayBold(24))
+            .foregroundStyle(.white)
+            .multilineTextAlignment(.center)
+            .lineLimit(3)
+    }
+
+    /// How much is in the list, shown as a chip, like the album page shows the length of the
+    /// record.
+    private var holdingChip: some View {
+        Text(PlaylistWords.holding(rows.count, length, missing: missing))
+            .font(RPMFont.display(12))
+            .foregroundStyle(RPMInk.white(0xE6 / 255))
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 3)
+            .background(Capsule().fill(RPMInk.white(0x1F / 255)))
+    }
+
+    /// What the list is and who is on it: the line under the name in the desktop app. It is placed
+    /// where the album page puts its description, above the keys, in the same font. Centred, as
+    /// the album page centres the text about a record. `top` is the space above it, kept only while
+    /// there is a line.
+    ///
+    /// A decade list has an article of its own: its lead under the name, with Read more to unfold
+    /// the rest. It stands where the album page puts Wikipedia's text, in the same look.
+    @ViewBuilder
+    private func aboutLine(top: CGFloat) -> some View {
+        if let decadeArticle {
+            CentredAboutText(article: EncyclopediaArticle(language: "", title: title,
+                                                          extract: decadeArticle, url: ""),
+                             column: aboutColumn, whole: true)
+                .padding(.top, top)
+        } else if let about {
+            Text(about)
+                .font(AboutText.font)
+                .foregroundStyle(AboutText.ink)
+                .lineSpacing(AboutText.lineSpacing)
+                .multilineTextAlignment(.center)
+                // One more line than the desktop app allows, because the column is narrower: a
+                // mood list's sentence and its names need about three lines on a phone.
+                .lineLimit(blurb == nil ? 2 : 3)
+                .frame(maxWidth: .infinity, alignment: .center)
+                .padding(.top, top)
+        }
     }
 
     /// The article of a decade list, or nil for any other list. See ``DecadeArticle``.
@@ -618,9 +695,9 @@ public struct PlaylistPage: View {
     /// The list's picture, square and centred, filling the whole square, like the album page's
     /// cover. The queue and the favourite songs have no cover, so they show the cover of the
     /// first record.
-    private var sleeve: some View {
+    private func sleeve(edge: CGFloat) -> some View {
         PlaylistSleeve(list: picture, track: rows.first?.track, glyph: Glyph.record,
-                       edge: coverEdge, mark: 52, covers: covers,
+                       edge: edge, mark: 52, covers: covers,
                        framed: FramedList.of(showing), roomDrifts: phase == .active)
     }
 
@@ -635,45 +712,49 @@ public struct PlaylistPage: View {
     /// It is not here because the mixer is not available in this app, and a key that does nothing
     /// is worse than no key.
     private var keys: some View {
-        HStack(spacing: 12) {
-            roundKey(Glyph.shuffle, Loc.get("AlbumMenu_Shuffle"), action: onShuffle)
-                .disabled(empty)
-                .opacity(empty ? 0.4 : 1)
+        HStack(spacing: 12) { keyFaces }
+            .frame(maxWidth: .infinity)
+            .padding(.top, 6)
+    }
 
-            if isQueue {
-                // Shown only when there is something to rearrange. While rearranging, the key
-                // shows a tick to leave the mode.
-                if canReorder && rows.count > 1 {
-                    roundKey(rearranging ? Glyph.check : Glyph.grip,
-                             rearranging ? Loc.get("CloudChip_StageDone")
-                                         : Loc.get("Rpm_Queue_Rearrange")) {
-                        Haptics.pick()
-                        withAnimation { rearranging.toggle() }
-                    }
-                }
-            } else {
-                Button { onPlay(rows.first?.at ?? 0, .list) } label: {
-                    // The triangle's weight is left of its middle, so it is moved right a little
-                    // to look centred in the circle.
-                    Text(Glyph.play)
-                        .font(RPMFont.icon(18))
-                        .foregroundStyle(RPMInk.white(0xF5 / 255))
-                        .offset(x: 2)
-                }
-                .buttonStyle(RPMGlassKey(edge: 50))
-                .accessibilityLabel(Loc.get("Rpm_Playlist_PlayList"))
-                .disabled(empty)
-                .opacity(empty ? 0.4 : 1)
+    /// The keys, for a row upright and for a column on a phone on its side.
+    @ViewBuilder
+    private var keyFaces: some View {
+        roundKey(Glyph.shuffle, Loc.get("AlbumMenu_Shuffle"), action: onShuffle)
+            .disabled(empty)
+            .opacity(empty ? 0.4 : 1)
 
-                if let download {
-                    DownloadButton(key: download, bare: true)
-                } else {
-                    Color.clear.frame(width: 56, height: 50)
+        if isQueue {
+            // Shown only when there is something to rearrange. While rearranging, the key
+            // shows a tick to leave the mode.
+            if canReorder && rows.count > 1 {
+                roundKey(rearranging ? Glyph.check : Glyph.grip,
+                         rearranging ? Loc.get("CloudChip_StageDone")
+                                     : Loc.get("Rpm_Queue_Rearrange")) {
+                    Haptics.pick()
+                    withAnimation { rearranging.toggle() }
                 }
             }
+        } else {
+            Button { onPlay(rows.first?.at ?? 0, .list) } label: {
+                // The triangle's weight is left of its middle, so it is moved right a little
+                // to look centred in the circle.
+                Text(Glyph.play)
+                    .font(RPMFont.icon(18))
+                    .foregroundStyle(RPMInk.white(0xF5 / 255))
+                    .offset(x: 2)
+            }
+            .buttonStyle(RPMGlassKey(edge: 50))
+            .accessibilityLabel(Loc.get("Rpm_Playlist_PlayList"))
+            .disabled(empty)
+            .opacity(empty ? 0.4 : 1)
+
+            if let download {
+                DownloadButton(key: download, bare: true)
+            } else {
+                Color.clear.frame(width: 56, height: 50)
+            }
         }
-        .frame(maxWidth: .infinity)
-        .padding(.top, 6)
     }
 
     /// A key beside Play: the glyph alone, as the album page draws Shuffle.

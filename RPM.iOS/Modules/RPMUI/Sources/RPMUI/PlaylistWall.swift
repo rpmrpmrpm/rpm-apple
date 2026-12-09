@@ -93,14 +93,20 @@ struct PlaylistWall<Header: View, Footer: View>: View {
     /// both.
     @ViewBuilder let footer: () -> Footer
 
+    /// Whether the pages are on their side: the wall then has more, smaller covers
+    /// (``SideLayout/wall(stride:most:sideways:)``). Not private, so the wall keeps its memberwise
+    /// initialiser.
+    @Environment(\.sideLayout) var sideways
+
     var body: some View {
         GeometryReader { geometry in
+            let fit = SideLayout.wall(stride: targetStride, most: AlbumWall.maxColumns, sideways: sideways)
             let (columns, art) = WallLayout.wall(
                 available: geometry.size.width,
-                targetStride: targetStride,
+                targetStride: fit.stride,
                 edge: AlbumWall.edge,
                 gutter: AlbumWall.gutter,
-                maxColumns: AlbumWall.maxColumns,
+                maxColumns: fit.most,
                 minColumns: AlbumWall.minColumns)
 
             DissolvingScroll {

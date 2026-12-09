@@ -201,6 +201,11 @@ struct RootView: View {
     @Environment(\.verticalSizeClass) private var vertical
     @State private var staged = false
 
+    /// Whether the pages are laid out on their side, with the tabs in a rail at the leading edge.
+    /// Measured from the app's own size (``SideLayout/applies(to:)``), and handed to every page as
+    /// `sideLayout`.
+    @State private var pagesSideways = false
+
     /// How the player looks on its side: the stage (Classic) or the player itself laid out for
     /// landscape (Modern). See ``LandscapePlayer`` and `onChange(of: onStage)`.
     @AppStorage(LandscapePlayer.key) private var landscapeStyle = LandscapePlayer.initial
@@ -208,29 +213,26 @@ struct RootView: View {
     /// Whether the phone on its side shows the Modern player instead of the stage.
     private var sidewaysPlayer: Bool { onStage && landscapeStyle == .modern }
 
-    /// Whether the Modern player was on its side a moment ago. It stays true for ``turnSettles``
-    /// after the phone turns back upright. See ``pagesHidden``.
-    @State private var sidewaysLately = false
+    /// The size class the phone was turned to, ``turnSettles`` after the turn. While it differs
+    /// from ``vertical`` the phone is turning. See ``pagesHidden``.
+    @State private var settledVertical: UserInterfaceSizeClass?
 
     /// How long the system's animation of a turn takes, with a margin.
     private static let turnSettles: Duration = .milliseconds(600)
 
-    /// **Whether the pages under the player are hidden: while the Modern player is on its side,
-    /// and while the phone turns back from it.**
+    /// **Whether the pages under the player are hidden: while the phone turns with the player up.**
     ///
     /// The pages are laid out again for the new size during the turn, and they slide and jump
     /// while they do so. The player does not cover them all the way through the system's
     /// animation, so without this they show around it and through it. Hidden, they are neither
     /// seen nor drawn, and the player is the only thing that turns.
     ///
-    /// On the way into landscape the value turns true in the same update as the size, because
-    /// ``sidewaysPlayer`` does. On the way back that is already false, so ``sidewaysLately``
-    /// keeps the pages hidden until the turn has finished, but only while the player is up and at
-    /// rest: a player that is put away or pulled down shows the page under it. A player put away
-    /// on its side leaves nothing under it until the phone is upright again, because the pages
-    /// are not drawn for landscape.
+    /// The value turns true in the same update as the size, because ``vertical`` changes in it,
+    /// and stays true until the turn has finished (``settledVertical``). Only while the player is
+    /// up and at rest: a player that is put away or pulled down shows the page under it, and a
+    /// player raised from the mini player on a phone already on its side rises over the pages.
     private var pagesHidden: Bool {
-        sidewaysPlayer || (sidewaysLately && playing.up && playing.putDown == 0)
+        playing.up && playing.putDown == 0 && vertical != settledVertical
     }
 
     /// Which lists are open on the playlists tab. This stack is separate, so that a playlist
@@ -348,6 +350,10 @@ struct RootView: View {
 
     enum RadioStep: Hashable {
         case tuner
+
+        /// A station group's page, by the group's id. A group that is gone from the rules opens
+        /// nothing. See ``StationGroupPage``.
+        case group(String)
     }
 
     /// The genres wall, built once for each library. See ``ReadGenres``.
@@ -421,6 +427,8 @@ struct RootView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // Whether the pages are laid out on their side, from the app's own size. See ``SideLayout``.
+        .onGeometryChange(for: Bool.self, of: { SideLayout.applies(to: $0.size) }) { pagesSideways = $0 }
         // Start radio, on every song menu and home's radio entries. See `StartRadio`.
         .environment(\.startRadio, { [model] track in model.startRadio(track) })
         // Download song, on the song menus of the listener's own songs. See ``SongDownloads``.
@@ -466,7 +474,8 @@ struct RootView: View {
         // removes the app from the screen, so dragging the grip would show the window's black
         // background and not the library. The part that moves with the finger needs something
         // behind it. The stage is declared after this overlay, so it draws over the player.
-        // `onStage` relies on this order when it puts the player away.
+        // `onStage` relies on this order: the player stays up under the stage, so turning the phone
+        // back shows the upright player.
         .overlay {
             if playing.up {
                 OwnReads { playerSheet }
@@ -478,7 +487,8 @@ struct RootView: View {
                     // top when a tap on the grip put the player away. Only one animation moves
                     // the player, so two animations never take it to different places with
                     // different timing, and no sheet animation has to finish before it closes.
-                    .environment(\.roomsRest, pausedAWhile)
+                    // Its room rests under the stage, where nobody sees it.
+                    .environment(\.roomsRest, pausedAWhile || staged)
                     .transition(.belowWindow)
             }
         }
@@ -541,44 +551,26 @@ struct RootView: View {
         }
         .onChange(of: onStage) { _, now in
             // **Modern: the player itself turns with the phone**, laid out for landscape
-            // (`sidewaysPlayer`), and the stage is not shown. The player is raised if it was not
-            // up, and it stays up when the phone turns back, so turning back shows the upright
-            // player.
-            //
-            // **It is raised at once, without its slide from the foot of the screen.** The phone
-            // is turning, and a sheet that slides up during the turn shows the pages around it.
+            // (`sidewaysPlayer`), and the stage is not shown.
             if now && landscapeStyle == .modern {
-                var atOnce = Transaction()
-                atOnce.disablesAnimations = true
-                withTransaction(atOnce) { playing.raise() }
                 withAnimation(.easeOut(duration: 0.25)) { staged = false }
                 return
             }
 
-            // Classic: the stage is declared after the player and so draws over it, but the player
-            // is also put away and is not left under the stage. Turning the phone back therefore
-            // shows the tab that the player was opened from. The Uno app differs: it returns to the
-            // player.
-            if now { playing.putAway() }
-
+            // Classic: the stage draws over the player, which stays up under it. Turning the
+            // phone back shows the upright player; closing the stage puts the player away and
+            // shows the pages on their side.
             withAnimation(.easeOut(duration: 0.25)) { staged = now }
         }
-        // Keeps the pages hidden while the phone turns back from the Modern player. See
-        // ``pagesHidden``.
-        .task(id: sidewaysPlayer) {
-            guard !sidewaysPlayer else {
-                sidewaysLately = true
+        // The size class the turn ends on, once the turn has finished. See ``pagesHidden``.
+        .task(id: vertical) {
+            guard settledVertical != nil else {
+                settledVertical = vertical
                 return
             }
             try? await Task.sleep(for: Self.turnSettles)
             guard !Task.isCancelled else { return }
-            sidewaysLately = false
-        }
-        // **A Modern player put away on its side turns the phone back.** The pages under the
-        // player are drawn for an upright phone. The player's menu puts it away to open the album
-        // page, the artist page or the playlist picker, and those must not be shown on their side.
-        .onChange(of: playing.up) { _, up in
-            if !up && sidewaysPlayer { StageOrientation.requestPortrait() }
+            settledVertical = vertical
         }
         // The opening screen (`Opening`), over everything until the sign-in form is up or the home
         // screen has drawn what it opens on, then faded away. Once per launch: a later read of the
@@ -620,6 +612,9 @@ struct RootView: View {
         // Power Mode reaches every view at once. Set below the overlays for the same reason as
         // above: the player is one of them.
         .environment(\.motionPlan, MotionPlan(saving: PowerSaving.shared.isOn))
+        // Whether the pages are on their side. Set below the overlays for the same reason: the
+        // welcome is one of them.
+        .environment(\.sideLayout, pagesSideways)
     }
 
     var body: some View {
@@ -675,6 +670,8 @@ struct RootView: View {
             .animation(.easeOut(duration: 0.3), value: people.count)
             // Set on the cover's own content, as on the Feed tab, so a mention on any page over the app opens.
             .environment(\.openMention, openMention)
+            // The profile pages lay themselves out for a phone on its side.
+            .environment(\.sideLayout, pagesSideways)
             // The same for the recommendations and the favourites: their covers, their taps, and the long-press
             // menus of the stations.
             .environment(\.albumCover, albumCover)
@@ -897,11 +894,12 @@ struct RootView: View {
 
     /// Whether the first-run hints may show now: after the welcome, over the reader's own
     /// collection, and not while the wait mark, the opening screen, the stage or a picker is up,
-    /// nor while the phone is on its side (the Modern player has no grip to point at).
+    /// nor while the phone is on its side (the Modern player has no grip to point at, and the
+    /// hints point at the upright tab bar). They wait until the phone is upright again.
     private var coachAllowed: Bool {
         FirstRun.shared.welcomed && model.standing == .showing && model.viewing.isOwn
-            && !covering && !opening && !staged && !onStage && !model.pickingLibrary
-            && model.filing == nil
+            && !covering && !opening && !staged && !onStage && !pagesSideways
+            && !model.pickingLibrary && model.filing == nil
     }
 
     /// The welcome's supporter ask: for an account the quota says does not pay (a closed beta tester
@@ -977,17 +975,14 @@ struct RootView: View {
                                 canPlay: { playable.canPlay($0.key) })
     }
 
-    /// Whether the stage should be shown: the phone is turned and a record is loaded. A stage
-    /// with nothing loaded is a black screen with a wordmark, so a turned phone with nothing
-    /// loaded keeps the tab it was on.
-    private var onStage: Bool { vertical == .compact && loadedNow }
+    /// Whether the stage, or the Modern player on its side, should be shown: the phone is turned,
+    /// a record is loaded and the player is up. A stage with nothing loaded is a black screen with
+    /// a wordmark. Turned with the player down, the pages are laid out on their side instead
+    /// (``pagesSideways``).
+    private var onStage: Bool { vertical == .compact && loadedNow && playing.up }
 
-    /// Whether a record or a station is loaded. This is the second condition for the stage, and
-    /// the only reason for the app to be in landscape.
-    ///
-    /// One property serves both uses, so the rule that lets the phone rotate and the screen it
-    /// rotates to cannot disagree. An app that is allowed into landscape with nothing to show
-    /// there would show a black screen with a wordmark.
+    /// Whether a record or a station is loaded. This is a condition for the stage, and it lets go
+    /// of a portrait asked for by the stage's key when the music stops (``StageOrientation``).
     ///
     /// **Read only in ``playerWatch``.** It reads the player, which changes on every change of
     /// track. The shell reads ``loadedNow``, which changes only when this answer does.
@@ -1163,6 +1158,10 @@ struct RootView: View {
                 }
         }
         .onPreferenceChange(ChromeHeight.self) { chrome = $0 }
+        // On its side, the tabs stand in a rail at the leading edge, over the pages, which keep
+        // clear of it. See ``SideLayout``.
+        .tabRail(pagesSideways, showing: Binding(get: { tab }, set: { tab = $0 }),
+                 onAgain: { backToFirstPage(of: $0) })
         // Which records can be played now, for every tile and row that is greyed. See
         // ``PlayableHere``.
         .environment(\.rpmPlayable, PlayableHere(isOnline: model.reading.isOnline,
@@ -1290,7 +1289,9 @@ struct RootView: View {
                           onAgain: { Task { await model.findSpeakers() } },
                           onClose: close)
                           .task { await model.findSpeakers() })
-                  })
+                  },
+                  // The stage goes with the player under it, and the pages show on their side.
+                  onClose: { playing.putAway() })
     }
 
     /// The mini player and the tab bar. Built in a view of its own, because it reads the record
@@ -1302,9 +1303,9 @@ struct RootView: View {
                   onOpen: { playing.raise() })
     }
 
-    /// What the shell does when the player changes: it rests the rooms after a pause, lets the
-    /// phone turn while something is loaded, puts the player away when the music ends, and stops
-    /// the opening sound.
+    /// What the shell does when the player changes: it rests the rooms after a pause, lets go of
+    /// an asked-for portrait when the music stops, puts the player away when the music ends, and
+    /// stops the opening sound.
     ///
     /// **In a view of its own, and not on ``body``.** These read the player, which changes on
     /// every change of track and on every play and pause. Read in ``body``, each change would run
@@ -1324,16 +1325,13 @@ struct RootView: View {
                     guard !Task.isCancelled else { return }
                     pausedAWhile = true
                 }
-                // **The app rotates only while there is something to rotate to.** The other
-                // screens are designed for an upright phone, so landscape is allowed only while a
-                // record is loaded. When the music stops, a phone held sideways is asked to turn
-                // back, so it is not left on a screen that was not designed for landscape. The
-                // Uno app has the same rule. See `StageOrientation`.
+                // When the music stops, a portrait asked for by the stage's key is let go, so the
+                // app follows the phone again. See `StageOrientation`.
                 //
                 // The answer is also kept in `loadedNow`, which is what the shell reads.
                 .onChange(of: loaded, initial: true) { _, now in
                     loadedNow = now
-                    StageOrientation.allow(landscape: now)
+                    StageOrientation.allow(loaded: now)
                 }
                 // **When playback ends**, the player is put away and the tab shown is the one
                 // that the music came from: the library for a record, the radio for a station.
@@ -1528,8 +1526,8 @@ struct RootView: View {
             radioHome
                 .toolbar(.hidden, for: .navigationBar)
                 .footRoom(chrome, .insideAStack)
-                .navigationDestination(for: RadioStep.self) { _ in
-                    tuner.footRoom(chrome, .insideAStack)
+                .navigationDestination(for: RadioStep.self) { step in
+                    radioPage(step).footRoom(chrome, .insideAStack)
                 }
         }
         // Run each time the radio is shown and when another library is opened, so that
@@ -1541,19 +1539,59 @@ struct RootView: View {
 
     /// The radio tab's first page. See ``RadioHome``.
     private var radioHome: some View {
-        RadioHome(heard: model.radioShelves.heard, local: model.radioShelves.local,
+        RadioHome(heard: model.radioShelves.heard, heardRows: model.radioShelves.heardRows,
+                  local: model.radioShelves.local,
                   popular: model.radioShelves.popular, saved: model.savedStations,
+                  savedAt: model.saved.savedAt,
                   covers: covers,
                   onScreen: tab == .radio && radioPath.isEmpty,
-                  stationsOf: { await model.radioShelves.stations(of: $0) },
+                  // Counted once per process: every call gives the same number.
+                  launch: Self.countLaunch(),
+                  stationsOf: { await model.radioShelves.stations(of: $0, country: $1) },
+                  stationsIn: { await model.radioShelves.stations(in: $0) },
                   onTune: { model.tune($0) },
-                  onOpenTuner: { radioPath.append(.tuner) })
+                  onOpenTuner: { radioPath.append(.tuner) },
+                  onOpenGroup: { radioPath.append(.group($0.id)) })
             // Each time the home is shown: what is out of date is read again, and the rules on
             // which stations are hidden, at most once an hour.
             .task {
                 model.radioShelves.refresh()
                 await model.radioState.refresh()
             }
+    }
+
+    /// A page over the radio's home: the tuner, or a station group's page.
+    @ViewBuilder
+    private func radioPage(_ step: RadioStep) -> some View {
+        switch step {
+        case .tuner: tuner
+        case .group(let id): groupPage(id)
+        }
+    }
+
+    /// A station group's page. It reads the player, so it is built in a view of its own. See
+    /// ``OwnReads``.
+    private func groupPage(_ id: String) -> some View {
+        OwnReads { groupPageContent(id) }
+            .toolbar(.hidden, for: .navigationBar)
+    }
+
+    @ViewBuilder
+    private func groupPageContent(_ id: String) -> some View {
+        let rules = model.radioState.rules
+        if let group = rules.group(id) {
+            StationGroupPage(group: group, others: rules.others(than: group),
+                             saved: model.savedStations, covers: covers,
+                             tuned: model.player.station?.uuid,
+                             stationsIn: { await model.radioShelves.stations(in: $0) },
+                             onTune: { model.tune($0) },
+                             onSave: { model.save($0) },
+                             onOpenGroup: { radioPath.append(.group($0.id)) },
+                             onBack: { if !radioPath.isEmpty { radioPath.removeLast() } })
+        } else {
+            // The group is gone from the rules: the page closes itself.
+            Color.clear.onAppear { if !radioPath.isEmpty { radioPath.removeLast() } }
+        }
     }
 
     /// The tuner: the dial, the search and the full list of stations. See ``RadioPage``.

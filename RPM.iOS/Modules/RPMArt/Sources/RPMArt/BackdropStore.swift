@@ -134,6 +134,11 @@ public actor BackdropStore {
     /// main face is clear is the picture. If none is clear, the first backdrop is used, which is cut to put its
     /// face in the clear. A square with a covered face is used only when there is nothing else.
     ///
+    /// **A frame at least ``wideFrame`` times as wide as it is tall takes the backdrop first**, as the home
+    /// banner and the artist's band are on a phone on its side. A square cut to that frame keeps only a thin strip
+    /// of its height, often just a pair of eyes. The squares follow there if the artist has no backdrop or it will
+    /// not download. Upright frames are narrower, so they are unchanged.
+    ///
     /// This is not part of the set. ``backdrop(artist:album:at:cutFor:)`` indexes the backdrops only. A square
     /// can therefore never be paged to on the stage, or remembered as the artist's pick.
     public func portrait(artist: String?, album: String?, cutFor scene: ArtScene) async -> CGImage? {
@@ -151,6 +156,14 @@ public actor BackdropStore {
         // it again.
         var allRead = true
         var covered: URL?
+
+        // A wide frame: the first backdrop, cut around its faces, before the squares.
+        let wideFirst = scene.aspect >= Self.wideFrame
+        if wideFirst, let backdrop = said.backdrops.first,
+           let picture = await fetch(backdrop, cutFor: scene, fit: .findTheFace) {
+            if !said.partial { portraits[ask] = Portrait(url: backdrop, fit: .findTheFace) }
+            return picture
+        }
 
         for square in said.squares.prefix(Self.squaresRead) {
             guard let data = await bytes(square),
@@ -178,7 +191,7 @@ public actor BackdropStore {
             return picture
         }
 
-        if let backdrop = said.backdrops.first,
+        if !wideFirst, let backdrop = said.backdrops.first,
            let picture = await fetch(backdrop, cutFor: scene, fit: .findTheFace) {
             // A list that is only part of one may lack a square the whole list has.
             if allRead && !said.partial { portraits[ask] = Portrait(url: backdrop, fit: .findTheFace) }
@@ -190,6 +203,10 @@ public actor BackdropStore {
         guard let covered else { return nil }
         return await fetch(covered, cutFor: scene, fit: .fillFromTop)
     }
+
+    /// The shape, width over height, from which a frame takes the backdrop before the squares. See
+    /// ``portrait(artist:album:cutFor:)``.
+    static let wideFrame: Double = 1.6
 
     /// How many of an artist's squares are read for where the face is. Each one read is one download, on the
     /// user's data. This uses the chooser's own limit.

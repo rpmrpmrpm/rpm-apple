@@ -77,8 +77,9 @@ public struct NowPlayingSheet: View {
 
     /// **Whether the player is shown, and its current position.** One value is used for both
     /// opening and closing the player, and the owner of the sheet holds it. See ``ScreenPull``,
-    /// which explains why it is not two values.
-    @Binding private var pull: ScreenPull
+    /// which explains why it is not two values. Not private: the player on its side has a key that
+    /// puts it away (`NowPlayingSheet+Sideways.swift`).
+    @Binding var pull: ScreenPull
 
     /// The two actions for what is playing. Nil when the caller has nowhere to send them.
     ///
@@ -914,11 +915,15 @@ public struct NowPlayingSheet: View {
     /// The play key is in the exact centre of the screen, where a thumb can find it without
     /// looking, with the previous and next keys on either side. Nothing else is in this row: stop
     /// is a hold of the play key, not a separate key. `scale` sizes the keys and their gaps.
+    ///
+    /// On a station the previous and next keys are not shown, because a station has no queue.
+    /// The play key stays in the centre. The upright player and the player on its side both draw
+    /// this row.
     func transport(scale s: CGFloat) -> some View {
         HStack(spacing: 24 * s) {
-            key(Glyph.backward, 22 * s, edge: 56 * s) { Task { await player.previous() } }
-                .opacity(player.onTheRadio ? 0.3 : 1)
-                .disabled(player.onTheRadio)
+            if !player.onTheRadio {
+                key(Glyph.backward, 22 * s, edge: 56 * s) { Task { await player.previous() } }
+            }
 
             // **The glyph shows what was requested, not what is coming out.** During the second
             // that a track needs to open the engine, nothing is playing yet, so `isPlaying` is
@@ -946,9 +951,11 @@ public struct NowPlayingSheet: View {
                     }
             }
 
-            key(Glyph.forward, 22 * s, edge: 56 * s) { Task { await player.next() } }
-                .opacity(player.hasNext ? 1 : 0.3)
-                .disabled(!player.hasNext)
+            if !player.onTheRadio {
+                key(Glyph.forward, 22 * s, edge: 56 * s) { Task { await player.next() } }
+                    .opacity(player.hasNext ? 1 : 0.3)
+                    .disabled(!player.hasNext)
+            }
         }
     }
 

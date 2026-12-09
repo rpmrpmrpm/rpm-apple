@@ -115,6 +115,9 @@ public struct ThreadPage: View {
 
             box
         }
+        // On a phone on its side the content keeps to a column in the middle, and the ground still
+        // fills the screen. See ``SwiftUI/View/sheetColumn()``.
+        .sheetColumn()
         .background { PageGroundView(wire: ground) }
     }
 

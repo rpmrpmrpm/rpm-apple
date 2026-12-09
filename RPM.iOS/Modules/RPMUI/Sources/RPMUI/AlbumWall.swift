@@ -14,6 +14,10 @@ import RPMDesign
 /// cold. The `LazyVGrid` is much shorter and needs no UIKit bridge, so it is used. If a
 /// library turns up that it cannot hold, a collection view is the alternative.
 public struct AlbumWall: View {
+    /// Whether the pages are on their side: the wall then has more, smaller covers
+    /// (``SideLayout/wall(stride:most:sideways:)``).
+    @Environment(\.sideLayout) private var sideways
+
     private let albums: [CloudAlbum]
     private let covers: any CoverStore
     private let targetStride: Double
@@ -70,12 +74,13 @@ public struct AlbumWall: View {
             // wall measured against the whole screen and then inset lays out cards
             // wider than the columns holding them. ``WallLayout/wall`` is the one
             // place that arithmetic lives, and the one place it is tested.
+            let fit = SideLayout.wall(stride: targetStride, most: Self.maxColumns, sideways: sideways)
             let (columns, art) = WallLayout.wall(
                 available: geometry.size.width,
-                targetStride: targetStride,
+                targetStride: fit.stride,
                 edge: Self.edge,
                 gutter: Self.gutter,
-                maxColumns: Self.maxColumns,
+                maxColumns: fit.most,
                 minColumns: Self.minColumns)
 
             LazyGridWall(albums: albums, covers: covers, columns: columns,

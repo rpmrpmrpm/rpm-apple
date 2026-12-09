@@ -27,20 +27,31 @@ public struct RPMChrome: View {
         self.onOpen = onOpen
     }
 
+    /// Whether the pages are on their side. The tabs are then in the rail at the leading edge
+    /// (``RPMTabRail``), and this draws only the mini player. See ``SideLayout``.
+    @Environment(\.sideLayout) private var sideways
+
     public var body: some View {
         VStack(spacing: 8) {
             if MiniPlayer.hasSomethingToSay(player) {
                 MiniPlayer(player: player, art: art, onOpen: onOpen)
                     .rpmGlass(Capsule())
                     .coachTarget(.miniPlayer)
+                    // On its side it floats along the foot of the pages, beside the rail, no wider
+                    // than ``SideLayout/miniMost``.
+                    .frame(maxWidth: sideways ? SideLayout.miniMost : .infinity)
             }
 
-            RPMTabBar(showing: $showing, onAgain: onAgain)
+            if !sideways {
+                RPMTabBar(showing: $showing, onAgain: onAgain)
+            }
         }
-        .padding(.horizontal, Self.edge)
+        .frame(maxWidth: .infinity)
+        .padding(.leading, sideways ? SideLayout.room + Self.edge : Self.edge)
+        .padding(.trailing, Self.edge)
         // The shapes stand `gapBelow` above the bottom edge of the screen. This is inside the
         // home indicator's inset, not above all of it, as the system tab bar does.
-        .padding(.bottom, Self.gapBelow - RPMSafeArea.bottom)
+        .padding(.bottom, Self.foot)
         // The height of the foot, for the pages that a `safeAreaInset` cannot reach. It is
         // measured after the padding above, because a page has to clear the box that the chrome
         // really occupies.
@@ -61,4 +72,9 @@ public struct RPMChrome: View {
     @MainActor private static var gapBelow: CGFloat {
         RPMSafeArea.bottom > 0 ? edge : 8
     }
+
+    /// Where the foot of the chrome's shapes is, measured up from the foot of the safe area. It is
+    /// below zero on a phone with a home indicator: the shapes reach into its inset. The rail of
+    /// tabs on a phone on its side ends here too, level with the mini player's foot.
+    @MainActor static var foot: CGFloat { gapBelow - RPMSafeArea.bottom }
 }

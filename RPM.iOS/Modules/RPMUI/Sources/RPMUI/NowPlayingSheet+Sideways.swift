@@ -14,7 +14,8 @@ import RPMDesign
 ///
 /// - The left holds the cover, with the spectrum beside it.
 /// - The right holds the text and the keys, in one column.
-/// - The top right holds the cast key and, to its left, the visualiser key.
+/// - The top right holds the cast key and, to its left, the visualiser key. The top left holds
+///   the key that puts the player away: the pages under it are laid out on their side.
 /// - Behind all of it is the room, or the look chosen with the visualiser key, darker towards the
 ///   right so the text can be read.
 ///
@@ -108,6 +109,28 @@ extension NowPlayingSheet {
             speakerKey(scale: laid.scale, margin: 0)
                 .placed(laid.cast, in: laid)
         }
+
+        closeKey(scale: laid.scale)
+            .placed(closeFrame(laid), in: laid)
+    }
+
+    /// Puts the player away. The pages under it are laid out on their side, with the tabs in a
+    /// rail, so the phone need not be turned to reach them.
+    private func closeKey(scale s: CGFloat) -> some View {
+        Button { pull.putAway() } label: {
+            Text(Glyph.close)
+                .font(RPMFont.icon(15 * s))
+                .foregroundStyle(RPMInk.white(0xB8 / 255))
+        }
+        .buttonStyle(RPMGlassKey(edge: 40 * s))
+        .accessibilityLabel(Loc.get("About_Close"))
+    }
+
+    /// The close key's place: the cast key's, mirrored to the leading side, and kept inside the
+    /// safe area.
+    private func closeFrame(_ laid: SidewaysLayout) -> CGRect {
+        let x = max(laid.width - laid.cast.maxX, laid.safe.minX)
+        return CGRect(x: x, y: laid.cast.minY, width: laid.cast.width, height: laid.cast.height)
     }
 
     /// The look chosen with the visualiser key, or nil for the room.

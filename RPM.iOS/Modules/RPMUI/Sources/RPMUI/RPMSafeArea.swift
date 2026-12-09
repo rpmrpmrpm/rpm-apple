@@ -25,6 +25,13 @@ enum RPMSafeArea {
         keyWindow?.safeAreaInsets.top ?? 0
     }
 
+    /// What the phone keeps clear at its left edge: the sensor housing on a phone on its side, and
+    /// zero upright or on a phone with a home button. The rail of tabs stands close beside it
+    /// (``SideLayout``).
+    @MainActor static var leading: CGFloat {
+        keyWindow?.safeAreaInsets.left ?? 0
+    }
+
     /// The window itself. SwiftUI's `.global` coordinates are measured against it, so it is the
     /// one frame in which a picture drawn by several different containers can be laid out. See
     /// `VinylGround`.
@@ -86,10 +93,18 @@ private struct FootRoom: ViewModifier {
     /// How far up the screen the keyboard reaches, in points. Zero while it is down.
     @State private var keys: CGFloat = 0
 
+    /// Whether the pages are on their side, with the rail of tabs at their leading edge.
+    @Environment(\.sideLayout) private var sideways
+
     func body(content: Content) -> some View {
         content
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 Color.clear.frame(height: mine)
+            }
+            // On its side, the page keeps clear of the rail of tabs. An inset and not a padding, so
+            // the page's ground, which ignores the safe area, runs on under the rail.
+            .safeAreaInset(edge: .leading, spacing: 0) {
+                Color.clear.frame(width: sideways ? SideLayout.room : 0)
             }
             .environment(\.keyboardRoom, theirs)
             .keyboardReach(into: $keys)

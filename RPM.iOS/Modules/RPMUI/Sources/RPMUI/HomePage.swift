@@ -817,8 +817,10 @@ struct HomePicksRow: View {
         let lines = panels.map(\.count).max() ?? 0
 
         return GeometryReader { box in
+            // No wider than ``SideLayout/panelMost``: on a phone on its side two panels stand side
+            // by side.
             let strip = PanelStrip(screen: box.size.width, margin: RPMLayout.margin,
-                                   peek: Self.peek, panels: panels.count)
+                                   peek: Self.peek, panels: panels.count, most: SideLayout.panelMost)
 
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: Self.panelsApart) {

@@ -46,8 +46,11 @@ public enum HomeBannerMetrics {
     /// **This is asked with the overhang, not without it,** because the crop decides where a
     /// face lands. A crop made for 352 points and drawn at 500 would push the face into the
     /// clear area behind the status bar.
-    public static func clearBottom(above overhang: Double) -> Double {
-        let plate = height(above: overhang)
+    ///
+    /// `base` is the plate's height without the overhang: ``height``, or a lower plate on a phone on
+    /// its side.
+    public static func clearBottom(above overhang: Double, base: Double = HomeBannerMetrics.height) -> Double {
+        let plate = height(above: overhang, base: base)
         return min(1, max(0.2, (plate - sleeveBand) / plate))
     }
 
@@ -55,9 +58,10 @@ public enum HomeBannerMetrics {
     /// behind the status bar by the overhang. So the top `statusBar` points of it are behind
     /// the clock and the Dynamic Island. The value is 0 for a card with no overhang, because
     /// that card starts below the bar.
-    public static func clearTop(statusBar: Double, above overhang: Double) -> Double {
+    public static func clearTop(statusBar: Double, above overhang: Double,
+                                base: Double = HomeBannerMetrics.height) -> Double {
         let covered = min(max(0, statusBar), max(0, overhang))
-        return min(0.5, covered / height(above: overhang))
+        return min(0.5, covered / height(above: overhang, base: base))
     }
 
     // ── the reflection under the card ──
@@ -102,5 +106,10 @@ public enum HomeBannerMetrics {
     /// The overhang is measured, not fixed here. It is the status bar and the heading, and
     /// both differ by phone. A negative overhang is a reading taken before there is a window.
     /// It gives the same card as no overhang at all.
-    public static func height(above overhang: Double) -> Double { height + max(0, overhang) }
+    ///
+    /// `base` is the plate without the overhang: ``height`` upright, and a lower plate on a phone on
+    /// its side, where the screen is short.
+    public static func height(above overhang: Double, base: Double = HomeBannerMetrics.height) -> Double {
+        base + max(0, overhang)
+    }
 }

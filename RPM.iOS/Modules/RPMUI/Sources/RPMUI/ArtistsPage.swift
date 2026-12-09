@@ -91,6 +91,10 @@ public struct ArtistsPage: View {
     /// The pinned artists and the long-press menus. See ``Holds``.
     @Environment(Holds.self) private var holds: Holds?
 
+    /// Whether the pages are on their side: the wall then has more, smaller boxes
+    /// (``SideLayout/wall(stride:most:sideways:)``).
+    @Environment(\.sideLayout) private var sideways
+
     public var body: some View {
         VStack(spacing: 0) {
             VStack(spacing: 0) {
@@ -262,12 +266,14 @@ public struct ArtistsPage: View {
 
     private var boxes: some View {
         GeometryReader { geometry in
+            let fit = SideLayout.wall(stride: pinching ?? Self.bounded(stride), most: Self.maxColumns,
+                                      sideways: sideways)
             let (columns, width) = WallLayout.wall(
                 available: geometry.size.width,
-                targetStride: pinching ?? Self.bounded(stride),
+                targetStride: fit.stride,
                 edge: AlbumWall.edge,
                 gutter: Self.gutter,
-                maxColumns: Self.maxColumns,
+                maxColumns: fit.most,
                 minColumns: 1)
 
             // Read once for the grid and the read-ahead: it sorts and filters the wall.

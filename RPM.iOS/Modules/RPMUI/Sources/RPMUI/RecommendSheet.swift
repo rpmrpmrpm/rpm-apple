@@ -78,6 +78,9 @@ public struct RecommendSheet: View {
                 picker
             }
         }
+        // On a phone on its side the content keeps to a column in the middle, and the ground still
+        // fills the screen. See ``SwiftUI/View/sheetColumn()``.
+        .sheetColumn()
         .background { PageGroundView(wire: "") }
         .confirmationDialog(Loc.get("Feed_MayOffendTitle"), isPresented: $offending, titleVisibility: .visible) {
             Button(Loc.get("Feed_PostAnyway"), role: .destructive) { send(ask: false) }

@@ -26,8 +26,10 @@ public struct PanelStrip: Equatable, Sendable {
     ///   - peek: how much of the next panel shows past the right-hand margin. It is not taken off a
     ///     single panel, which has no next panel to show.
     ///   - panels: how many there are.
-    public init(screen: Double, margin: Double, peek: Double, panels: Int) {
-        width = max(0, screen - 2 * margin - (panels > 1 ? peek : 0))
+    ///   - most: the widest a panel is drawn. On a wide screen, such as a phone on its side, two
+    ///     panels then stand side by side and the lines stay short enough to read.
+    public init(screen: Double, margin: Double, peek: Double, panels: Int, most: Double = .infinity) {
+        width = min(max(0, screen - 2 * margin - (panels > 1 ? peek : 0)), most)
         leading = margin
         trailing = max(margin, screen - margin - width)
     }

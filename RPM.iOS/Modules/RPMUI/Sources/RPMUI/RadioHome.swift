@@ -9,17 +9,29 @@ import RPMArt
 
 /// The radio tab's first page, built like home (``HomePage``). From the top:
 ///
-/// - **The banner**: the stations heard most and the local stations, one of each in turn
-///   (``RadioHomePicks/banner(heard:local:most:dressed:)``), the stations with both a card picture
-///   and a description from the admin first. Each card shows its card picture, or else stands on
-///   its station's room, as home's radio card does. It says why the station is there, and under
-///   the name the station's description, or else its genre and country.
-/// - **Quick selection**, drawn as home's is: the stations the person pinned, then their saved
-///   stations, then stations suggested from the genres they listen to
-///   (``RadioHomePicks/quick(pinned:saved:suggested:most:)``). A long press on any station pins it
-///   here (``Holds``).
-/// - **A row of the saved stations**: every one of them, in the order they were saved, drawn as
-///   the local stations are. Left out while there are none.
+/// - **The banner** (``RadioHomePicks/banner(heard:staff:others:othersWhy:most:dressed:)``): two of
+///   the stations heard most ("On repeat"), two of the stations the staff suggest, a different two
+///   each day (``RadioHomePicks/staff(_:day:)``), and for the rest stations suggested from the
+///   person's taste, one of each in turn. While there is no taste to go by, the local stations
+///   stand in for the suggestions. From each of these, the stations with a card picture of their
+///   own are taken first, from anywhere in the list, and those that also have a description from
+///   the admin before the others; they also come first on the banner. Each card shows its card
+///   picture, or else stands on its station's room, as home's radio card does. It says why the
+///   station is there, and under the name the station's description, or else its genre and
+///   country.
+/// - **Quick selection**, drawn as home's is
+///   (``RadioHomePicks/quick(pinned:saved:suggested:most:savedMost:)``): the stations the person
+///   pinned, then the three saved stations they hear most, then the rest of the suggestions from
+///   their taste: the genres they listen to, from their own country, with a station from another
+///   country after every two (``RadioHomePicks/suggested(home:abroad:country:known:most:)``). A
+///   long press on any station pins it here (``Holds``).
+/// - **A row of the saved stations**: every one of them, the one saved or heard most recently
+///   first (``RadioHomePicks/savedRow(_:savedAt:heard:)``), drawn as the local stations are. Left
+///   out while there are none.
+/// - **Suggested by staff**: one of the groups of stations the admin marked as a suggestion, a
+///   different one on each launch of the app (``RadioHomePicks/staffGroup(_:launch:)``), as a
+///   glass card with the group's banner picture and a row of its stations over the foot of the
+///   card (``StaffPicks``). Left out while there are none.
 /// - **A row of local stations**: the most played stations of the listener's country. Left out
 ///   when the directory has none for that country: the stations read then are the world's, and the
 ///   last row already shows those.
@@ -31,10 +43,13 @@ import RPMArt
 /// The page is dressed in the front card's colours, as home is (``BannerDress``).
 ///
 /// It draws what it is given and reads nothing itself, except a genre's stations for the
-/// suggestions (`stationsOf`).
+/// suggestions (`stationsOf`) and a suggested group's stations (`stationsIn`).
 public struct RadioHome: View {
-    /// The stations heard most on every device, the most heard first.
+    /// The stations heard on every device, the most heard first.
     private let heard: [RadioStation]
+
+    /// The same stations with when each was last heard. See ``RadioShelves/heardRows``.
+    private let heardRows: [RadioListens.Listen]
 
     /// The local stations as last read. See ``RadioShelves/Local``.
     private let local: RadioShelves.Local
@@ -46,33 +61,55 @@ public struct RadioHome: View {
     /// Quick selection.
     private let saved: SavedStations
 
+    /// When each of the listener's own saved stations was saved (``RadioFavorites/savedAt``). A
+    /// shared collection's stations go by when they were heard alone.
+    private let savedAt: [String: Int64]
+
     private let covers: any CoverStore
 
     /// Whether this page is the one showing: the banner turns only then. See
     /// ``HomeBannerView``.
     private let onScreen: Bool
 
-    /// The directory's most played stations of one genre, for the suggestions. See
-    /// ``RadioShelves/stations(of:)``.
-    private let stationsOf: (String) async -> [RadioStation]
+    /// This launch of the app, counted from 1: it decides which suggested group is shown
+    /// (``RadioHomePicks/staffGroup(_:launch:)``).
+    private let launch: Int
+
+    /// The directory's most played stations of one genre, in one country or, with nil, in the
+    /// world, for the suggestions. See ``RadioShelves/stations(of:country:)``.
+    private let stationsOf: (String, String?) async -> [RadioStation]
+
+    /// A group's stations from the directory. See ``RadioShelves/stations(in:)``.
+    private let stationsIn: (StationGroup) async -> [RadioStation]
 
     private let onTune: (RadioStation) -> Void
     private let onOpenTuner: () -> Void
 
-    public init(heard: [RadioStation], local: RadioShelves.Local, popular: [RadioStation],
-                saved: SavedStations, covers: any CoverStore, onScreen: Bool,
-                stationsOf: @escaping (String) async -> [RadioStation],
+    /// Opens a suggested group's page (``StationGroupPage``).
+    private let onOpenGroup: (StationGroup) -> Void
+
+    public init(heard: [RadioStation], heardRows: [RadioListens.Listen], local: RadioShelves.Local,
+                popular: [RadioStation], saved: SavedStations, savedAt: [String: Int64],
+                covers: any CoverStore, onScreen: Bool, launch: Int,
+                stationsOf: @escaping (String, String?) async -> [RadioStation],
+                stationsIn: @escaping (StationGroup) async -> [RadioStation],
                 onTune: @escaping (RadioStation) -> Void,
-                onOpenTuner: @escaping () -> Void) {
+                onOpenTuner: @escaping () -> Void,
+                onOpenGroup: @escaping (StationGroup) -> Void) {
         self.heard = heard
+        self.heardRows = heardRows
         self.local = local
         self.popular = popular
         self.saved = saved
+        self.savedAt = savedAt
         self.covers = covers
         self.onScreen = onScreen
+        self.launch = launch
         self.stationsOf = stationsOf
+        self.stationsIn = stationsIn
         self.onTune = onTune
         self.onOpenTuner = onOpenTuner
+        self.onOpenGroup = onOpenGroup
     }
 
     /// What rpm hides and how it shows stations. Every list is drawn through these rules.
@@ -88,12 +125,32 @@ public struct RadioHome: View {
     @State private var dress: BannerDress?
 
     /// The directory's answers for the genres of the person's taste.
-    @State private var answers = Answers(genres: [], stations: [])
+    @State private var answers = Answers(ask: nil, home: [], abroad: [])
 
-    /// One list of stations for each genre, and the genres they answer. Kept together, so the
-    /// answers for one taste are never read as the answers for another.
-    private struct Answers: Equatable {
+    /// The directory's answers for the suggested groups' stations.
+    @State private var groupAnswers = GroupAnswers(groups: [], stations: [])
+
+    /// What the suggestions are asked for: the genres of the person's taste, and the listener's
+    /// country. `countryRead` is false until the local stations have been read, which tells the
+    /// country, or tells that it is not known.
+    private struct AnswersAsk: Hashable {
         let genres: [String]
+        let country: String?
+        let countryRead: Bool
+    }
+
+    /// One list of stations for each genre in the listener's country (`home`) and in the world
+    /// (`abroad`), and what they answer. Kept together, so the answers for one taste are never read
+    /// as the answers for another.
+    private struct Answers: Equatable {
+        let ask: AnswersAsk?
+        let home: [[RadioStation]]
+        let abroad: [[RadioStation]]
+    }
+
+    /// Each suggested group's stations as the directory lists them, and the groups they answer.
+    private struct GroupAnswers: Equatable {
+        let groups: [StationGroup]
         let stations: [[RadioStation]]
     }
 
@@ -103,17 +160,34 @@ public struct RadioHome: View {
     /// How many of the world's most played stations the last row shows.
     static let popularRow = 20
 
+    /// How many times the suggestions' genres are asked for while an answer is empty, and how long
+    /// apart. A failed read is not kept, so it is read again; an empty one is kept and costs nothing.
+    static let answerTries = 3
+    static let answerRetry: Duration = .seconds(10)
+
+    /// One suggested group and its stations as they are shown.
+    struct StaffPick {
+        let group: StationGroup
+        let stations: [RadioStation]
+    }
+
     /// Everything the page draws, worked out once per body.
     private struct Shown {
-        /// Every saved station, in the order they were saved.
+        /// Every saved station, the one saved or heard most recently first.
         let saved: [RadioStation]
         let local: [RadioStation]
         let popular: [RadioStation]
         let banner: [StationPick]
         let quick: [StationPick]
 
-        /// The genres the suggestions are asked for, most heard first.
-        let genres: [String]
+        /// The one suggested group shown on this launch, or nil.
+        let staffPick: StaffPick?
+
+        /// What the suggestions are asked for.
+        let ask: AnswersAsk
+
+        /// The groups the admin marked as suggestions, whose stations are read.
+        let suggestions: [StationGroup]
 
         /// Why each station on the banner is there, by uuid.
         let why: [String: StationWhy]
@@ -125,19 +199,20 @@ public struct RadioHome: View {
         // until that row has been read.
         var nearby: [RadioStation] = []
         var world: [RadioStation] = []
-        if case .read(let stations, let country) = local {
-            if country != nil { nearby = stations } else { world = stations }
+        var country: String?
+        if case .read(let stations, let code) = local {
+            country = code
+            if code != nil { nearby = stations } else { world = stations }
         }
 
         let localShown = Array(rules.shown(nearby).prefix(Self.localRow))
         let heardShown = rules.shown(heard)
-        // The stations the admin gave both a card picture and a description first: their cards
-        // are the best looking ones.
-        let banner = RadioHomePicks.banner(heard: heardShown, local: localShown) { station in
-            rules.cards.has(station) && station.edit?.description != nil
-        }
         let pinned = rules.shown(holds?.pinnedStations ?? [])
         let savedShown = rules.shown(saved.stations)
+        // The times saved are this person's own: another account's stations, on a shared
+        // collection, go by the listens alone.
+        let savedRow = RadioHomePicks.savedRow(savedShown, savedAt: saved.mayChange ? savedAt : [:],
+                                               heard: heardRows)
 
         // The person's own stations, the pinned and saved ones first: they decide a tie between
         // two genres.
@@ -147,22 +222,87 @@ public struct RadioHome: View {
                                                         localShown)
                                      .prefix(Self.popularRow))
 
-        // With no genres yet, the local and the world's stations stand in for the suggestions.
-        let from: [[RadioStation]]
-        if genres.isEmpty {
-            from = [localShown, popularShown]
-        } else if answers.genres == genres {
-            from = answers.stations.map { rules.shown($0) }
-        } else {
-            from = []
-        }
-        let suggested = RadioHomePicks.suggested(from, known: theirs)
-        let quick = RadioHomePicks.quick(pinned: pinned, saved: savedShown, suggested: suggested)
+        // Asked once the country is known, or known to be unknown, so the first suggestions are
+        // not all from abroad.
+        let ask = AnswersAsk(genres: genres, country: country, countryRead: local != .notRead)
+        let forYou = forYouStations(ask: ask, rules: rules, theirs: theirs, local: localShown,
+                                    popular: popularShown)
 
-        return Shown(saved: savedShown, local: localShown, popular: popularShown, banner: banner,
-                     quick: quick, genres: genres,
+        let suggested = rules.suggestedGroups
+        let picks = staffPicks(suggested, rules: rules)
+        let staffStations = RadioHomePicks.staff(picks.map(\.stations), day: Self.today())
+
+        // The stations with a card picture of their own first, those that also have a description
+        // from the admin before the others: their cards are the best looking ones. Until there is
+        // a taste to go by and its answers are in, the local stations fill the banner's last places.
+        let byTaste = !genres.isEmpty && !forYou.isEmpty
+        let banner = RadioHomePicks.banner(heard: heardShown, staff: staffStations,
+                                           others: byTaste ? forYou : localShown,
+                                           othersWhy: byTaste ? .forYou : .local) { station in
+            Self.dressed(station, rules)
+        }
+
+        // The quick selection does not repeat the banner's suggestions.
+        let savedQuick = RadioHomePicks.mostHeard(savedShown, heard: heardRows)
+        let quick = RadioHomePicks.quick(pinned: pinned, saved: savedQuick,
+                                         suggested: RadioHomePicks.without(forYou, banner.map(\.station)))
+
+        return Shown(saved: savedRow, local: localShown, popular: popularShown, banner: banner,
+                     quick: quick,
+                     staffPick: RadioHomePicks.staffGroup(picks, launch: launch),
+                     ask: ask, suggestions: suggested,
                      why: Dictionary(banner.map { ($0.station.uuid, $0.why) },
                                      uniquingKeysWith: { first, _ in first }))
+    }
+
+    /// Every suggestion from the person's taste, for the banner and the quick selection. With no
+    /// genres yet, the local stations and the world's stand in for the directory's answers. All of
+    /// them: the banner looks through them all for stations with a card picture, and the quick
+    /// selection takes as many of the rest as it has room for.
+    private func forYouStations(ask: AnswersAsk, rules: StationRules, theirs: [RadioStation],
+                                local: [RadioStation], popular: [RadioStation]) -> [RadioStation] {
+        if ask.genres.isEmpty {
+            return RadioHomePicks.suggested(home: [local], abroad: [popular], country: ask.country,
+                                            known: theirs, most: .max)
+        }
+        guard answers.ask == ask else { return [] }
+        return RadioHomePicks.suggested(home: answers.home.map { rules.shown($0) },
+                                        abroad: answers.abroad.map { rules.shown($0) },
+                                        country: ask.country, known: theirs, most: .max)
+    }
+
+    /// The suggested groups with their stations as they are shown, in the admin's order. A station
+    /// the admin hid is left out, and a group with no station left is left out too.
+    private func staffPicks(_ suggestions: [StationGroup], rules: StationRules) -> [StaffPick] {
+        guard groupAnswers.groups == suggestions else { return [] }
+        return zip(suggestions, groupAnswers.stations)
+            .map { StaffPick(group: $0.0, stations: rules.shown($0.1)) }
+            .filter { !$0.stations.isEmpty }
+    }
+
+    /// How good a station's card looks: 2 with a card picture and a description from the admin,
+    /// 1 with a card picture alone, 0 with neither. See
+    /// ``RadioHomePicks/banner(heard:staff:others:othersWhy:most:dressed:)``.
+    private static func dressed(_ station: RadioStation, _ rules: StationRules) -> Int {
+        guard rules.cards.has(station) else { return 0 }
+        return station.edit?.description == nil ? 1 : 2
+    }
+
+    /// The days since 1970 in the phone's own time zone, so the staff's stations on the banner
+    /// change at the listener's midnight.
+    private static func today() -> Int {
+        let seconds = Date().timeIntervalSince1970 + Double(TimeZone.current.secondsFromGMT())
+        return Int((seconds / 86_400).rounded(.down))
+    }
+
+    /// What a banner card says over the station's name: why it is there.
+    private static func kicker(_ why: StationWhy?) -> String {
+        switch why ?? .heard {
+        case .local: Loc.get("Radio_HomeNearYou")
+        case .staff: Loc.get("Radio_HomeStaffPicks")
+        case .forYou: Loc.get("Radio_HomeForYou")
+        default: Loc.get("Radio_HomeOnRepeat")
+        }
     }
 
     public var body: some View {
@@ -178,18 +318,51 @@ public struct RadioHome: View {
             page(shown)
                 .onPreferenceChange(HeadingHeight.self) { headingHeight = $0 }
         }
-        // The stations of each genre of the person's taste, asked again when the taste changes.
-        // Each answer is kept 30 minutes by ``RadioShelves``.
-        .task(id: shown.genres) { [genres = shown.genres] in
-            guard !genres.isEmpty else { return }
-            var found: [[RadioStation]] = []
-            for genre in genres {
-                let stations = await stationsOf(genre)
-                guard !Task.isCancelled else { return }
-                found.append(stations)
+        // The stations of each genre of the person's taste, in the listener's country and in the
+        // world, asked again when the taste or the country changes. Each answer is kept 30 minutes
+        // by ``RadioShelves``.
+        .task(id: shown.ask) { [ask = shown.ask] in await readAnswers(ask) }
+        // The stations of each suggested group, asked again when the groups change.
+        .task(id: shown.suggestions) { [groups = shown.suggestions] in await readGroups(groups) }
+    }
+
+    /// Reads the directory's answers for `ask`, and asks again for an empty answer, up to
+    /// ``answerTries`` times.
+    private func readAnswers(_ ask: AnswersAsk) async {
+        guard ask.countryRead, !ask.genres.isEmpty else { return }
+        for tried in 0..<Self.answerTries {
+            if tried > 0 {
+                try? await Task.sleep(for: Self.answerRetry)
             }
-            answers = Answers(genres: genres, stations: found)
+            guard !Task.isCancelled else { return }
+            var home: [[RadioStation]] = []
+            var abroad: [[RadioStation]] = []
+            for genre in ask.genres {
+                let own: [RadioStation]
+                if let country = ask.country {
+                    own = await stationsOf(genre, country)
+                } else {
+                    own = []
+                }
+                let everywhere = await stationsOf(genre, nil)
+                guard !Task.isCancelled else { return }
+                home.append(own)
+                abroad.append(everywhere)
+            }
+            answers = Answers(ask: ask, home: home, abroad: abroad)
+            if !(home + abroad).contains(where: { $0.isEmpty }) { return }
         }
+    }
+
+    /// Reads each suggested group's stations.
+    private func readGroups(_ groups: [StationGroup]) async {
+        var found: [[RadioStation]] = []
+        for group in groups {
+            let stations = await stationsIn(group)
+            guard !Task.isCancelled else { return }
+            found.append(stations)
+        }
+        groupAnswers = GroupAnswers(groups: groups, stations: found)
     }
 
     /// How far the banner reaches up: the heading plus the strip the phone keeps for its own
@@ -210,20 +383,7 @@ public struct RadioHome: View {
 
                 quickSelection(shown.quick)
 
-                if !shown.saved.isEmpty {
-                    StationShelf(heading: Loc.get("Radio_HomeSavedStations"), stations: shown.saved,
-                                 onTune: onTune)
-                }
-
-                if !shown.local.isEmpty {
-                    StationShelf(heading: Loc.get("Radio_HomeLocal"), stations: shown.local,
-                                 onTune: onTune)
-                }
-
-                if !shown.popular.isEmpty {
-                    StationShelf(heading: Loc.get("Radio_HomePopular"), stations: shown.popular,
-                                 onTune: onTune)
-                }
+                shelves(shown)
 
                 if shown.local.isEmpty && shown.popular.isEmpty {
                     waiting
@@ -260,6 +420,31 @@ public struct RadioHome: View {
         .ignoresSafeArea(edges: .top)
     }
 
+    /// The rows under Quick selection: the saved stations, the staff's suggestion, the local
+    /// stations and the world's.
+    @ViewBuilder
+    private func shelves(_ shown: Shown) -> some View {
+        if !shown.saved.isEmpty {
+            StationShelf(heading: Loc.get("Radio_HomeSavedStations"), stations: shown.saved,
+                         onTune: onTune)
+        }
+
+        if let pick = shown.staffPick {
+            StaffPicks(group: pick.group, stations: pick.stations, onTune: onTune,
+                       onOpenGroup: onOpenGroup)
+        }
+
+        if !shown.local.isEmpty {
+            StationShelf(heading: Loc.get("Radio_HomeLocal"), stations: shown.local,
+                         onTune: onTune)
+        }
+
+        if !shown.popular.isEmpty {
+            StationShelf(heading: Loc.get("Radio_HomePopular"), stations: shown.popular,
+                         onTune: onTune)
+        }
+    }
+
     /// The banner, or the room it would take when there is no card yet.
     @ViewBuilder
     private func banner(_ shown: Shown) -> some View {
@@ -278,9 +463,7 @@ public struct RadioHome: View {
                            onDressed: { dress = $0 },
                            stationWords: { station in
                                HomeBannerView.StationWords.card(
-                                   station,
-                                   kicker: Loc.get(shown.why[station.uuid] == .local
-                                                   ? "Radio_HomeNearYou" : "Radio_HomeOnRepeat"),
+                                   station, kicker: Self.kicker(shown.why[station.uuid]),
                                    state: radioState)
                            })
         } else {
@@ -390,8 +573,10 @@ private struct StationPanels: View {
         let lines = panels.map(\.count).max() ?? 0
 
         return GeometryReader { box in
+            // No wider than ``SideLayout/panelMost``: on a phone on its side two panels stand side
+            // by side.
             let strip = PanelStrip(screen: box.size.width, margin: RPMLayout.margin,
-                                   peek: Self.peek, panels: panels.count)
+                                   peek: Self.peek, panels: panels.count, most: SideLayout.panelMost)
 
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: Self.panelsApart) {
@@ -459,7 +644,7 @@ private struct StationPanels: View {
         switch pick.why {
         case .pinned: kind = Loc.get("Radio_HomePinned")
         case .saved: kind = Loc.get("Radio_HomeSaved")
-        case .heard, .local, .forYou: kind = Loc.get("Radio_HomeForYou")
+        case .heard, .local, .staff, .forYou: kind = Loc.get("Radio_HomeForYou")
         }
         let place = RadioCountries.short(pick.station.country, pick.station.countryCode)
         return place.isEmpty ? kind : Loc.get("Home_QuickKindJoin", kind, place)
@@ -479,32 +664,48 @@ private struct StationShelf: View {
                 .font(RPMFont.display(19))
                 .padding(.horizontal, RPMLayout.margin)
 
-            ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(alignment: .top, spacing: 14) {
-                    ForEach(stations) { station in
-                        Button { onTune(station) } label: { tile(station) }
-                            .buttonStyle(.plain)
-                            // Pin it to Quick selection, or save it.
-                            .stationHold(station)
-                    }
-                }
-                .padding(.horizontal, RPMLayout.margin)
-            }
-            // The row scrolls sideways inside a page that scrolls down. Clipping is disabled so
-            // that the tiles are not cut off at the row's bounds.
-            .scrollClipDisabled()
+            StationShelfRow(stations: stations, onTune: onTune)
         }
+    }
+}
+
+/// The stations of a shelf, scrolled sideways: each one's logo at the size of home's records
+/// (``HomeRowView/art``), with its name and its genre and country under it. A tap tunes in, a long
+/// press opens the station's menu (``Holds``). Suggested by staff lays it over the foot of its
+/// card (``StaffPicks``).
+struct StationShelfRow: View {
+    let stations: [RadioStation]
+    let onTune: (RadioStation) -> Void
+
+    /// Whether each logo's square has the page's ground under it. Off on the page's ground; on
+    /// where the row lies over a picture, so the picture does not show through a logo with gaps.
+    var opaque = false
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            LazyHStack(alignment: .top, spacing: 14) {
+                ForEach(stations) { station in
+                    Button { onTune(station) } label: { tile(station) }
+                        .buttonStyle(.plain)
+                        // Pin it to Quick selection, or save it.
+                        .stationHold(station)
+                }
+            }
+            .padding(.horizontal, RPMLayout.margin)
+        }
+        // The row scrolls sideways inside a page that scrolls down. Clipping is disabled so
+        // that the tiles are not cut off at the row's bounds.
+        .scrollClipDisabled()
     }
 
     private func tile(_ station: RadioStation) -> some View {
-        VStack(alignment: .leading, spacing: 7) {
+        let well = RoundedRectangle(cornerRadius: CoverCorner.radius(HomeRowView.art), style: .continuous)
+
+        return VStack(alignment: .leading, spacing: 7) {
             StationSquare(station: station, edge: HomeRowView.art, inset: 16, mark: 30)
+                .background(well.fill(opaque ? RPMInk.ground : Color.clear))
                 .adsCorner(station.carriesAds)
-                .overlay {
-                    RoundedRectangle(cornerRadius: CoverCorner.radius(HomeRowView.art),
-                                     style: .continuous)
-                        .strokeBorder(RPMInk.cardBorder, lineWidth: 1)
-                }
+                .overlay { well.strokeBorder(RPMInk.cardBorder, lineWidth: 1) }
 
             VStack(alignment: .leading, spacing: 1) {
                 Text(station.display)

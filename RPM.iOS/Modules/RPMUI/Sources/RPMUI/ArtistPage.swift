@@ -127,7 +127,7 @@ public struct ArtistPage: View {
     @State private var portrait: Cover?
 
     /// The photograph's pixels, for reading whether a white logo would be lost on it
-    /// (``logoIsLost(_:scale:on:plate:foot:)``). Nil without a photograph.
+    /// (``logoIsLost(_:scale:on:wide:plate:foot:)``). Nil without a photograph.
     @State private var pixels: CGImage?
 
     /// Whether the logo is drawn in its inverse colours: a white logo on a bright part of the
@@ -192,6 +192,10 @@ public struct ArtistPage: View {
     }
 
     @State private var width: CGFloat = 0
+
+    /// Whether the page is laid out for a phone on its side, where the band is lower
+    /// (``plate``).
+    @Environment(\.sideLayout) private var sideways
 
     /// A `List`, and it draws nothing a list draws, for the reason ``AlbumPage`` is one:
     /// `swipeActions` works only in `List` and does nothing anywhere else, so the two
@@ -275,13 +279,18 @@ public struct ArtistPage: View {
 
     private var bandWidth: CGFloat { width > 0 ? width : 390 }
 
-    /// The band as drawn: a square as wide as the page, from the top of the screen, behind the
-    /// status bar. Their square picture fills it whole. A backdrop is cut around the face.
+    /// The band's height as drawn: a square as wide as the page, from the top of the screen,
+    /// behind the status bar. Their square picture fills it whole. A backdrop is cut around the
+    /// face.
     ///
     /// The band is square for every artist, not only for those with a square picture. Which
     /// picture an artist has is known only when it arrives, and a band that took its shape from
     /// the picture would change height under the page at that moment.
-    private var plate: CGFloat { bandWidth.rounded() }
+    ///
+    /// **On a phone on its side the square would be taller than the screen**, so there the band is
+    /// as tall as home's banner (``SideLayout/bandHeight``), and the name and the keys are on the
+    /// screen. The photograph is cut for that frame.
+    private var plate: CGFloat { SideLayout.band(bandWidth.rounded(), sideways: sideways) }
 
     /// The space above the Play and Shuffle keys and under them, before the first shelf.
     /// The two spaces are equal: ``writingFoot`` plus ``keysTop`` above, and ``keysBottom`` plus
@@ -527,7 +536,7 @@ public struct ArtistPage: View {
             lead = band.lead
             paint = band.paint
             looked = true
-            if band.width == bandWidth && band.portrait != nil { return }
+            if band.width == bandWidth && band.plate == plate && band.portrait != nil { return }
         } else {
             portrait = nil
             pixels = nil
@@ -580,8 +589,8 @@ public struct ArtistPage: View {
             lead = led
             looked = true
         }
-        Self.hold(artist.name, HeldBand(width: bandWidth, portrait: found, pixels: foundPixels,
-                                        lead: led, paint: paint))
+        Self.hold(artist.name, HeldBand(width: bandWidth, plate: plate, portrait: found,
+                                        pixels: foundPixels, lead: led, paint: paint))
     }
 
     /// What an artist's band was last dressed in: the photograph cut for the band and its pixels,
@@ -590,6 +599,7 @@ public struct ArtistPage: View {
     /// frame instead of fading them in a second time.
     private struct HeldBand {
         let width: Double
+        let plate: Double
         let portrait: Cover?
         let pixels: CGImage?
         let lead: Color?
@@ -748,11 +758,12 @@ public struct ArtistPage: View {
         }
 
         let plate = self.plate
+        let wide = self.bandWidth.rounded()
         let foot = Self.writingFoot
         let mark = logo.picture
         let scale = logo.scale
         let lost = await Task.detached(priority: .utility) {
-            Self.logoIsLost(mark, scale: scale, on: photo, plate: plate, foot: foot)
+            Self.logoIsLost(mark, scale: scale, on: photo, wide: wide, plate: plate, foot: foot)
         }.value
 
         guard !Task.isCancelled else { return }
@@ -765,11 +776,13 @@ public struct ArtistPage: View {
 
     /// Whether a white `logo` would be lost on the `photo` under it: the logo is mostly white and
     /// grey, and the part of the photograph it stands on is bright. The logo is drawn centred at the
-    /// foot of a `plate`-point square band, `foot` points above its foot, at its own pixel size
+    /// foot of a band `wide` points across and `plate` points tall, `foot` points above its foot, at
+    /// its own pixel size
     /// (`scale` pixels a point); the photograph fills the band as `.fill` fills it. Both are read
     /// small, not whole. The Android phone's `logoIsLost` is the same.
     nonisolated private static func logoIsLost(_ logo: CGImage, scale: Double, on photo: CGImage,
-                                               plate: Double, foot: Double) -> Bool {
+                                               wide band: Double, plate: Double,
+                                               foot: Double) -> Bool {
         // A logo this light on average, over its drawn pixels, is a white logo, and this grey: the
         // spread between its brightest and darkest channel, on average. A coloured logo is left
         // alone. A photograph this light on average, under the logo, is too bright for it.
@@ -800,14 +813,14 @@ public struct ArtistPage: View {
         // maps them.
         let wide = Double(photo.width)
         let tall = Double(photo.height)
-        guard wide > 0, tall > 0, plate > 0 else { return false }
-        let fit = max(plate / wide, plate / tall)
-        let left = (wide * fit - plate) / 2
+        guard wide > 0, tall > 0, band > 0, plate > 0 else { return false }
+        let fit = max(band / wide, plate / tall)
+        let left = (wide * fit - band) / 2
         let top = (tall * fit - plate) / 2
         let logoWide = Double(logo.width) / scale
         let logoTall = Double(logo.height) / scale
-        let x0 = ((plate - logoWide) / 2 + left) / fit
-        let x1 = ((plate + logoWide) / 2 + left) / fit
+        let x0 = ((band - logoWide) / 2 + left) / fit
+        let x1 = ((band + logoWide) / 2 + left) / fit
         let y1 = (plate - foot + top) / fit
         let y0 = y1 - logoTall / fit
 

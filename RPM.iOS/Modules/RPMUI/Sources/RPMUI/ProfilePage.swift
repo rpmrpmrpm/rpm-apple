@@ -136,49 +136,122 @@ public struct ProfilePage: View {
 
     /// The height of the banner, under the status bar too.
     private static let bannerTall: CGFloat = 190
+
+    /// The banner's height in the column at the left on a phone on its side: lower, so the lines under the photo fit.
+    private static let bannerBeside: CGFloat = 130
+
+    /// The share of the page's width that the column at the left takes on a phone on its side, and its least and most.
+    private static let sideShare: CGFloat = 0.4
+    private static let sideLeast: CGFloat = 300
+    private static let sideMost: CGFloat = 420
+
     private static let photoSize: CGFloat = 120
 
     /// How far the photo's centre stands above the banner's foot.
     private static let photoLift: CGFloat = 14
 
+    /// Whether the phone is on its side. The top then stands in a column of its own at the left, under the round
+    /// keys, and the tabs and the entries scroll beside it.
+    @Environment(\.sideLayout) private var sideways
+
+    /// The page's width, for the column at the left on a phone on its side.
+    @State private var pageWidth: CGFloat = 0
+
+    /// The banner's height for the way the phone is held.
+    private var bannerHeight: CGFloat { sideways ? Self.bannerBeside : Self.bannerTall }
+
+    /// The width of the column at the left on a phone on its side.
+    private var sideWidth: CGFloat {
+        min(max(pageWidth * Self.sideShare, Self.sideLeast), Self.sideMost)
+    }
+
     public var body: some View {
-        ScrollView {
-            VStack(spacing: 0) {
-                top
-                    .padding(.bottom, 16)
-
-                // The tabs, as the Collection page's row: only the chosen tab shows its name. Each page starts at its
-                // own tab, not at the one the last page showed.
-                if profile != nil {
-                    PageTabs($tab, remembers: false)
-                }
-
-                VStack(alignment: .leading, spacing: 12) {
-                    if tab == .all {
-                        if isOwn { box }
-                        if isSample { Text(Loc.get("Rpm_Profile_SampleNote")).rpmKicker() }
-                    }
-                    if tab == .recommendations, isOwn, profile?.blocked != true,
-                       let onRecommend = actions.onRecommendSomething {
-                        recommendKey(onRecommend)
-                    }
-                    rows
-                }
-                .padding(.horizontal, RPMLayout.margin)
-                .padding(.bottom, RPMLayout.foot)
-            }
-        }
-        .scrollIndicators(.hidden)
-        .ignoresSafeArea(edges: .top)
-        .refreshable { await actions.onRefresh() }
+        laidOut
         .background { PageGroundView(wire: profile?.pageGround ?? "") }
-        .overlay(alignment: .top) { keys }
+        .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { pageWidth = $0 }
+        // On a phone on its side the keys stand over the column at the left.
+        .overlay(alignment: .topLeading) {
+            keys
+                .frame(width: sideways ? sideWidth : nil)
+                .frame(maxWidth: sideways ? nil : CGFloat.infinity)
+        }
         // A tap outside the post box, the header and its keys too, or a scroll, lets the box go.
         .letsThePostBoxGo()
         .confirmationDialog(Loc.get("Rpm_Profile_BlockConfirm", profile?.displayName ?? ""),
                             isPresented: $confirmingBlock, titleVisibility: .visible) {
             Button(Loc.get("Rpm_Profile_Block"), role: .destructive, action: actions.onBlock)
             Button(Loc.get("Common_Cancel"), role: .cancel) {}
+        }
+    }
+
+    /// The page for the way the phone is held: upright one scroll with the top over the tabs, on its side the top in a
+    /// column at the left and the tabs and the entries beside it.
+    @ViewBuilder
+    private var laidOut: some View {
+        if sideways {
+            beside
+        } else {
+            upright
+        }
+    }
+
+    /// Upright: one scroll, the top over the tabs and the entries.
+    private var upright: some View {
+        ScrollView {
+            VStack(spacing: 0) {
+                top
+                    .padding(.bottom, 16)
+                tabsAndEntries
+            }
+        }
+        .scrollIndicators(.hidden)
+        .ignoresSafeArea(edges: .top)
+        .refreshable { await actions.onRefresh() }
+    }
+
+    /// On its side: the top in a column of its own at the left, which scrolls on its own, and the tabs and the entries
+    /// beside it. The entries start under the top of the screen, and the column's banner runs up behind it.
+    private var beside: some View {
+        HStack(spacing: 0) {
+            ScrollView {
+                top
+                    .padding(.bottom, 20)
+            }
+            .scrollIndicators(.hidden)
+            .ignoresSafeArea(edges: .top)
+            .frame(width: sideWidth)
+
+            ScrollView {
+                tabsAndEntries
+                    .padding(.top, 12)
+            }
+            .scrollIndicators(.hidden)
+            .refreshable { await actions.onRefresh() }
+        }
+    }
+
+    /// The tabs and the entries of the tab shown.
+    private var tabsAndEntries: some View {
+        VStack(spacing: 0) {
+            // The tabs, as the Collection page's row: only the chosen tab shows its name. Each page starts at its
+            // own tab, not at the one the last page showed.
+            if profile != nil {
+                PageTabs($tab, remembers: false)
+            }
+
+            VStack(alignment: .leading, spacing: 12) {
+                if tab == .all {
+                    if isOwn { box }
+                    if isSample { Text(Loc.get("Rpm_Profile_SampleNote")).rpmKicker() }
+                }
+                if tab == .recommendations, isOwn, profile?.blocked != true,
+                   let onRecommend = actions.onRecommendSomething {
+                    recommendKey(onRecommend)
+                }
+                rows
+            }
+            .padding(.horizontal, RPMLayout.margin)
+            .padding(.bottom, RPMLayout.foot)
         }
     }
 
@@ -205,7 +278,7 @@ public struct ProfilePage: View {
                     }
             }
             .frame(maxWidth: .infinity)
-            .frame(height: Self.bannerTall + Self.photoSize / 2 - Self.photoLift, alignment: .bottom)
+            .frame(height: bannerHeight + Self.photoSize / 2 - Self.photoLift, alignment: .bottom)
 
             if let profile {
                 HStack(spacing: 8) {
@@ -299,7 +372,7 @@ public struct ProfilePage: View {
         .overlay(alignment: .top) {
             if supporter && glow {
                 SupporterSparkles(photo: Self.photoSize)
-                    .offset(y: Self.bannerTall - Self.photoLift - Self.photoSize * SupporterSparkles.above)
+                    .offset(y: bannerHeight - Self.photoLift - Self.photoSize * SupporterSparkles.above)
             }
         }
     }
@@ -329,6 +402,13 @@ public struct ProfilePage: View {
                                            .init(color: .black, location: 0.45),
                                            .init(color: .clear, location: 1)],
                                    startPoint: .top, endPoint: .bottom)
+                }
+                // On a phone on its side the banner is in the column at the left, and it also fades out towards the
+                // entries beside it.
+                .mask {
+                    LinearGradient(stops: [.init(color: .black, location: sideways ? 0.6 : 1),
+                                           .init(color: sideways ? .clear : .black, location: 1)],
+                                   startPoint: .leading, endPoint: .trailing)
                 }
             }
         }

@@ -388,23 +388,22 @@ private struct WelcomeStep<Content: View>: View {
         self.content = content
     }
 
+    /// Whether the pages are on their side. The words and the keys then stand in a column at the
+    /// leading side, and the choices have the rest of the width and the whole height to scroll in:
+    /// under the words they would have a strip of the screen.
+    @Environment(\.sideLayout) private var sideways
+
     var body: some View {
+        if sideways { besideLayout } else { uprightLayout }
+    }
+
+    /// The step on an upright phone: the words and the choices scroll, and the keys stand at the
+    /// foot.
+    private var uprightLayout: some View {
         VStack(spacing: 0) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text(Loc.get("Wizard_StepOf", at, of).uppercased())
-                        .rpmKicker()
-
-                    Text(title)
-                        .font(RPMFont.displayBold(28))
-                        .foregroundStyle(.white)
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    Text(line)
-                        .font(RPMFont.display(14))
-                        .lineSpacing(3)
-                        .foregroundStyle(RPMInk.white(0xC4 / 255))
-                        .fixedSize(horizontal: false, vertical: true)
+                    heading
 
                     content()
                         .padding(.top, 14)
@@ -415,40 +414,99 @@ private struct WelcomeStep<Content: View>: View {
             }
             .scrollIndicators(.hidden)
 
-            // A step with a skip key has two keys with long words ("Play and show me around"). A
-            // phone is too narrow for both beside the dots, and the words would wrap onto three
-            // lines. So the dots stand on their own row, the key that goes on takes the width, and
-            // the skip key is under it.
-            if let skip {
-                VStack(alignment: .leading, spacing: 14) {
-                    dots
-
-                    VStack(spacing: 4) {
-                        nextKey(stretches: true)
-
-                        Button(action: skip) {
-                            Text(skipLabel ?? Loc.get("Wizard_SkipForNow"))
-                                .font(RPMFont.display(14))
-                                .foregroundStyle(RPMInk.white(0xB3 / 255))
-                                .padding(10)
-                                .frame(maxWidth: .infinity)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
+            keys
                 .padding(.horizontal, 24)
                 .padding(.top, 18)
-                .padding(.bottom, 8)
-            } else {
-                HStack(spacing: 10) {
-                    dots
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.bottom, skip == nil ? 18 : 8)
+        }
+    }
 
-                    nextKey(stretches: false)
+    /// The step on a phone on its side: the words over the keys in a column at the leading side
+    /// (``besideWords`` of the width), and the choices beside them.
+    private var besideLayout: some View {
+        GeometryReader { box in
+            HStack(spacing: 0) {
+                VStack(spacing: 0) {
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 10) { heading }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.top, 20)
+                    }
+                    .scrollIndicators(.hidden)
+
+                    keys
+                        .padding(.top, 12)
+                        .padding(.bottom, 8)
                 }
-                .padding(.horizontal, 24)
-                .padding(.vertical, 18)
+                .padding(.leading, 24)
+                .padding(.trailing, 12)
+                .frame(width: box.size.width * Self.besideWords)
+
+                ScrollView {
+                    content()
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.leading, 12)
+                        .padding(.trailing, 24)
+                        .padding(.vertical, 20)
+                }
+                .scrollIndicators(.hidden)
+            }
+        }
+    }
+
+    /// On a phone on its side, the share of the width the words and the keys take. The choices
+    /// have the rest.
+    private static var besideWords: CGFloat { 0.42 }
+
+    /// "Step 2 of 3", the title and the line under it.
+    @ViewBuilder
+    private var heading: some View {
+        Text(Loc.get("Wizard_StepOf", at, of).uppercased())
+            .rpmKicker()
+
+        Text(title)
+            .font(RPMFont.displayBold(28))
+            .foregroundStyle(.white)
+            .fixedSize(horizontal: false, vertical: true)
+
+        Text(line)
+            .font(RPMFont.display(14))
+            .lineSpacing(3)
+            .foregroundStyle(RPMInk.white(0xC4 / 255))
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// The dots and the key that goes on, with the skip key where the step has one.
+    @ViewBuilder
+    private var keys: some View {
+        // A step with a skip key has two keys with long words ("Play and show me around"). A
+        // phone is too narrow for both beside the dots, and the words would wrap onto three
+        // lines. So the dots stand on their own row, the key that goes on takes the width, and
+        // the skip key is under it.
+        if let skip {
+            VStack(alignment: .leading, spacing: 14) {
+                dots
+
+                VStack(spacing: 4) {
+                    nextKey(stretches: true)
+
+                    Button(action: skip) {
+                        Text(skipLabel ?? Loc.get("Wizard_SkipForNow"))
+                            .font(RPMFont.display(14))
+                            .foregroundStyle(RPMInk.white(0xB3 / 255))
+                            .padding(10)
+                            .frame(maxWidth: .infinity)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        } else {
+            HStack(spacing: 10) {
+                dots
+                    .frame(maxWidth: .infinity, alignment: .leading)
+
+                nextKey(stretches: false)
             }
         }
     }

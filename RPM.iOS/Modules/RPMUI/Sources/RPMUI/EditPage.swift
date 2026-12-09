@@ -198,6 +198,9 @@ public struct EditPage: View {
             }
             .scrollIndicators(.hidden)
         }
+        // On a phone on its side the content keeps to a column in the middle, and the ground still
+        // fills the screen. See ``SwiftUI/View/sheetColumn()``.
+        .sheetColumn()
         .background { PageGroundView(wire: edit.ground.wire) }
         .alert(Loc.get("Rpm_Profile_UnsavedTitle"), isPresented: $asking) {
             Button(Loc.get("Rpm_Profile_Discard"), role: .destructive, action: onClose)
