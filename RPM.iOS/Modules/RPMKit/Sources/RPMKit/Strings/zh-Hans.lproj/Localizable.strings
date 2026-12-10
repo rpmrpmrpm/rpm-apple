@@ -9114,6 +9114,9 @@
 /* Cloud settings, Linked storage card: confirm before unlinking. {0} is the provider name. */
 "Linked_UnlinkTitle" = "要取消关联 %1$@ 吗？";
 
+/* Cloud settings, Linked storage card: unlinking failed. {0} is the provider name. */
+"Linked_UnlinkFailed" = "%1$@ 未取消关联。请重试。";
+
 /* Cloud settings, Linked storage card: body of Linked_UnlinkTitle. {0} is the number of tracks, {1} the provider name. */
 "Linked_UnlinkBody" = "要从资料库中移除 %1$@ 首曲目吗？文件仍保留在 %2$@ 中。";
 
@@ -9140,6 +9143,9 @@
 
 /* Folder picker of a linked storage account: saves the ticked folders. */
 "Linked_Save" = "保存";
+
+/* Folder picker of a linked storage account: saving the ticked folders failed. */
+"Linked_SaveFailed" = "文件夹未保存。请重试。";
 
 /* Folder picker of a linked storage account: asked before unticked folders are saved. {0} is the number of tracks, {1} the folder name or names. */
 "Linked_RemoveFolderBody" = "要从资料库中移除 %2$@ 中的 %1$@ 首曲目吗？";

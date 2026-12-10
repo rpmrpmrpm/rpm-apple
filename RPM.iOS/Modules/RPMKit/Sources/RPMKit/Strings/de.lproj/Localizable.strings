@@ -9114,6 +9114,9 @@
 /* Cloud settings, Linked storage card: confirm before unlinking. {0} is the provider name. */
 "Linked_UnlinkTitle" = "Verknüpfung mit %1$@ aufheben?";
 
+/* Cloud settings, Linked storage card: unlinking failed. {0} is the provider name. */
+"Linked_UnlinkFailed" = "Die Verknüpfung mit %1$@ wurde nicht aufgehoben. Versuche es erneut.";
+
 /* Cloud settings, Linked storage card: body of Linked_UnlinkTitle. {0} is the number of tracks, {1} the provider name. */
 "Linked_UnlinkBody" = "%1$@ Titel aus deiner Mediathek entfernen? Die Dateien bleiben in %2$@.";
 
@@ -9140,6 +9143,9 @@
 
 /* Folder picker of a linked storage account: saves the ticked folders. */
 "Linked_Save" = "Speichern";
+
+/* Folder picker of a linked storage account: saving the ticked folders failed. */
+"Linked_SaveFailed" = "Die Ordner wurden nicht gespeichert. Versuche es erneut.";
 
 /* Folder picker of a linked storage account: asked before unticked folders are saved. {0} is the number of tracks, {1} the folder name or names. */
 "Linked_RemoveFolderBody" = "%1$@ Titel in %2$@ aus deiner Mediathek entfernen?";
