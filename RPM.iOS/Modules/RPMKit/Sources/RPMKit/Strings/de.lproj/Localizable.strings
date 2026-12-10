@@ -9041,3 +9041,123 @@
 
 /* Long-press menu on a saved radio station (phone): the opposite of Radio_Save. */
 "Radio_Unsave" = "Aus gespeicherten Sendern entfernen";
+
+/* Cloud settings, Linked storage card: heading. */
+"Linked_Heading" = "Verknüpfter Speicher";
+
+/* Cloud settings, Linked storage card: text under the heading. */
+"Linked_Intro" = "Spiele Musik, die du in einem anderen Speicher hast. rpm fügt die Dateien deiner Mediathek hinzu. Sie bleiben, wo sie sind.";
+
+/* Cloud settings, Linked storage card: status of a provider that is not linked. */
+"Linked_NotLinked" = "Nicht verknüpft";
+
+/* Cloud settings, Linked storage card: status of a linked provider. {0} is the account name at the provider. */
+"Linked_LinkedAs" = "Verknüpft als %1$@";
+
+/* Cloud settings, Linked storage card: how many tracks come from this provider. {0} is the number. */
+"Linked_TrackCount" = "%1$@ Titel";
+
+/* Cloud settings, Linked storage card: Linked_TrackCount for exactly one track. */
+"Linked_TrackCountOne" = "1 Titel";
+
+/* Cloud settings, Linked storage card: {0} is Linked_TrackCount, while rpm reads the folders. */
+"Linked_Scanning" = "%1$@ (wird durchsucht)";
+
+/* Cloud settings, Linked storage card: status of a provider that cannot be linked yet (Google Drive). */
+"Linked_ComingLater" = "Folgt später";
+
+/* Cloud settings, Linked storage card: button that links a provider account. */
+"Linked_Link" = "Verknüpfen";
+
+/* Cloud settings, Linked storage card: button that opens the folder picker. */
+"Linked_Folders" = "Ordner";
+
+/* Cloud settings, Linked storage card: button that unlinks a provider account, and the confirm button of Linked_UnlinkTitle. */
+"Linked_Unlink" = "Verknüpfung aufheben";
+
+/* Cloud settings, Linked storage card: the provider refused rpm's sign-in. {0} is the provider name. */
+"Linked_SignInAgain" = "Melde dich erneut bei %1$@ an. Deine Titel bleiben in deiner Mediathek.";
+
+/* Cloud settings, Linked storage card: button next to Linked_SignInAgain. */
+"Linked_SignIn" = "Anmelden";
+
+/* Cloud settings, Linked storage card: the last scan found a chosen folder gone or empty and stopped. */
+"Linked_FolderUnreadable" = "Ein ausgewählter Ordner konnte nicht gelesen werden. Es wurde nichts entfernt.";
+
+/* Cloud settings, Linked storage card: shown when no one is signed in. */
+"Linked_SignedOut" = "Melde dich bei rpm an, um Speicher zu verknüpfen.";
+
+/* Cloud settings, Linked storage card: the list could not be read. */
+"Linked_LoadFailed" = "Der verknüpfte Speicher konnte nicht geladen werden.";
+
+/* Cloud settings, Linked storage card and folder picker: button after a failed load. */
+"Linked_Retry" = "Erneut versuchen";
+
+/* Cloud settings, Linked storage card: the provider refused or the link failed. {0} is the provider name. */
+"Linked_LinkFailed" = "%1$@ wurde nicht verknüpft.";
+
+/* Cloud settings, Linked storage card: desktop on Windows and Linux. {0} is the provider name. */
+"Linked_LinkTimedOut" = "%1$@ wurde nicht verknüpft, weil der Browser nicht innerhalb von 3 Minuten zurückkam.";
+
+/* Cloud settings, Linked storage card: the code from the provider expired before rpm used it. */
+"Linked_LinkExpired" = "Das Verknüpfen hat zu lange gedauert. Versuche es erneut.";
+
+/* Cloud settings, Linked storage card: another account of the same provider is linked. {0} is that account's name. */
+"Linked_ReplaceTitle" = "%1$@ ersetzen?";
+
+/* Cloud settings, Linked storage card: body of Linked_ReplaceTitle. {0} is the provider name. */
+"Linked_ReplaceBody" = "Seine Titel werden aus deiner Mediathek entfernt. Die Dateien bleiben in %1$@.";
+
+/* Cloud settings, Linked storage card: confirm button of Linked_ReplaceTitle. */
+"Linked_Replace" = "Ersetzen";
+
+/* Cloud settings, Linked storage card: confirm before unlinking. {0} is the provider name. */
+"Linked_UnlinkTitle" = "Verknüpfung mit %1$@ aufheben?";
+
+/* Cloud settings, Linked storage card: body of Linked_UnlinkTitle. {0} is the number of tracks, {1} the provider name. */
+"Linked_UnlinkBody" = "%1$@ Titel aus deiner Mediathek entfernen? Die Dateien bleiben in %2$@.";
+
+/* Folder picker of a linked storage account: title. {0} is the provider name. */
+"Linked_FoldersTitle" = "Ordner in %1$@";
+
+/* Folder picker of a linked storage account: text under the title. */
+"Linked_FoldersIntro" = "rpm fügt die Musik aus den Ordnern hinzu, die du ankreuzt.";
+
+/* Folder picker of a linked storage account: heading of the folders that hold music. */
+"Linked_Suggested" = "Vorschläge";
+
+/* Folder picker of a linked storage account: heading of the folder tree. */
+"Linked_AllFolders" = "Alle Ordner";
+
+/* Folder picker of a linked storage account: shown while the suggestions load (up to 10 seconds). */
+"Linked_Looking" = "Ordner mit Musik werden gesucht";
+
+/* Folder picker of a linked storage account: the suggestions came back empty. */
+"Linked_NoSuggestions" = "Keine Ordner mit Musik gefunden. Wähle sie unten aus.";
+
+/* Folder picker of a linked storage account: a folder list could not be read. */
+"Linked_FoldersFailed" = "Die Ordner konnten nicht geladen werden.";
+
+/* Folder picker of a linked storage account: saves the ticked folders. */
+"Linked_Save" = "Speichern";
+
+/* Folder picker of a linked storage account: asked before unticked folders are saved. {0} is the number of tracks, {1} the folder name or names. */
+"Linked_RemoveFolderBody" = "%1$@ Titel in %2$@ aus deiner Mediathek entfernen?";
+
+/* Folder picker of a linked storage account: asked before saving with no folder ticked. {0} is the number of tracks, {1} the provider name. */
+"Linked_RemoveAllBody" = "Alle %1$@ Titel aus %2$@ aus deiner Mediathek entfernen?";
+
+/* Folder picker of a linked storage account: confirm button of Linked_RemoveFolderBody and Linked_RemoveAllBody. */
+"Linked_Remove" = "Entfernen";
+
+/* Browser page after linking storage from the desktop on Windows and Linux: title. */
+"Linked_BrowserDoneTitle" = "Zurück zu rpm";
+
+/* Browser page after linking storage from the desktop on Windows and Linux: text. */
+"Linked_BrowserDoneBody" = "Du kannst diesen Tab schließen und zu rpm zurückkehren.";
+
+/* Playback message for a linked track: the provider refused rpm's sign-in. {0} is the provider name. */
+"Linked_PlayNeedsSignin" = "Melde dich in den Einstellungen erneut bei %1$@ an, um diesen Titel abzuspielen.";
+
+/* Playback message for a linked track: the file was deleted or moved out of the chosen folders. {0} is the provider name. */
+"Linked_PlayMissing" = "Diese Datei ist nicht mehr in %1$@.";

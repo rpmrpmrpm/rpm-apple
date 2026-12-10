@@ -9041,3 +9041,123 @@
 
 /* Long-press menu on a saved radio station (phone): the opposite of Radio_Save. */
 "Radio_Unsave" = "Remove from saved stations";
+
+/* Cloud settings, Linked storage card: heading. */
+"Linked_Heading" = "Linked storage";
+
+/* Cloud settings, Linked storage card: text under the heading. */
+"Linked_Intro" = "Play music you keep in other storage. rpm adds the files to your library. They stay where they are.";
+
+/* Cloud settings, Linked storage card: status of a provider that is not linked. */
+"Linked_NotLinked" = "Not linked";
+
+/* Cloud settings, Linked storage card: status of a linked provider. {0} is the account name at the provider. */
+"Linked_LinkedAs" = "Linked as %1$@";
+
+/* Cloud settings, Linked storage card: how many tracks come from this provider. {0} is the number. */
+"Linked_TrackCount" = "%1$@ tracks";
+
+/* Cloud settings, Linked storage card: Linked_TrackCount for exactly one track. */
+"Linked_TrackCountOne" = "1 track";
+
+/* Cloud settings, Linked storage card: {0} is Linked_TrackCount, while rpm reads the folders. */
+"Linked_Scanning" = "%1$@ (scanning)";
+
+/* Cloud settings, Linked storage card: status of a provider that cannot be linked yet (Google Drive). */
+"Linked_ComingLater" = "Coming later";
+
+/* Cloud settings, Linked storage card: button that links a provider account. */
+"Linked_Link" = "Link";
+
+/* Cloud settings, Linked storage card: button that opens the folder picker. */
+"Linked_Folders" = "Folders";
+
+/* Cloud settings, Linked storage card: button that unlinks a provider account, and the confirm button of Linked_UnlinkTitle. */
+"Linked_Unlink" = "Unlink";
+
+/* Cloud settings, Linked storage card: the provider refused rpm's sign-in. {0} is the provider name. */
+"Linked_SignInAgain" = "Sign in to %1$@ again. Your tracks stay in your library.";
+
+/* Cloud settings, Linked storage card: button next to Linked_SignInAgain. */
+"Linked_SignIn" = "Sign in";
+
+/* Cloud settings, Linked storage card: the last scan found a chosen folder gone or empty and stopped. */
+"Linked_FolderUnreadable" = "A chosen folder could not be read. Nothing was removed.";
+
+/* Cloud settings, Linked storage card: shown when no one is signed in. */
+"Linked_SignedOut" = "Sign in to rpm to link storage.";
+
+/* Cloud settings, Linked storage card: the list could not be read. */
+"Linked_LoadFailed" = "Linked storage could not be loaded.";
+
+/* Cloud settings, Linked storage card and folder picker: button after a failed load. */
+"Linked_Retry" = "Try again";
+
+/* Cloud settings, Linked storage card: the provider refused or the link failed. {0} is the provider name. */
+"Linked_LinkFailed" = "%1$@ was not linked.";
+
+/* Cloud settings, Linked storage card: desktop on Windows and Linux. {0} is the provider name. */
+"Linked_LinkTimedOut" = "%1$@ was not linked because the browser did not return within 3 minutes.";
+
+/* Cloud settings, Linked storage card: the code from the provider expired before rpm used it. */
+"Linked_LinkExpired" = "The link took too long to finish. Try again.";
+
+/* Cloud settings, Linked storage card: another account of the same provider is linked. {0} is that account's name. */
+"Linked_ReplaceTitle" = "Replace %1$@?";
+
+/* Cloud settings, Linked storage card: body of Linked_ReplaceTitle. {0} is the provider name. */
+"Linked_ReplaceBody" = "Its tracks are removed from your library. The files stay in %1$@.";
+
+/* Cloud settings, Linked storage card: confirm button of Linked_ReplaceTitle. */
+"Linked_Replace" = "Replace";
+
+/* Cloud settings, Linked storage card: confirm before unlinking. {0} is the provider name. */
+"Linked_UnlinkTitle" = "Unlink %1$@?";
+
+/* Cloud settings, Linked storage card: body of Linked_UnlinkTitle. {0} is the number of tracks, {1} the provider name. */
+"Linked_UnlinkBody" = "Remove %1$@ tracks from your library? The files stay in %2$@.";
+
+/* Folder picker of a linked storage account: title. {0} is the provider name. */
+"Linked_FoldersTitle" = "Folders in %1$@";
+
+/* Folder picker of a linked storage account: text under the title. */
+"Linked_FoldersIntro" = "rpm adds the music in the folders you tick.";
+
+/* Folder picker of a linked storage account: heading of the folders that hold music. */
+"Linked_Suggested" = "Suggested";
+
+/* Folder picker of a linked storage account: heading of the folder tree. */
+"Linked_AllFolders" = "All folders";
+
+/* Folder picker of a linked storage account: shown while the suggestions load (up to 10 seconds). */
+"Linked_Looking" = "Looking for folders with music";
+
+/* Folder picker of a linked storage account: the suggestions came back empty. */
+"Linked_NoSuggestions" = "No folders with music found. Choose them below.";
+
+/* Folder picker of a linked storage account: a folder list could not be read. */
+"Linked_FoldersFailed" = "The folders could not be loaded.";
+
+/* Folder picker of a linked storage account: saves the ticked folders. */
+"Linked_Save" = "Save";
+
+/* Folder picker of a linked storage account: asked before unticked folders are saved. {0} is the number of tracks, {1} the folder name or names. */
+"Linked_RemoveFolderBody" = "Remove %1$@ tracks in %2$@ from your library?";
+
+/* Folder picker of a linked storage account: asked before saving with no folder ticked. {0} is the number of tracks, {1} the provider name. */
+"Linked_RemoveAllBody" = "Remove all %1$@ tracks from %2$@ from your library?";
+
+/* Folder picker of a linked storage account: confirm button of Linked_RemoveFolderBody and Linked_RemoveAllBody. */
+"Linked_Remove" = "Remove";
+
+/* Browser page after linking storage from the desktop on Windows and Linux: title. */
+"Linked_BrowserDoneTitle" = "Back to rpm";
+
+/* Browser page after linking storage from the desktop on Windows and Linux: text. */
+"Linked_BrowserDoneBody" = "You can close this tab and return to rpm.";
+
+/* Playback message for a linked track: the provider refused rpm's sign-in. {0} is the provider name. */
+"Linked_PlayNeedsSignin" = "Sign in to %1$@ again in Settings to play this track.";
+
+/* Playback message for a linked track: the file was deleted or moved out of the chosen folders. {0} is the provider name. */
+"Linked_PlayMissing" = "This file is no longer in %1$@.";

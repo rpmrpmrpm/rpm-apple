@@ -9041,3 +9041,123 @@
 
 /* Long-press menu on a saved radio station (phone): the opposite of Radio_Save. */
 "Radio_Unsave" = "从已保存的电台中移除";
+
+/* Cloud settings, Linked storage card: heading. */
+"Linked_Heading" = "关联的存储";
+
+/* Cloud settings, Linked storage card: text under the heading. */
+"Linked_Intro" = "播放你存放在其他存储中的音乐。rpm 会把这些文件添加到你的资料库。文件保留在原处。";
+
+/* Cloud settings, Linked storage card: status of a provider that is not linked. */
+"Linked_NotLinked" = "未关联";
+
+/* Cloud settings, Linked storage card: status of a linked provider. {0} is the account name at the provider. */
+"Linked_LinkedAs" = "已关联：%1$@";
+
+/* Cloud settings, Linked storage card: how many tracks come from this provider. {0} is the number. */
+"Linked_TrackCount" = "%1$@ 首曲目";
+
+/* Cloud settings, Linked storage card: Linked_TrackCount for exactly one track. */
+"Linked_TrackCountOne" = "1 首曲目";
+
+/* Cloud settings, Linked storage card: {0} is Linked_TrackCount, while rpm reads the folders. */
+"Linked_Scanning" = "%1$@（正在扫描）";
+
+/* Cloud settings, Linked storage card: status of a provider that cannot be linked yet (Google Drive). */
+"Linked_ComingLater" = "即将推出";
+
+/* Cloud settings, Linked storage card: button that links a provider account. */
+"Linked_Link" = "关联";
+
+/* Cloud settings, Linked storage card: button that opens the folder picker. */
+"Linked_Folders" = "文件夹";
+
+/* Cloud settings, Linked storage card: button that unlinks a provider account, and the confirm button of Linked_UnlinkTitle. */
+"Linked_Unlink" = "取消关联";
+
+/* Cloud settings, Linked storage card: the provider refused rpm's sign-in. {0} is the provider name. */
+"Linked_SignInAgain" = "请重新登录 %1$@。你的曲目会保留在资料库中。";
+
+/* Cloud settings, Linked storage card: button next to Linked_SignInAgain. */
+"Linked_SignIn" = "登录";
+
+/* Cloud settings, Linked storage card: the last scan found a chosen folder gone or empty and stopped. */
+"Linked_FolderUnreadable" = "无法读取所选的一个文件夹。没有移除任何内容。";
+
+/* Cloud settings, Linked storage card: shown when no one is signed in. */
+"Linked_SignedOut" = "登录 rpm 以关联存储。";
+
+/* Cloud settings, Linked storage card: the list could not be read. */
+"Linked_LoadFailed" = "无法加载关联的存储。";
+
+/* Cloud settings, Linked storage card and folder picker: button after a failed load. */
+"Linked_Retry" = "重试";
+
+/* Cloud settings, Linked storage card: the provider refused or the link failed. {0} is the provider name. */
+"Linked_LinkFailed" = "%1$@ 未关联。";
+
+/* Cloud settings, Linked storage card: desktop on Windows and Linux. {0} is the provider name. */
+"Linked_LinkTimedOut" = "%1$@ 未关联，因为浏览器未在 3 分钟内返回。";
+
+/* Cloud settings, Linked storage card: the code from the provider expired before rpm used it. */
+"Linked_LinkExpired" = "关联耗时过长。请重试。";
+
+/* Cloud settings, Linked storage card: another account of the same provider is linked. {0} is that account's name. */
+"Linked_ReplaceTitle" = "要替换 %1$@ 吗？";
+
+/* Cloud settings, Linked storage card: body of Linked_ReplaceTitle. {0} is the provider name. */
+"Linked_ReplaceBody" = "其曲目会从你的资料库中移除。文件仍保留在 %1$@ 中。";
+
+/* Cloud settings, Linked storage card: confirm button of Linked_ReplaceTitle. */
+"Linked_Replace" = "替换";
+
+/* Cloud settings, Linked storage card: confirm before unlinking. {0} is the provider name. */
+"Linked_UnlinkTitle" = "要取消关联 %1$@ 吗？";
+
+/* Cloud settings, Linked storage card: body of Linked_UnlinkTitle. {0} is the number of tracks, {1} the provider name. */
+"Linked_UnlinkBody" = "要从资料库中移除 %1$@ 首曲目吗？文件仍保留在 %2$@ 中。";
+
+/* Folder picker of a linked storage account: title. {0} is the provider name. */
+"Linked_FoldersTitle" = "%1$@ 中的文件夹";
+
+/* Folder picker of a linked storage account: text under the title. */
+"Linked_FoldersIntro" = "rpm 会添加你勾选的文件夹中的音乐。";
+
+/* Folder picker of a linked storage account: heading of the folders that hold music. */
+"Linked_Suggested" = "推荐";
+
+/* Folder picker of a linked storage account: heading of the folder tree. */
+"Linked_AllFolders" = "所有文件夹";
+
+/* Folder picker of a linked storage account: shown while the suggestions load (up to 10 seconds). */
+"Linked_Looking" = "正在查找包含音乐的文件夹";
+
+/* Folder picker of a linked storage account: the suggestions came back empty. */
+"Linked_NoSuggestions" = "未找到包含音乐的文件夹。请在下方选择。";
+
+/* Folder picker of a linked storage account: a folder list could not be read. */
+"Linked_FoldersFailed" = "无法加载文件夹。";
+
+/* Folder picker of a linked storage account: saves the ticked folders. */
+"Linked_Save" = "保存";
+
+/* Folder picker of a linked storage account: asked before unticked folders are saved. {0} is the number of tracks, {1} the folder name or names. */
+"Linked_RemoveFolderBody" = "要从资料库中移除 %2$@ 中的 %1$@ 首曲目吗？";
+
+/* Folder picker of a linked storage account: asked before saving with no folder ticked. {0} is the number of tracks, {1} the provider name. */
+"Linked_RemoveAllBody" = "要从资料库中移除来自 %2$@ 的全部 %1$@ 首曲目吗？";
+
+/* Folder picker of a linked storage account: confirm button of Linked_RemoveFolderBody and Linked_RemoveAllBody. */
+"Linked_Remove" = "移除";
+
+/* Browser page after linking storage from the desktop on Windows and Linux: title. */
+"Linked_BrowserDoneTitle" = "返回 rpm";
+
+/* Browser page after linking storage from the desktop on Windows and Linux: text. */
+"Linked_BrowserDoneBody" = "你可以关闭此标签页并返回 rpm。";
+
+/* Playback message for a linked track: the provider refused rpm's sign-in. {0} is the provider name. */
+"Linked_PlayNeedsSignin" = "请在设置中重新登录 %1$@ 以播放此曲目。";
+
+/* Playback message for a linked track: the file was deleted or moved out of the chosen folders. {0} is the provider name. */
+"Linked_PlayMissing" = "此文件已不在 %1$@ 中。";
