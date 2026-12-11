@@ -4194,8 +4194,11 @@
 /* Supporter window: heading of the offer card. */
 "Supporter_OfferTitle" = "Lo que obtienen los colaboradores";
 
-/* Storage-full window: what supporting rpm costs. */
+/* Android TV first setup: what supporting rpm costs. The App Store and Google Play sell the Unlimited amount only. */
 "Supporter_Price" = "15 € / 15 $ al mes.";
+
+/* Desktop setup, last step: the lowest supporter amount, beside the supporter heading. Prices include VAT. */
+"Supporter_PriceFrom" = "Desde 5 € / 5 $ al mes.";
 
 /* Supporter slider (web Settings, desktop supporter window and Cloud settings): the heading above the slider. */
 "Supporter_StopsTitle" = "Elige cuánto apoyas a rpm";
