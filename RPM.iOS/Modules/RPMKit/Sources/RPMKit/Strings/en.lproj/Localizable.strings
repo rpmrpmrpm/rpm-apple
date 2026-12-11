@@ -9084,9 +9084,6 @@
 /* Cloud settings, Linked storage card: the last scan found a chosen folder gone or empty and stopped. */
 "Linked_FolderUnreadable" = "A chosen folder could not be read. Nothing was removed.";
 
-/* Cloud settings, Linked storage card: shown when no one is signed in. */
-"Linked_SignedOut" = "Sign in to rpm to link storage.";
-
 /* Cloud settings, Linked storage card: the list could not be read. */
 "Linked_LoadFailed" = "Linked storage could not be loaded.";
 

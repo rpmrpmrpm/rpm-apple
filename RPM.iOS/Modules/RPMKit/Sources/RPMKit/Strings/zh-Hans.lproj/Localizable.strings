@@ -9084,9 +9084,6 @@
 /* Cloud settings, Linked storage card: the last scan found a chosen folder gone or empty and stopped. */
 "Linked_FolderUnreadable" = "无法读取所选的一个文件夹。没有移除任何内容。";
 
-/* Cloud settings, Linked storage card: shown when no one is signed in. */
-"Linked_SignedOut" = "登录 rpm 以关联存储。";
-
 /* Cloud settings, Linked storage card: the list could not be read. */
 "Linked_LoadFailed" = "无法加载关联的存储。";
 
