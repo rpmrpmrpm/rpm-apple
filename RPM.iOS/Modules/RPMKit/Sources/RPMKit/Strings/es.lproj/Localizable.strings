@@ -4245,8 +4245,11 @@
 /* Supporter slider (web Settings, desktop supporter window and Cloud settings): a move up whose payment was declined. */
 "Supporter_ChangeDeclined" = "El pago no se completó, así que nada ha cambiado.";
 
-/* Supporter slider (web Settings, desktop supporter window and Cloud settings): a change that failed for another reason. */
-"Supporter_ChangeFailed" = "No se ha podido hacer el cambio ahora mismo. Nada ha cambiado.";
+/* Supporter slider (web Settings, desktop supporter window and Cloud settings): a change that failed for another reason. Whether Stripe made it is not known, so it does not say that nothing changed. */
+"Supporter_ChangeFailed" = "No se ha podido completar el cambio ahora mismo. Inténtalo de nuevo en un momento.";
+
+/* Supporter slider (web Settings, desktop supporter window and Cloud settings): a change to the stop the subscription already renews at, for example after a move down. {0} is the stop's name. */
+"Supporter_ChangeAlready" = "Tu suscripción ya está configurada en %1$@.";
 
 /* Supporter slider (web Settings, desktop supporter window and Cloud settings): label at the position the account pays for now. */
 "Supporter_YourStop" = "Tu plan";
@@ -4265,6 +4268,9 @@
 
 /* Supporter window: one of the benefits listed on the offer card. */
 "Supporter_PerkStorage" = "Almacenamiento en la nube ilimitado";
+
+/* Desktop setup, last step: the storage benefit on the supporter card, next to the lowest amount (Supporter_PriceFrom). */
+"Supporter_PerkStorageRange" = "De 100 GB a almacenamiento en la nube ilimitado";
 
 /* Supporter window: one of the benefits listed on the offer card. */
 "Supporter_PerkRecognition" = "Reconocimiento de audio avanzado";
