@@ -9130,10 +9130,34 @@
 "Linked_FoldersIntro" = "rpm 会添加你勾选的文件夹中的音乐。";
 
 /* Folder picker of a linked storage account: heading of the folders that hold music. */
-"Linked_Suggested" = "推荐";
+"Linked_Suggested" = "包含音乐的文件夹";
 
 /* Folder picker of a linked storage account: heading of the folder tree. */
 "Linked_AllFolders" = "所有文件夹";
+
+/* Folder picker of a linked storage account: how many folders are ticked, in the total at the bottom, or how many folders a folder holds. {0} is the number. */
+"Linked_FolderCount" = "%1$@ 个文件夹";
+
+/* Folder picker of a linked storage account: Linked_FolderCount for exactly one folder. */
+"Linked_FolderCountOne" = "1 个文件夹";
+
+/* Folder picker of a linked storage account: the total at the bottom when the count of a large folder stopped early. {0} is the number counted so far. */
+"Linked_TrackCountAtLeast" = "至少 %1$@ 首曲目";
+
+/* Folder picker of a linked storage account: the total at the bottom while the tracks of the ticked folders are counted. */
+"Linked_Counting" = "正在统计曲目";
+
+/* Folder picker of a linked storage account: the total at the bottom when a ticked folder could not be counted. */
+"Linked_CountFailed" = "无法统计曲目。";
+
+/* Folder picker of a linked storage account: the total at the bottom when no folder is ticked. */
+"Linked_ReadsAll" = "未勾选文件夹。rpm 会读取所有文件夹。";
+
+/* Folder picker of a linked storage account: the right pane when the chosen folder holds no audio files and no folders. */
+"Linked_FolderEmpty" = "此文件夹中没有音乐。";
+
+/* Folder picker of a linked storage account: the right pane when the chosen folder could not be read. Shown with Linked_Retry. */
+"Linked_FolderFailed" = "无法读取此文件夹。";
 
 /* Folder picker of a linked storage account: shown while the suggestions load (up to 10 seconds). */
 "Linked_Looking" = "正在查找包含音乐的文件夹";

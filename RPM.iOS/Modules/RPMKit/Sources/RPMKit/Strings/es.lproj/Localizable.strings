@@ -9130,10 +9130,34 @@
 "Linked_FoldersIntro" = "rpm añade la música de las carpetas que marques.";
 
 /* Folder picker of a linked storage account: heading of the folders that hold music. */
-"Linked_Suggested" = "Sugerencias";
+"Linked_Suggested" = "Carpetas con música";
 
 /* Folder picker of a linked storage account: heading of the folder tree. */
 "Linked_AllFolders" = "Todas las carpetas";
+
+/* Folder picker of a linked storage account: how many folders are ticked, in the total at the bottom, or how many folders a folder holds. {0} is the number. */
+"Linked_FolderCount" = "%1$@ carpetas";
+
+/* Folder picker of a linked storage account: Linked_FolderCount for exactly one folder. */
+"Linked_FolderCountOne" = "1 carpeta";
+
+/* Folder picker of a linked storage account: the total at the bottom when the count of a large folder stopped early. {0} is the number counted so far. */
+"Linked_TrackCountAtLeast" = "Al menos %1$@ canciones";
+
+/* Folder picker of a linked storage account: the total at the bottom while the tracks of the ticked folders are counted. */
+"Linked_Counting" = "Contando canciones";
+
+/* Folder picker of a linked storage account: the total at the bottom when a ticked folder could not be counted. */
+"Linked_CountFailed" = "No se pudieron contar las canciones.";
+
+/* Folder picker of a linked storage account: the total at the bottom when no folder is ticked. */
+"Linked_ReadsAll" = "Ninguna carpeta marcada. rpm lee todas las carpetas.";
+
+/* Folder picker of a linked storage account: the right pane when the chosen folder holds no audio files and no folders. */
+"Linked_FolderEmpty" = "No hay música en esta carpeta.";
+
+/* Folder picker of a linked storage account: the right pane when the chosen folder could not be read. Shown with Linked_Retry. */
+"Linked_FolderFailed" = "No se pudo leer esta carpeta.";
 
 /* Folder picker of a linked storage account: shown while the suggestions load (up to 10 seconds). */
 "Linked_Looking" = "Buscando carpetas con música";
