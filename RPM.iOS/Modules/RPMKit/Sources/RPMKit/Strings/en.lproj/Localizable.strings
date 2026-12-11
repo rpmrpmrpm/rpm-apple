@@ -4197,6 +4197,69 @@
 /* Storage-full window: what supporting rpm costs. */
 "Supporter_Price" = "€15 / $15 a month.";
 
+/* Supporter slider (web Settings, desktop supporter window and Cloud settings): the heading above the slider. */
+"Supporter_StopsTitle" = "Choose how much you support rpm";
+
+/* Supporter slider (web Settings, desktop supporter window and Cloud settings): the name under the first position (€0). */
+"Supporter_StopFree" = "Free";
+
+/* Supporter slider (web Settings, desktop supporter window and Cloud settings): the name under the €5 position. */
+"Supporter_StopGb100" = "100 GB";
+
+/* Supporter slider (web Settings, desktop supporter window and Cloud settings): the name under the €10 position. */
+"Supporter_StopGb250" = "250 GB";
+
+/* Supporter slider (web Settings, desktop supporter window and Cloud settings): the name under the €15 position. */
+"Supporter_StopUnlimited" = "Unlimited";
+
+/* Supporter slider (web Settings, desktop supporter window and Cloud settings): what the €0 position gives. */
+"Supporter_StopFreeDetail" = "25 GB of cloud storage, free for every account.";
+
+/* Supporter slider (web Settings, desktop supporter window and Cloud settings): what the €5 position gives and costs. Prices include VAT. */
+"Supporter_StopGb100Detail" = "100 GB of cloud storage and every supporter extra. €5 / $5 a month (€0.05 per GB).";
+
+/* Supporter slider (web Settings, desktop supporter window and Cloud settings): what the €10 position gives and costs. Prices include VAT. */
+"Supporter_StopGb250Detail" = "250 GB of cloud storage and every supporter extra. €10 / $10 a month (€0.04 per GB).";
+
+/* Supporter slider (web Settings, desktop supporter window and Cloud settings): what the €15 position gives and costs. No price per GB here, on purpose. */
+"Supporter_StopUnlimitedDetail" = "Unlimited cloud storage and every supporter extra. €15 / $15 a month.";
+
+/* Supporter slider (web Settings, desktop supporter window and Cloud settings): button for a supporter on another stop. {0} is the stop's name, for example 250 GB. */
+"Supporter_ChangeTo" = "Change to %1$@";
+
+/* Supporter slider (web Settings, desktop supporter window and Cloud settings): note under the button when the chosen stop is higher than the one paid for. */
+"Supporter_ChangeUpNote" = "The change applies now, and your card is charged for it today.";
+
+/* Supporter slider (web Settings, desktop supporter window and Cloud settings): note under the button when the chosen stop is lower than the one paid for. */
+"Supporter_ChangeDownNote" = "You keep your current storage until the end of the month you paid for.";
+
+/* Supporter slider (web Settings, desktop supporter window and Cloud settings): after a move up. {0} is the stop's name (100 GB, 250 GB or Unlimited). */
+"Supporter_ChangedUp" = "You now have %1$@ of cloud storage. Thank you!";
+
+/* Supporter slider (web Settings, desktop supporter window and Cloud settings): after a move down. {0} is a date, {1} the new stop's name. */
+"Supporter_ChangedDown" = "You keep your current storage until %1$@. After that you have %2$@.";
+
+/* Supporter slider (web Settings, desktop supporter window and Cloud settings): a move up whose payment was declined. */
+"Supporter_ChangeDeclined" = "The payment did not go through, so nothing changed.";
+
+/* Supporter slider (web Settings, desktop supporter window and Cloud settings): a change that failed for another reason. */
+"Supporter_ChangeFailed" = "The change could not be made just now. Nothing changed.";
+
+/* Supporter slider (web Settings, desktop supporter window and Cloud settings): label at the position the account pays for now. */
+"Supporter_YourStop" = "Your plan";
+
+/* Cloud settings: the standing of a supporter on the 100 GB or 250 GB stop. {0} is 100 GB or 250 GB. */
+"Cloud_SupporterYesStop" = "You’re a supporter with %1$@ of cloud storage. Thank you!";
+
+/* Cloud settings: the standing of a supporter on the 100 GB or 250 GB stop whose support ends. {0} is a date, {1} is 100 GB or 250 GB. */
+"Cloud_SupporterYesStopUntil" = "You’re a supporter until %1$@, with %2$@ of cloud storage. Thank you!";
+
+/* Storage-full window, for a supporter on the 100 GB or 250 GB stop. */
+"CloudFull_BodySupporter" = "rpm will stop uploading additional music. You can choose a higher amount for more cloud storage.";
+
+/* Web Settings, supporter card: what a supporter on the 100 GB or 250 GB stop has. {0} is 100 GB or 250 GB. */
+"Rpm_Profile_PlanSupporterDetailStop" = "%1$@ of cloud storage, higher bitrates, advanced recognition, DJ mode and more.";
+
 /* Supporter window: one of the benefits listed on the offer card. */
 "Supporter_PerkStorage" = "Unlimited cloud storage";
 

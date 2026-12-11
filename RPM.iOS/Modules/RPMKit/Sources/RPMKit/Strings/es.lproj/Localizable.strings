@@ -4197,6 +4197,69 @@
 /* Storage-full window: what supporting rpm costs. */
 "Supporter_Price" = "15 € / 15 $ al mes.";
 
+/* Supporter slider (web Settings, desktop supporter window and Cloud settings): the heading above the slider. */
+"Supporter_StopsTitle" = "Elige cuánto apoyas a rpm";
+
+/* Supporter slider (web Settings, desktop supporter window and Cloud settings): the name under the first position (€0). */
+"Supporter_StopFree" = "Gratis";
+
+/* Supporter slider (web Settings, desktop supporter window and Cloud settings): the name under the €5 position. */
+"Supporter_StopGb100" = "100 GB";
+
+/* Supporter slider (web Settings, desktop supporter window and Cloud settings): the name under the €10 position. */
+"Supporter_StopGb250" = "250 GB";
+
+/* Supporter slider (web Settings, desktop supporter window and Cloud settings): the name under the €15 position. */
+"Supporter_StopUnlimited" = "Ilimitado";
+
+/* Supporter slider (web Settings, desktop supporter window and Cloud settings): what the €0 position gives. */
+"Supporter_StopFreeDetail" = "25 GB de almacenamiento en la nube, gratis para cada cuenta.";
+
+/* Supporter slider (web Settings, desktop supporter window and Cloud settings): what the €5 position gives and costs. Prices include VAT. */
+"Supporter_StopGb100Detail" = "100 GB de almacenamiento en la nube y todas las ventajas de colaborador. 5 € / 5 $ al mes (0,05 € por GB).";
+
+/* Supporter slider (web Settings, desktop supporter window and Cloud settings): what the €10 position gives and costs. Prices include VAT. */
+"Supporter_StopGb250Detail" = "250 GB de almacenamiento en la nube y todas las ventajas de colaborador. 10 € / 10 $ al mes (0,04 € por GB).";
+
+/* Supporter slider (web Settings, desktop supporter window and Cloud settings): what the €15 position gives and costs. No price per GB here, on purpose. */
+"Supporter_StopUnlimitedDetail" = "Almacenamiento en la nube ilimitado y todas las ventajas de colaborador. 15 € / 15 $ al mes.";
+
+/* Supporter slider (web Settings, desktop supporter window and Cloud settings): button for a supporter on another stop. {0} is the stop's name, for example 250 GB. */
+"Supporter_ChangeTo" = "Cambiar a %1$@";
+
+/* Supporter slider (web Settings, desktop supporter window and Cloud settings): note under the button when the chosen stop is higher than the one paid for. */
+"Supporter_ChangeUpNote" = "El cambio se aplica ahora y se cobra hoy en tu tarjeta.";
+
+/* Supporter slider (web Settings, desktop supporter window and Cloud settings): note under the button when the chosen stop is lower than the one paid for. */
+"Supporter_ChangeDownNote" = "Conservas tu almacenamiento actual hasta el final del mes que pagaste.";
+
+/* Supporter slider (web Settings, desktop supporter window and Cloud settings): after a move up. {0} is the stop's name (100 GB, 250 GB or Unlimited). */
+"Supporter_ChangedUp" = "Ahora tienes %1$@ de almacenamiento en la nube. ¡Gracias!";
+
+/* Supporter slider (web Settings, desktop supporter window and Cloud settings): after a move down. {0} is a date, {1} the new stop's name. */
+"Supporter_ChangedDown" = "Conservas tu almacenamiento actual hasta el %1$@. Después tendrás %2$@.";
+
+/* Supporter slider (web Settings, desktop supporter window and Cloud settings): a move up whose payment was declined. */
+"Supporter_ChangeDeclined" = "El pago no se completó, así que nada ha cambiado.";
+
+/* Supporter slider (web Settings, desktop supporter window and Cloud settings): a change that failed for another reason. */
+"Supporter_ChangeFailed" = "No se ha podido hacer el cambio ahora mismo. Nada ha cambiado.";
+
+/* Supporter slider (web Settings, desktop supporter window and Cloud settings): label at the position the account pays for now. */
+"Supporter_YourStop" = "Tu plan";
+
+/* Cloud settings: the standing of a supporter on the 100 GB or 250 GB stop. {0} is 100 GB or 250 GB. */
+"Cloud_SupporterYesStop" = "Eres colaborador, con %1$@ de almacenamiento en la nube. ¡Gracias!";
+
+/* Cloud settings: the standing of a supporter on the 100 GB or 250 GB stop whose support ends. {0} is a date, {1} is 100 GB or 250 GB. */
+"Cloud_SupporterYesStopUntil" = "Eres colaborador hasta el %1$@, con %2$@ de almacenamiento en la nube. ¡Gracias!";
+
+/* Storage-full window, for a supporter on the 100 GB or 250 GB stop. */
+"CloudFull_BodySupporter" = "rpm dejará de subir más música. Puedes elegir un importe mayor para tener más almacenamiento en la nube.";
+
+/* Web Settings, supporter card: what a supporter on the 100 GB or 250 GB stop has. {0} is 100 GB or 250 GB. */
+"Rpm_Profile_PlanSupporterDetailStop" = "%1$@ de almacenamiento en la nube, mayor tasa de bits, reconocimiento avanzado, modo DJ y mucho más.";
+
 /* Supporter window: one of the benefits listed on the offer card. */
 "Supporter_PerkStorage" = "Almacenamiento en la nube ilimitado";
 
