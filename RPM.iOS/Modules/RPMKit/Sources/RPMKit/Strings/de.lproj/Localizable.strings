@@ -9093,6 +9093,9 @@
 /* Cloud settings, Linked storage card: the provider refused or the link failed. {0} is the provider name. */
 "Linked_LinkFailed" = "%1$@ wurde nicht verknüpft.";
 
+/* Cloud settings, Linked storage card: the account signed in to has no drive, for example a Microsoft work or school account without OneDrive. Nothing was linked. {0} is the provider name. */
+"Linked_NoDrive" = "Dieses Konto hat kein %1$@. Verknüpfe erneut und wähle ein anderes Konto.";
+
 /* Cloud settings, Linked storage card: desktop on Windows and Linux. {0} is the provider name. */
 "Linked_LinkTimedOut" = "%1$@ wurde nicht verknüpft, weil der Browser nicht innerhalb von 3 Minuten zurückkam.";
 
