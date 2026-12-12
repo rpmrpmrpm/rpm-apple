@@ -9258,6 +9258,9 @@
 /* Cloud settings, Linked storage card: button that opens the folder picker. */
 "Linked_Folders" = "文件夹";
 
+/* Cloud settings, Linked storage card: button that scans the account's chosen folders now, so new, changed and removed files show up. */
+"Linked_Refresh" = "刷新";
+
 /* Cloud settings, Linked storage card: button that unlinks a provider account, and the confirm button of Linked_UnlinkTitle. */
 "Linked_Unlink" = "取消关联";
 
@@ -9305,6 +9308,9 @@
 
 /* Cloud settings, Linked storage card: unlinking failed. {0} is the provider name. */
 "Linked_UnlinkFailed" = "%1$@ 未取消关联。请重试。";
+
+/* Cloud settings, Linked storage card: the scan asked for by Refresh could not be started. {0} is the provider name. */
+"Linked_RefreshFailed" = "%1$@ 未刷新。请重试。";
 
 /* Cloud settings, Linked storage card: body of Linked_UnlinkTitle. {0} is the number of tracks, {1} the provider name. */
 "Linked_UnlinkBody" = "要从资料库中移除 %1$@ 首曲目吗？文件仍保留在 %2$@ 中。";

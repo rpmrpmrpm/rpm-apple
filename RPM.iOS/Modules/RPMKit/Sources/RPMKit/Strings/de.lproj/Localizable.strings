@@ -9258,6 +9258,9 @@
 /* Cloud settings, Linked storage card: button that opens the folder picker. */
 "Linked_Folders" = "Ordner";
 
+/* Cloud settings, Linked storage card: button that scans the account's chosen folders now, so new, changed and removed files show up. */
+"Linked_Refresh" = "Aktualisieren";
+
 /* Cloud settings, Linked storage card: button that unlinks a provider account, and the confirm button of Linked_UnlinkTitle. */
 "Linked_Unlink" = "Verknüpfung aufheben";
 
@@ -9305,6 +9308,9 @@
 
 /* Cloud settings, Linked storage card: unlinking failed. {0} is the provider name. */
 "Linked_UnlinkFailed" = "Die Verknüpfung mit %1$@ wurde nicht aufgehoben. Versuche es erneut.";
+
+/* Cloud settings, Linked storage card: the scan asked for by Refresh could not be started. {0} is the provider name. */
+"Linked_RefreshFailed" = "%1$@ wurde nicht aktualisiert. Versuche es erneut.";
 
 /* Cloud settings, Linked storage card: body of Linked_UnlinkTitle. {0} is the number of tracks, {1} the provider name. */
 "Linked_UnlinkBody" = "%1$@ Titel aus deiner Mediathek entfernen? Die Dateien bleiben in %2$@.";
