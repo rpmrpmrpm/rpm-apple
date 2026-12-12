@@ -244,7 +244,7 @@
 "Catalog_FanartSaveFailed" = "Die Änderung konnte nicht gespeichert werden. Prüfe deine Verbindung und versuche es erneut.";
 "Cloud_Cancel" = "Abbrechen";
 "Cloud_Failed" = "%1$@ fehlgeschlagen";
-"Cloud_Heading" = "Cloud-Speicher";
+"Cloud_Heading" = "rpm-Cloud-Speicher";
 "Cloud_Intro" = "Bewahre deine Musik sicher in der rpm-Cloud auf, zusätzlich zu diesem Computer. Deine Dateien bleiben, wo sie sind, solange du nichts anderes sagst.";
 "Cloud_ModeAll" = "Alle Musik synchronisieren";
 "Cloud_ModeAllHint" = "Deine gesamte Sammlung und alles, was du hinzufügst.";
@@ -254,15 +254,15 @@
 "Cloud_ModeSelectedHint" = "Nur die Titel, die du auswählst.";
 
 /* Cloud settings, heading of the card that says what is not on this computer. */
-"Cloud_OnlyInCloud" = "Musik, die nur in der Cloud liegt";
+"Cloud_OnlyInCloud" = "Musik, die nur in der rpm-Cloud liegt";
 
 /* Cloud settings, under Cloud_OnlyInCloud. */
-"Cloud_OnlyInCloudHint" = "rpm entfernt nie deine Dateien. Wenn du Musik löschst, um Platz zu schaffen, bleibt die Kopie in der Cloud, und du kannst sie jederzeit über das Rechtsklickmenü wieder herunterladen.";
+"Cloud_OnlyInCloudHint" = "rpm entfernt nie deine Dateien. Wenn du Musik löschst, um Platz zu schaffen, bleibt die Kopie in der rpm-Cloud, und du kannst sie jederzeit über das Rechtsklickmenü wieder herunterladen.";
 "Cloud_Pending" = "Noch %1$@";
 "Cloud_Retry" = "Fehlgeschlagene Uploads erneut versuchen";
 "Cloud_SignIn" = "Anmelden";
-"Cloud_SignInNeeded" = "Melde dich bei deinem rpm-Konto an, um Cloud-Speicher zu nutzen.";
-"Cloud_UpToDate" = "Alles ist in der Cloud.";
+"Cloud_SignInNeeded" = "Melde dich bei deinem rpm-Konto an, um rpm-Cloud-Speicher zu nutzen.";
+"Cloud_UpToDate" = "Alles ist in der rpm-Cloud.";
 "Cloud_Uploading" = "%1$@ wird hochgeladen";
 "Cloud_Usage" = "%1$@ von %2$@ belegt";
 "Common_Cancel" = "Abbrechen";
@@ -871,7 +871,7 @@
 "Settings_Catalog" = "Kataloge";
 "Settings_Change" = "Ändern…";
 "Settings_ChooseImage" = "Bild auswählen";
-"Settings_Cloud" = "Cloud";
+"Settings_Cloud" = "rpm-Cloud";
 "Settings_Library" = "Sammlung";
 
 /* Settings > Collection: caption under the page heading. */
@@ -1048,7 +1048,7 @@
 "Lookup_Artist" = "Interpret";
 
 /* Album context-menu item: upload the whole album to the cloud. */
-"AlbumMenu_AddToCloud" = "Zur Cloud hinzufügen";
+"AlbumMenu_AddToCloud" = "Zur rpm-Cloud hinzufügen";
 
 /* Label of the Delete submenu on the album, track and library context menus. It opens the three entries below. */
 "Delete_Menu" = "Löschen";
@@ -1060,55 +1060,55 @@
 "Delete_Local" = "Lokale Dateien löschen";
 
 /* Delete submenu entry, dialog title and confirm button: delete the cloud copy and leave the files on this computer alone. */
-"Delete_Cloud" = "Aus der Cloud löschen";
+"Delete_Cloud" = "Aus der rpm-Cloud löschen";
 
 /* Delete submenu entry, dialog title and confirm button: move the local files to the Trash and delete the cloud copy. */
 "Delete_Everywhere" = "Überall löschen";
 
 /* Delete-album confirmation for "Delete local files" when the album is also in the cloud. {0} is the album name. */
-"AlbumDelete_Local" = "Die lokalen Dateien von „%1$@“ in den Papierkorb verschieben? Die Cloud-Kopie bleibt erhalten, das Album bleibt also in deiner Sammlung und wird aus der Cloud abgespielt.";
+"AlbumDelete_Local" = "Die lokalen Dateien von „%1$@“ in den Papierkorb verschieben? Die rpm-Cloud-Kopie bleibt erhalten, das Album bleibt also in deiner Sammlung und wird aus der rpm-Cloud abgespielt.";
 
 /* Delete-album confirmation for "Delete local files" when the album has no cloud copy, so it leaves the library. {0} is the album name. */
-"AlbumDelete_LocalLast" = "„%1$@“ in den Papierkorb verschieben? Das Album ist nicht in der Cloud und wird daher aus deiner Sammlung entfernt. Du kannst es aus dem Papierkorb wiederherstellen.";
+"AlbumDelete_LocalLast" = "„%1$@“ in den Papierkorb verschieben? Das Album ist nicht in der rpm-Cloud und wird daher aus deiner Sammlung entfernt. Du kannst es aus dem Papierkorb wiederherstellen.";
 
 /* Delete-album confirmation for "Delete from cloud" when the files are also on this computer. {0} is the album name. */
-"AlbumDelete_Cloud" = "Die Cloud-Kopie von „%1$@“ löschen? Die Dateien auf diesem Computer bleiben erhalten. Das Album wird auf allen mit diesem Konto angemeldeten Geräten aus der Cloud entfernt.";
+"AlbumDelete_Cloud" = "Die rpm-Cloud-Kopie von „%1$@“ löschen? Die Dateien auf diesem Computer bleiben erhalten. Das Album wird auf allen mit diesem Konto angemeldeten Geräten aus der rpm-Cloud entfernt.";
 
 /* Delete-album confirmation for "Delete from cloud" when the cloud copy is the only one, so the album leaves the library. {0} is the album name. */
-"AlbumDelete_CloudLast" = "„%1$@“ ist nur in der Cloud. Wenn du die Cloud-Kopie löschst, wird das Album aus deiner Sammlung und von allen mit diesem Konto angemeldeten Geräten entfernt. Das lässt sich nicht rückgängig machen.";
+"AlbumDelete_CloudLast" = "„%1$@“ ist nur in der rpm-Cloud. Wenn du die rpm-Cloud-Kopie löschst, wird das Album aus deiner Sammlung und von allen mit diesem Konto angemeldeten Geräten entfernt. Das lässt sich nicht rückgängig machen.";
 
 /* Delete-album confirmation for "Delete everywhere". {0} is the album name. */
-"AlbumDelete_Everywhere" = "„%1$@“ überall löschen? Die lokalen Dateien wandern in den Papierkorb und die Cloud-Kopie wird auf allen mit diesem Konto angemeldeten Geräten gelöscht.";
+"AlbumDelete_Everywhere" = "„%1$@“ überall löschen? Die lokalen Dateien wandern in den Papierkorb und die rpm-Cloud-Kopie wird auf allen mit diesem Konto angemeldeten Geräten gelöscht.";
 
 /* Delete-track confirmation for "Delete local files" when the track is also in the cloud. {0} is the track title. */
-"TrackDelete_Local" = "Die lokale Datei von „%1$@“ in den Papierkorb verschieben? Die Cloud-Kopie bleibt erhalten, der Titel bleibt also in deiner Sammlung und wird aus der Cloud abgespielt.";
+"TrackDelete_Local" = "Die lokale Datei von „%1$@“ in den Papierkorb verschieben? Die rpm-Cloud-Kopie bleibt erhalten, der Titel bleibt also in deiner Sammlung und wird aus der rpm-Cloud abgespielt.";
 
 /* Delete-track confirmation for "Delete local files" when the track has no cloud copy, so it leaves the library. {0} is the track title. */
-"TrackDelete_LocalLast" = "„%1$@“ in den Papierkorb verschieben? Der Titel ist nicht in der Cloud und wird daher aus deiner Sammlung entfernt. Du kannst ihn aus dem Papierkorb wiederherstellen.";
+"TrackDelete_LocalLast" = "„%1$@“ in den Papierkorb verschieben? Der Titel ist nicht in der rpm-Cloud und wird daher aus deiner Sammlung entfernt. Du kannst ihn aus dem Papierkorb wiederherstellen.";
 
 /* Delete-track confirmation for "Delete from cloud" when the file is also on this computer. {0} is the track title. */
-"TrackDelete_Cloud" = "Die Cloud-Kopie von „%1$@“ löschen? Die Datei auf diesem Computer bleibt erhalten. Der Titel wird auf allen mit diesem Konto angemeldeten Geräten aus der Cloud entfernt.";
+"TrackDelete_Cloud" = "Die rpm-Cloud-Kopie von „%1$@“ löschen? Die Datei auf diesem Computer bleibt erhalten. Der Titel wird auf allen mit diesem Konto angemeldeten Geräten aus der rpm-Cloud entfernt.";
 
 /* Delete-track confirmation for "Delete from cloud" when the cloud copy is the only one, so the track leaves the library. {0} is the track title. */
-"TrackDelete_CloudLast" = "„%1$@“ ist nur in der Cloud. Wenn du die Cloud-Kopie löschst, wird der Titel aus deiner Sammlung und von allen mit diesem Konto angemeldeten Geräten entfernt. Das lässt sich nicht rückgängig machen.";
+"TrackDelete_CloudLast" = "„%1$@“ ist nur in der rpm-Cloud. Wenn du die rpm-Cloud-Kopie löschst, wird der Titel aus deiner Sammlung und von allen mit diesem Konto angemeldeten Geräten entfernt. Das lässt sich nicht rückgängig machen.";
 
 /* Delete-track confirmation for "Delete everywhere". {0} is the track title. */
-"TrackDelete_Everywhere" = "„%1$@“ überall löschen? Die lokale Datei wandert in den Papierkorb und die Cloud-Kopie wird auf allen mit diesem Konto angemeldeten Geräten gelöscht.";
+"TrackDelete_Everywhere" = "„%1$@“ überall löschen? Die lokale Datei wandert in den Papierkorb und die rpm-Cloud-Kopie wird auf allen mit diesem Konto angemeldeten Geräten gelöscht.";
 
 /* Delete-track confirmation for "Delete local files" on a selection that is entirely in the cloud. {0} is the number of tracks. */
-"TrackDelete_ManyLocal" = "Die lokalen Dateien von %1$@ Titeln in den Papierkorb verschieben? Ihre Cloud-Kopien bleiben erhalten, sie bleiben also in deiner Sammlung und werden aus der Cloud abgespielt.";
+"TrackDelete_ManyLocal" = "Die lokalen Dateien von %1$@ Titeln in den Papierkorb verschieben? Ihre rpm-Cloud-Kopien bleiben erhalten, sie bleiben also in deiner Sammlung und werden aus der rpm-Cloud abgespielt.";
 
 /* Delete-track confirmation for "Delete local files" on a selection where at least one track has no cloud copy. {0} is the number of tracks. */
-"TrackDelete_ManyLocalLast" = "%1$@ Titel in den Papierkorb verschieben? Titel, die nicht in der Cloud sind, werden aus deiner Sammlung entfernt. Du kannst sie aus dem Papierkorb wiederherstellen.";
+"TrackDelete_ManyLocalLast" = "%1$@ Titel in den Papierkorb verschieben? Titel, die nicht in der rpm-Cloud sind, werden aus deiner Sammlung entfernt. Du kannst sie aus dem Papierkorb wiederherstellen.";
 
 /* Delete-track confirmation for "Delete from cloud" on a selection whose files are all on this computer. {0} is the number of tracks. */
-"TrackDelete_ManyCloud" = "Die Cloud-Kopien von %1$@ Titeln löschen? Die Dateien auf diesem Computer bleiben erhalten. Sie werden auf allen mit diesem Konto angemeldeten Geräten aus der Cloud entfernt.";
+"TrackDelete_ManyCloud" = "Die rpm-Cloud-Kopien von %1$@ Titeln löschen? Die Dateien auf diesem Computer bleiben erhalten. Sie werden auf allen mit diesem Konto angemeldeten Geräten aus der rpm-Cloud entfernt.";
 
 /* Delete-track confirmation for "Delete from cloud" on a selection where at least one track is only in the cloud. {0} is the number of tracks. */
-"TrackDelete_ManyCloudLast" = "Die Cloud-Kopien von %1$@ Titeln löschen? Titel, die nur in der Cloud sind, werden aus deiner Sammlung und von allen mit diesem Konto angemeldeten Geräten entfernt. Das lässt sich nicht rückgängig machen.";
+"TrackDelete_ManyCloudLast" = "Die rpm-Cloud-Kopien von %1$@ Titeln löschen? Titel, die nur in der rpm-Cloud sind, werden aus deiner Sammlung und von allen mit diesem Konto angemeldeten Geräten entfernt. Das lässt sich nicht rückgängig machen.";
 
 /* Delete-track confirmation for "Delete everywhere" on a selection. {0} is the number of tracks. */
-"TrackDelete_ManyEverywhere" = "%1$@ Titel überall löschen? Die lokalen Dateien wandern in den Papierkorb und die Cloud-Kopien werden auf allen mit diesem Konto angemeldeten Geräten gelöscht.";
+"TrackDelete_ManyEverywhere" = "%1$@ Titel überall löschen? Die lokalen Dateien wandern in den Papierkorb und die rpm-Cloud-Kopien werden auf allen mit diesem Konto angemeldeten Geräten gelöscht.";
 
 /* Album context-menu submenu header. */
 "AlbumMenu_AddToPlaylist" = "Zur Playlist hinzufügen";
@@ -1321,16 +1321,16 @@
 "Playlists_Remove" = "Aus Wiedergabeliste entfernen";
 
 /* Playlist tree context menu: upload the playlist and every track it plays to the cloud. */
-"Playlists_AddToCloud" = "Zur Cloud hinzufügen";
+"Playlists_AddToCloud" = "Zur rpm-Cloud hinzufügen";
 
 /* Playlist tree context menu: remove the playlist from the cloud, and the tracks that were only there for it. */
-"Playlists_RemoveFromCloud" = "Aus Cloud entfernen";
+"Playlists_RemoveFromCloud" = "Aus der rpm-Cloud entfernen";
 
 /* Playlist tree context menu when several playlists are selected: upload those playlists and every track they play to the cloud. {0} is the number of selected playlists that are not in the cloud yet (2 or more). */
-"Playlists_AddManyToCloud" = "%1$@ Playlists zur Cloud hinzufügen";
+"Playlists_AddManyToCloud" = "%1$@ Playlists zur rpm-Cloud hinzufügen";
 
 /* Playlist tree context menu when several playlists are selected: remove those playlists from the cloud, and the tracks that were only there for them. {0} is the number of selected playlists that are in the cloud (2 or more). */
-"Playlists_RemoveManyFromCloud" = "%1$@ Playlists aus der Cloud entfernen";
+"Playlists_RemoveManyFromCloud" = "%1$@ Playlists aus der rpm-Cloud entfernen";
 
 /* Playlist tree context menu: play this playlist/folder/song. */
 "Playlists_Play" = "Wiedergeben";
@@ -1903,7 +1903,7 @@
 "Radio_Save" = "Diesen Sender speichern";
 
 /* Subtitle on the iPhone sign-in gate. */
-"Rpm_SignIn_Subtitle" = "Deine Musiksammlung, gestreamt aus der Cloud. Melde dich an, um sie zu hören.";
+"Rpm_SignIn_Subtitle" = "Deine Musiksammlung, gestreamt aus der rpm-Cloud. Melde dich an, um sie zu hören.";
 
 /* iPhone tab bar. */
 "Rpm_Tab_Radio" = "Radio";
@@ -2834,7 +2834,7 @@
 
 /* Profile tab (iPhone), Account card: the red key beside Sign out, one third of the row wide, that opens the delete-account confirmation. One word, because the key is too narrow for Account_Delete. Read aloud as Account_Delete. */
 "Rpm_Profile_DeleteAccount" = "Löschen";
-"Rpm_Profile_Storage" = "Cloud-Speicher";
+"Rpm_Profile_Storage" = "rpm-Cloud-Speicher";
 "Rpm_Profile_StorageTracks" = "%1$@ Titel";
 "Rpm_Profile_StorageUnknown" = "Derzeit nicht erreichbar.";
 
@@ -2845,14 +2845,14 @@
 "Rpm_Profile_PlanFree" = "Kein Unterstützer";
 
 /* Settings, Profile page: what an account gets without supporting rpm. */
-"Rpm_Profile_PlanFreeDetail" = "25 GB Cloud-Speicher, alle Funktionen, ohne Zeitlimit.";
+"Rpm_Profile_PlanFreeDetail" = "25 GB rpm-Cloud-Speicher, alle Funktionen, ohne Zeitlimit.";
 
 /* Settings, Profile page: second paragraph under 'Not a supporter', asking the account to support rpm. */
 "Rpm_Profile_PlanFreeAppeal" = "Gefällt dir rpm? Überleg doch, es zu unterstützen! Unterstützer halten den Laden am Laufen und bekommen ein paar exklusive Extras.";
 "Rpm_Profile_PlanSupporter" = "Unterstützer";
 
 /* Settings, Profile page: what supporting rpm gets you. */
-"Rpm_Profile_PlanSupporterDetail" = "Unbegrenzter Cloud-Speicher, höhere Bitraten, erweiterte Erkennung, DJ-Modus und mehr.";
+"Rpm_Profile_PlanSupporterDetail" = "Unbegrenzter rpm-Cloud-Speicher, höhere Bitraten, erweiterte Erkennung, DJ-Modus und mehr.";
 
 /* Settings, Profile page: second paragraph under 'Supporter', thanking the account for supporting rpm. */
 "Rpm_Profile_PlanSupporterThanks" = "Danke, dass du rpm unterstützt! Du hältst rpm am Laufen und hilfst, alles Neue zu finanzieren. Wir sind ehrlich gerührt.";
@@ -2861,7 +2861,7 @@
 "Rpm_Profile_PlanTester" = "Tester der geschlossenen Beta";
 
 /* Settings, Profile page: what a closed beta tester gets. */
-"Rpm_Profile_PlanTesterDetail" = "Unterstützer-Funktionen und 100 GB Cloud-Speicher.";
+"Rpm_Profile_PlanTesterDetail" = "Unterstützer-Funktionen und 100 GB rpm-Cloud-Speicher.";
 
 /* Settings, Profile page: second paragraph under 'Closed beta tester', thanking the account for testing. */
 "Rpm_Profile_PlanTesterThanks" = "Danke, dass du rpm testest! Deine Berichte helfen uns, Probleme vor der öffentlichen Beta zu beheben.";
@@ -2910,7 +2910,7 @@
 "Naming_ApplyClose" = "Schließen";
 "Settings_NamingSaveHint" = "Speichere, um die Vorlage oben zum Standard für deine Sammlung zu machen.";
 "Naming_ApplyTemplate" = "Vorlage: %1$@";
-"CloudChip_Title" = "Cloud";
+"CloudChip_Title" = "rpm-Cloud";
 
 /* Cloud chip flyout, line above the bar for the whole run: tracks that went through, out of the total. Upload run. */
 "CloudChip_CountUpload" = "%1$@ von %2$@ Titeln hochgeladen";
@@ -2925,10 +2925,10 @@
 "CloudChip_CountRestoreOne" = "%1$@ von %2$@ Titel heruntergeladen";
 
 /* Cloud chip flyout, line above the bar for the whole run: tracks that went through, out of the total. Removal from the cloud. */
-"CloudChip_CountRemove" = "%1$@ von %2$@ Titeln aus der Cloud entfernt";
+"CloudChip_CountRemove" = "%1$@ von %2$@ Titeln aus der rpm-Cloud entfernt";
 
 /* Cloud chip flyout, line above the bar for the whole run: tracks that went through, out of the total. Removal of one track ({1} is 1). */
-"CloudChip_CountRemoveOne" = "%1$@ von %2$@ Titel aus der Cloud entfernt";
+"CloudChip_CountRemoveOne" = "%1$@ von %2$@ Titel aus der rpm-Cloud entfernt";
 
 /* Cloud chip flyout, line above the bar for the whole run: tracks that went through, out of the total. Run that mixes uploads and removals. */
 "CloudChip_CountDone" = "%1$@ von %2$@ Titeln fertig";
@@ -2940,7 +2940,7 @@
 "CloudChip_CountPaused" = "%1$@ (pausiert)";
 
 /* Cloud chip flyout, red link under the bar, shown only when tracks failed. {0} is how many. Opens the error list in cloud settings. */
-"CloudChip_FailedCount" = "Fehlgeschlagen: %1$@. Öffnen Sie die Cloud-Einstellungen, um zu sehen, warum.";
+"CloudChip_FailedCount" = "Fehlgeschlagen: %1$@. Öffnen Sie die rpm-Cloud-Einstellungen, um zu sehen, warum.";
 
 /* Cloud chip flyout, heading above the tracks that are being uploaded or downloaded now. */
 "CloudChip_InProgress" = "In Bearbeitung";
@@ -2964,7 +2964,7 @@
 
 /* Tooltip on the cloud chip's Resume button. */
 "CloudChip_ResumeTooltip" = "Upload dort fortsetzen, wo er gestoppt wurde.";
-"Cloud_History" = "Letzte Cloud-Aktivität";
+"Cloud_History" = "Letzte rpm-Cloud-Aktivität";
 "Cloud_HistoryHint" = "Alles, was in den letzten %1$@ Tagen hochgeladen, entfernt und heruntergeladen wurde.";
 "Cloud_HistoryEmpty" = "Noch nichts.";
 "Cloud_HistoryClear" = "Verlauf löschen";
@@ -2977,11 +2977,11 @@
 "Cloud_HistoryHours" = "vor %1$@ Std.";
 "Cloud_HistoryDays" = "vor %1$@ Tg.";
 "CloudChip_SummaryPreparingUpload" = "Es wird geprüft, was hochgeladen werden muss.";
-"CloudChip_SummaryPreparingRemove" = "Musik wird aus der Cloud entfernt.";
+"CloudChip_SummaryPreparingRemove" = "Musik wird aus der rpm-Cloud entfernt.";
 "CloudChip_SummaryPreparingRestore" = "Deine Musik wird heruntergeladen.";
 "Settings_Profile" = "Profil";
-"Profile_SignedOut" = "Du bist nicht angemeldet. Mit einem Konto bekommst du Cloud-Speicher, die Kataloge und deinen Tarif.";
-"Profile_SignOutDetail" = "Beim Abmelden stoppt die Cloud-Synchronisierung. Keine Sorge, die Musik auf diesem Computer bleibt genau, wo sie ist.";
+"Profile_SignedOut" = "Du bist nicht angemeldet. Mit einem Konto bekommst du rpm-Cloud-Speicher, die Kataloge und deinen Tarif.";
+"Profile_SignOutDetail" = "Beim Abmelden stoppt die rpm-Cloud-Synchronisierung. Keine Sorge, die Musik auf diesem Computer bleibt genau, wo sie ist.";
 
 /* Button in Settings, Profile (desktop), under Sign out. Opens the confirmation; also the confirmation's red button on the desktop and the iPhone, and the spoken label of the iPhone's shorter Rpm_Profile_DeleteAccount key. */
 "Account_Delete" = "Konto löschen";
@@ -2990,16 +2990,16 @@
 "Account_DeleteTitle" = "Konto löschen?";
 
 /* Body of the delete-account confirmation, on both heads. */
-"Account_DeleteBody" = "Dadurch werden dein rpm-Konto, dein Profil und alles in deiner Cloud-Bibliothek gelöscht: hochgeladene Musik, Cover und Playlists. Deine Rezensionen und Kommentare bleiben und werden als Gelöschter Nutzer angezeigt. Dies kann nicht rückgängig gemacht werden.";
+"Account_DeleteBody" = "Dadurch werden dein rpm-Konto, dein Profil und alles in deiner rpm-Cloud-Bibliothek gelöscht: hochgeladene Musik, Cover und Playlists. Deine Rezensionen und Kommentare bleiben und werden als Gelöschter Nutzer angezeigt. Dies kann nicht rückgängig gemacht werden.";
 
 /* Second line of the delete-account confirmation on the desktop. */
 "Account_DeleteKeepsFiles" = "Die Musikdateien auf diesem Computer bleiben unberührt.";
 
 /* Desktop delete-account confirmation, when exactly one track on this computer exists only in the cloud (offloaded). */
-"Account_DeleteCloudOnlyOne" = "1 Titel ist nur in der Cloud und geht verloren.";
+"Account_DeleteCloudOnlyOne" = "1 Titel ist nur in der rpm-Cloud und geht verloren.";
 
 /* Desktop delete-account confirmation, when more than one track on this computer exists only in the cloud. {0} is the count. */
-"Account_DeleteCloudOnly" = "%1$@ Titel sind nur in der Cloud und gehen verloren.";
+"Account_DeleteCloudOnly" = "%1$@ Titel sind nur in der rpm-Cloud und gehen verloren.";
 
 /* Delete-account confirmation, above the box. {0} is the account's email address. */
 "Account_DeleteTypeEmail" = "Gib zur Bestätigung %1$@ ein.";
@@ -3017,7 +3017,7 @@
 "Account_DeletedTitle" = "Konto gelöscht";
 
 /* Body of the note shown after the account was deleted, on both heads. */
-"Account_DeletedBody" = "Dein Konto ist gelöscht und du bist abgemeldet. Deine Cloud-Bibliothek wird innerhalb von zwei Stunden entfernt. Du kannst rpm natürlich auch ohne Konto weiter nutzen.";
+"Account_DeletedBody" = "Dein Konto ist gelöscht und du bist abgemeldet. Deine rpm-Cloud-Bibliothek wird innerhalb von zwei Stunden entfernt. Du kannst rpm natürlich auch ohne Konto weiter nutzen.";
 
 /* Shown in place of the author's name on a review, comment or wall post whose account was deleted. */
 "Community_DeletedUser" = "Gelöschter Nutzer";
@@ -3113,7 +3113,7 @@
 "Feedback_AreaArtwork" = "Cover und Angaben";
 
 /* Feedback window, area list. */
-"Feedback_AreaCloud" = "Cloud";
+"Feedback_AreaCloud" = "rpm-Cloud";
 
 /* Feedback window, area list. */
 "Feedback_AreaRadio" = "Radio";
@@ -3440,14 +3440,14 @@
 "Review_ColBitDepth" = "Bittiefe";
 "Review_ColChannels" = "Kanäle";
 "Review_ColSize" = "Größe";
-"Review_ColCloud" = "Cloud";
+"Review_ColCloud" = "rpm-Cloud";
 "Review_ColFolder" = "Ordner";
 "Review_ColFile" = "Datei";
 "Review_ColRpmId" = "rpm-ID";
 "Cloud_StateQueued" = "In Warteschlange";
 "Cloud_StateUploading" = "Wird hochgeladen";
 "Cloud_StateSynced" = "Synchronisiert";
-"Cloud_StateCloudOnly" = "Nur Cloud";
+"Cloud_StateCloudOnly" = "Nur rpm-Cloud";
 "Cloud_StateError" = "Fehlgeschlagen";
 
 /* Cloud column in the track table: the track is in the cloud, its short preview clip is not. */
@@ -3850,7 +3850,7 @@
 "Cloud_Errors" = "Fehler";
 
 /* Cloud settings: hint under the errors card title. */
-"Cloud_ErrorsHint" = "Was die Cloud nicht geschafft hat, und warum. Schick uns einen Bericht, und wir sehen uns das an.";
+"Cloud_ErrorsHint" = "Was die rpm-Cloud nicht geschafft hat, und warum. Schick uns einen Bericht, und wir sehen uns das an.";
 
 /* Cloud settings: shown in place of the error list when there are none. */
 "Cloud_ErrorsEmpty" = "Keine Fehler.";
@@ -3882,26 +3882,26 @@
 /* Album context-menu item: download a cloud-only album onto this machine. */
 "AlbumMenu_KeepOnComputer" = "Auf diesen Computer herunterladen";
 "Cloud_BringBackTitle" = "Deine Dateien zurückholen?";
-"Cloud_BringBackBody" = "%1$@ Titel fehlen auf diesem Computer, sind aber noch sicher in der Cloud. Zum Herunterladen brauchst du %2$@, und auf diesem Laufwerk sind %3$@ frei. Es kommen nur Titel zurück, die auf diesem Computer entfernt wurden, nicht die von deinen anderen Rechnern.";
+"Cloud_BringBackBody" = "%1$@ Titel fehlen auf diesem Computer, sind aber noch sicher in der rpm-Cloud. Zum Herunterladen brauchst du %2$@, und auf diesem Laufwerk sind %3$@ frei. Es kommen nur Titel zurück, die auf diesem Computer entfernt wurden, nicht die von deinen anderen Rechnern.";
 "Cloud_BringBackConfirm" = "Herunterladen";
-"Cloud_BringBackLeave" = "In der Cloud lassen";
+"Cloud_BringBackLeave" = "In der rpm-Cloud lassen";
 "Cloud_BringBackNoSpace" = "Auf diesem Laufwerk ist nicht genug Platz: Du brauchst %1$@, frei sind %2$@.";
 "Cloud_BringBackFailed" = "%1$@ von %2$@ Titeln konnten nicht heruntergeladen werden.";
-"Cloud_OffloadState" = "%1$@ Titel liegen nur in der Cloud, das spart %2$@ auf diesem Computer.";
+"Cloud_OffloadState" = "%1$@ Titel liegen nur in der rpm-Cloud, das spart %2$@ auf diesem Computer.";
 
 /* Cloud settings, shown when nothing of this machine's own music is missing. Says only what this machine has, never what the whole library holds. */
 "Cloud_OffloadStateNone" = "Auf diesem Rechner fehlt kein Titel.";
 "Cloud_BringBackButton" = "Alle zurückholen";
-"Cloud_TrackNotInCloud" = "Doch nicht in der Cloud: zurück in der Upload-Warteschlange";
-"Cloud_ManyTracksMissing" = "Die Cloud sagt, sie habe keinen dieser Titel. Es wurde nichts geändert. Prüfe, ob du im richtigen Konto angemeldet bist.";
-"CloudChip_StageVerifying" = "Cloud-Kopie wird geprüft";
+"Cloud_TrackNotInCloud" = "Doch nicht in der rpm-Cloud: zurück in der Upload-Warteschlange";
+"Cloud_ManyTracksMissing" = "Die rpm-Cloud sagt, sie habe keinen dieser Titel. Es wurde nichts geändert. Prüfe, ob du im richtigen Konto angemeldet bist.";
+"CloudChip_StageVerifying" = "rpm-Cloud-Kopie wird geprüft";
 "CloudChip_StageFailedOffload" = "Auf diesem Rechner behalten";
 "CloudChip_SummaryPreparingOffload" = "Es wird Platz auf diesem Rechner geschaffen.";
 "CloudChip_SummaryFreed" = "%1$@ Titel fertig, %2$@ frei geworden.";
 
 /* Log book verb: the cloud copy was kept, the file on this computer was deleted. */
 "Cloud_HistoryOffloaded" = "Lokale Kopie entfernt";
-"Cloud_OffloadElsewhere" = "%1$@ Titel waren nie auf diesem Computer. Deine anderen Computer haben sie hochgeladen, und sie streamen direkt aus der Cloud.";
+"Cloud_OffloadElsewhere" = "%1$@ Titel waren nie auf diesem Computer. Deine anderen Computer haben sie hochgeladen, und sie streamen direkt aus der rpm-Cloud.";
 
 /* Import pane: caption under the animation while a move-import is running. */
 "Queue_ImportingMove" = "Ausgewählte Dateien werden in deine Sammlung verschoben";
@@ -4066,7 +4066,7 @@
 "Viz_Spread" = "Komposition ausbreiten";
 
 /* Cloud settings status line: the upload queue has stopped because the account is at its storage limit. */
-"Cloud_StorageFull" = "Der Cloud-Speicher ist voll. Es wird nichts mehr hochgeladen, bis Sie Speicher freigeben.";
+"Cloud_StorageFull" = "Der rpm-Cloud-Speicher ist voll. Es wird nichts mehr hochgeladen, bis Sie Speicher freigeben.";
 
 /* Sound settings section heading for ReplayGain-style loudness normalisation. */
 "Settings_Normalize" = "Lautstärkeanpassung";
@@ -4186,10 +4186,10 @@
 "NewYear_From" = "vom rpm-Team ♡";
 
 /* Title of the window shown when the free cloud storage has run out. */
-"CloudFull_Title" = "Der Cloud-Speicher ist voll";
+"CloudFull_Title" = "Der rpm-Cloud-Speicher ist voll";
 
 /* Storage-full window: the opening line, under the usage bar. */
-"CloudFull_Body" = "rpm lädt keine weitere Musik mehr hoch. Werde Unterstützer, um unbegrenzten Cloud-Speicher freizuschalten.";
+"CloudFull_Body" = "rpm lädt keine weitere Musik mehr hoch. Werde Unterstützer, um unbegrenzten rpm-Cloud-Speicher freizuschalten.";
 
 /* Supporter window: heading of the offer card. */
 "Supporter_OfferTitle" = "Was Unterstützer bekommen";
@@ -4216,16 +4216,16 @@
 "Supporter_StopUnlimited" = "Unbegrenzt";
 
 /* Supporter slider (web Settings, desktop supporter window and Cloud settings): what the €0 position gives. */
-"Supporter_StopFreeDetail" = "25 GB Cloud-Speicher, kostenlos für jedes Konto.";
+"Supporter_StopFreeDetail" = "25 GB rpm-Cloud-Speicher, kostenlos für jedes Konto.";
 
 /* Supporter slider (web Settings, desktop supporter window and Cloud settings): what the €5 position gives and costs. Prices include VAT. */
-"Supporter_StopGb100Detail" = "100 GB Cloud-Speicher und alle Extras für Unterstützer. 5 € / 5 $ pro Monat (0,05 € pro GB).";
+"Supporter_StopGb100Detail" = "100 GB rpm-Cloud-Speicher und alle Extras für Unterstützer. 5 € / 5 $ pro Monat (0,05 € pro GB).";
 
 /* Supporter slider (web Settings, desktop supporter window and Cloud settings): what the €10 position gives and costs. Prices include VAT. */
-"Supporter_StopGb250Detail" = "250 GB Cloud-Speicher und alle Extras für Unterstützer. 10 € / 10 $ pro Monat (0,04 € pro GB).";
+"Supporter_StopGb250Detail" = "250 GB rpm-Cloud-Speicher und alle Extras für Unterstützer. 10 € / 10 $ pro Monat (0,04 € pro GB).";
 
 /* Supporter slider (web Settings, desktop supporter window and Cloud settings): what the €15 position gives and costs. No price per GB here, on purpose. */
-"Supporter_StopUnlimitedDetail" = "Unbegrenzter Cloud-Speicher und alle Extras für Unterstützer. 15 € / 15 $ pro Monat.";
+"Supporter_StopUnlimitedDetail" = "Unbegrenzter rpm-Cloud-Speicher und alle Extras für Unterstützer. 15 € / 15 $ pro Monat.";
 
 /* Supporter slider (web Settings, desktop supporter window and Cloud settings): button for a supporter on another stop. {0} is the stop's name, for example 250 GB. */
 "Supporter_ChangeTo" = "Zu %1$@ wechseln";
@@ -4237,7 +4237,7 @@
 "Supporter_ChangeDownNote" = "Du behältst deinen aktuellen Speicher bis zum Ende des bezahlten Monats.";
 
 /* Supporter slider (web Settings, desktop supporter window and Cloud settings): after a move up. {0} is the stop's name (100 GB, 250 GB or Unlimited). */
-"Supporter_ChangedUp" = "Du hast jetzt %1$@ Cloud-Speicher. Danke!";
+"Supporter_ChangedUp" = "Du hast jetzt %1$@ rpm-Cloud-Speicher. Danke!";
 
 /* Supporter slider (web Settings, desktop supporter window and Cloud settings): after a move down. {0} is a date, {1} the new stop's name. */
 "Supporter_ChangedDown" = "Du behältst deinen aktuellen Speicher bis zum %1$@. Danach hast du %2$@.";
@@ -4255,22 +4255,22 @@
 "Supporter_YourStop" = "Dein Tarif";
 
 /* Cloud settings: the standing of a supporter on the 100 GB or 250 GB stop. {0} is 100 GB or 250 GB. */
-"Cloud_SupporterYesStop" = "Du bist Unterstützer, mit %1$@ Cloud-Speicher. Danke!";
+"Cloud_SupporterYesStop" = "Du bist Unterstützer, mit %1$@ rpm-Cloud-Speicher. Danke!";
 
 /* Cloud settings: the standing of a supporter on the 100 GB or 250 GB stop whose support ends. {0} is a date, {1} is 100 GB or 250 GB. */
-"Cloud_SupporterYesStopUntil" = "Du bist Unterstützer bis zum %1$@, mit %2$@ Cloud-Speicher. Danke!";
+"Cloud_SupporterYesStopUntil" = "Du bist Unterstützer bis zum %1$@, mit %2$@ rpm-Cloud-Speicher. Danke!";
 
 /* Storage-full window, for a supporter on the 100 GB or 250 GB stop. */
-"CloudFull_BodySupporter" = "rpm lädt keine weitere Musik mehr hoch. Du kannst einen höheren Betrag wählen, um mehr Cloud-Speicher zu bekommen.";
+"CloudFull_BodySupporter" = "rpm lädt keine weitere Musik mehr hoch. Du kannst einen höheren Betrag wählen, um mehr rpm-Cloud-Speicher zu bekommen.";
 
 /* Web Settings, supporter card: what a supporter on the 100 GB or 250 GB stop has. {0} is 100 GB or 250 GB. */
-"Rpm_Profile_PlanSupporterDetailStop" = "%1$@ Cloud-Speicher, höhere Bitraten, erweiterte Erkennung, DJ-Modus und mehr.";
+"Rpm_Profile_PlanSupporterDetailStop" = "%1$@ rpm-Cloud-Speicher, höhere Bitraten, erweiterte Erkennung, DJ-Modus und mehr.";
 
 /* Supporter window: one of the benefits listed on the offer card. */
-"Supporter_PerkStorage" = "Unbegrenzter Cloud-Speicher";
+"Supporter_PerkStorage" = "Unbegrenzter rpm-Cloud-Speicher";
 
 /* Desktop setup, last step: the storage benefit on the supporter card, next to the lowest amount (Supporter_PriceFrom). */
-"Supporter_PerkStorageRange" = "100 GB bis unbegrenzter Cloud-Speicher";
+"Supporter_PerkStorageRange" = "100 GB bis unbegrenzter rpm-Cloud-Speicher";
 
 /* Supporter window: one of the benefits listed on the offer card. */
 "Supporter_PerkRecognition" = "Erweiterte Audio-Erkennung";
@@ -4378,22 +4378,22 @@
 "Cloud_AlmostFullHint" = "Weniger als %1$@ übrig. Sobald er voll ist, hört rpm mit dem Hochladen auf.";
 
 /* Cloud settings: shown while the sync mode is the one the full store dropped it to. */
-"Cloud_SyncAllPaused" = "Dein Cloud-Speicher ist voll, deshalb synchronisiert rpm jetzt nur noch deine ausgewählte Musik.";
+"Cloud_SyncAllPaused" = "Dein rpm-Cloud-Speicher ist voll, deshalb synchronisiert rpm jetzt nur noch deine ausgewählte Musik.";
 
 /* Cloud settings: title of the card showing whether the account supports rpm. */
 "Cloud_SupporterHeading" = "Unterstützerstatus";
 
 /* Cloud settings: the standing of an account that is not a supporter. */
-"Cloud_SupporterFree" = "Kostenloses Konto mit 25 GB Cloud-Speicher.";
+"Cloud_SupporterFree" = "Kostenloses Konto mit 25 GB rpm-Cloud-Speicher.";
 
 /* Cloud settings: the standing of a supporter. */
-"Cloud_SupporterYes" = "Du bist Unterstützer, dein Cloud-Speicher ist also unbegrenzt. Danke!";
+"Cloud_SupporterYes" = "Du bist Unterstützer, dein rpm-Cloud-Speicher ist also unbegrenzt. Danke!";
 
 /* Cloud settings: a supporter whose support has an end date. */
-"Cloud_SupporterYesUntil" = "Du bist bis %1$@ Unterstützer, dein Cloud-Speicher ist also unbegrenzt. Danke!";
+"Cloud_SupporterYesUntil" = "Du bist bis %1$@ Unterstützer, dein rpm-Cloud-Speicher ist also unbegrenzt. Danke!";
 
 /* Cloud settings: the standing of an account marked as a closed beta tester. */
-"Cloud_SupporterTester" = "Du bist Tester der geschlossenen Beta und bekommst die Unterstützer-Funktionen und 100 GB Cloud-Speicher. Danke fürs Mithelfen!";
+"Cloud_SupporterTester" = "Du bist Tester der geschlossenen Beta und bekommst die Unterstützer-Funktionen und 100 GB rpm-Cloud-Speicher. Danke fürs Mithelfen!";
 
 /* Cloud settings: the server did not answer, which is not the same as 'not a supporter'. */
 "Cloud_SupporterUnknown" = "Wir konnten deinen Unterstützer-Status gerade nicht prüfen.";
@@ -4990,7 +4990,7 @@
 "Dj_UnavailableTitle" = "DJ-Mix nicht verfügbar";
 
 /* Body of the window shown when a DJ set is asked for and no track can be analysed: no model on this machine and no cloud. */
-"Dj_UnavailableBody" = "Das DJ-Modell ist derzeit nicht verfügbar, daher können diese Titel nicht gemischt werden. Dieser Computer kann das Modell nicht ausführen und die Cloud war nicht erreichbar. Die Titel bleiben in der Warteschlange und werden normal abgespielt.";
+"Dj_UnavailableBody" = "Das DJ-Modell ist derzeit nicht verfügbar, daher können diese Titel nicht gemischt werden. Dieser Computer kann das Modell nicht ausführen und die rpm-Cloud war nicht erreichbar. Die Titel bleiben in der Warteschlange und werden normal abgespielt.";
 
 /* The close button on a message window that only has something to say. */
 "Common_Ok" = "OK";
@@ -5143,10 +5143,10 @@
 "Share_NeedsUpdateHere" = "Aktualisieren Sie rpm, um mit %1$@ zu teilen.";
 
 /* Library band, red: playback stopped because neither the computer sharing the track nor the cloud could be reached. */
-"Share_PlaybackLost" = "Wiedergabe aus dieser Sammlung nicht möglich. Keine Verbindung zum Netzwerk oder zur Cloud.";
+"Share_PlaybackLost" = "Wiedergabe aus dieser Sammlung nicht möglich. Keine Verbindung zum Netzwerk oder zur rpm-Cloud.";
 
 /* Library band: the computer whose shared library is on screen is not on this network. */
-"Share_PeerAway" = "%1$@ ist nicht im selben Netzwerk. Nur Alben und Playlists in der Cloud sind verfügbar.";
+"Share_PeerAway" = "%1$@ ist nicht im selben Netzwerk. Nur Alben und Playlists in der rpm-Cloud sind verfügbar.";
 
 /* Band under the library when this computer has no network at all. */
 "Net_Offline" = "Sie scheinen offline zu sein. Nur die Musik auf Ihrer lokalen Festplatte ist verfügbar.";
@@ -5836,7 +5836,7 @@
 "Rpm_Share_Unknown" = "Geteilte Bibliothek";
 
 /* Phone: what a shared library holds on a phone, shown under its name in the picker. */
-"Rpm_Share_CloudOnly" = "Nur Titel in der Cloud";
+"Rpm_Share_CloudOnly" = "Nur Titel in der rpm-Cloud";
 
 /* Phone: library header, while a shared library is open. {0} is the person's name. */
 "Rpm_Share_SharedBy" = "Geteilt von %1$@";
@@ -5848,7 +5848,7 @@
 "Rpm_Share_Opened" = "Geöffnet";
 
 /* Phone: empty state of the library tab while a shared library is open. Only the owner's cloud tracks reach a phone. */
-"Rpm_Share_EmptyShelf" = "Diese Bibliothek hat noch keine Titel in der Cloud.";
+"Rpm_Share_EmptyShelf" = "Diese Bibliothek hat noch keine Titel in der rpm-Cloud.";
 
 /* Phone: shown instead of the wall when the store would not hand over a shared library, which in practice means the API has not been updated yet. */
 "Rpm_Share_NotServed" = "Diese geteilte Bibliothek kann noch nicht geöffnet werden. Aktualisiere rpm auf deinem Computer oder versuche es später erneut.";
@@ -5872,7 +5872,7 @@
 "Rpm_Cast_NoneNearby" = "Keine Lautsprecher gefunden. Sie müssen in diesem WLAN sein, und rpm braucht die Berechtigung zum Suchen.";
 
 /* Empty state of the iPhone Playlists tab. */
-"Rpm_Playlists_EmptyHere" = "Hier gibt es noch keine Playlists. Wähle eine in rpm auf deinem Computer für die Cloud aus.";
+"Rpm_Playlists_EmptyHere" = "Hier gibt es noch keine Playlists. Wähle eine in rpm auf deinem Computer für die rpm-Cloud aus.";
 
 /* Error on the iPhone when making a playlist fails and there is no reason to give. */
 "Rpm_Playlists_CreateFailed" = "Die Playlist konnte nicht erstellt werden.";
@@ -5890,7 +5890,7 @@
 "Rpm_PlaylistDelete_Title" = "„%1$@“ löschen?";
 
 /* iPhone: text of the confirmation before a playlist is deleted. */
-"Rpm_PlaylistDelete_Body" = "Die Playlist wird aus der Cloud entfernt. Die Titel bleiben in deiner Sammlung, und ein Computer, der diese Playlist hat, behält seine Kopie.";
+"Rpm_PlaylistDelete_Body" = "Die Playlist wird aus der rpm-Cloud entfernt. Die Titel bleiben in deiner Sammlung, und ein Computer, der diese Playlist hat, behält seine Kopie.";
 
 /* Error on the iPhone when changing a playlist's name fails and there is no reason to give. */
 "Rpm_Playlists_RenameFailed" = "Die Playlist konnte nicht umbenannt werden.";
@@ -6622,7 +6622,7 @@
 "Credits_LibVlcSharp_Use" = "Spielt Medien unter Linux. Die Mac- und Windows-Versionen enthalten es nicht.";
 
 /* About screen: what FFmpeg is used for. */
-"Credits_Ffmpeg_Use" = "Dekodiert jede Datei, die du abspielst, und kodiert, was in die Cloud geht.";
+"Credits_Ffmpeg_Use" = "Dekodiert jede Datei, die du abspielst, und kodiert, was in die rpm-Cloud geht.";
 
 /* About screen: what LAME, the MP3 encoder built into ffmpeg, is used for. */
 "Credits_Lame_Use" = "Kodiert MP3 für Rips, Cast-Geräte und die Titelerkennung.";
@@ -6970,13 +6970,13 @@
 "Wizard_PlanHint" = "Hier siehst du, wie deine Musiksammlung zu Beginn aussehen wird.";
 
 /* Tooltip on the cloud mark in the import queue. */
-"QueueDup_InCloud" = "In deiner Cloud, ohne Datei auf diesem Computer. Beim Import landet die Datei hier.";
+"QueueDup_InCloud" = "In deiner rpm-Cloud, ohne Datei auf diesem Computer. Beim Import landet die Datei hier.";
 
 /* Setup wizard step 2 and the import pane: files the collection lists as cloud records. */
-"Queue_StatusInCloud" = "%1$@ bereits in deiner Cloud";
+"Queue_StatusInCloud" = "%1$@ bereits in deiner rpm-Cloud";
 
 /* Setup wizard step 2 and the import pane: files the collection lists as cloud records. */
-"Queue_StatusInCloudOne" = "1 bereits in deiner Cloud";
+"Queue_StatusInCloudOne" = "1 bereits in deiner rpm-Cloud";
 
 /* Setup wizard step 3, when nothing was imported: goes back to the import step. */
 "Wizard_GoImport" = "Importieren";
@@ -7057,7 +7057,7 @@
 "Settings_ShowHintsAgain" = "Erste-Schritte-Hinweise wieder anzeigen";
 
 /* First-run hint pointing at the menu, shown only while signed out. */
-"Coach_SignIn" = "Nimm deine Musik mit! Melde dich bei rpm an, um die Cloud zu nutzen: deine Sammlung auf deinem Handy, gestreamt, wo immer du bist.";
+"Coach_SignIn" = "Nimm deine Musik mit! Melde dich bei rpm an, um die rpm-Cloud zu nutzen: deine Sammlung auf deinem Handy, gestreamt, wo immer du bist.";
 
 /* Display settings, card heading over the button that replays the coachmarks. */
 "Settings_Hints" = "Erste-Schritte-Hinweise";
@@ -7102,16 +7102,16 @@
 "Rpm_Download_Remove" = "Download entfernen";
 
 /* Title of the dialog that removes one downloaded album from the iPhone. */
-"Rpm_Download_RemoveQuestion" = "Dieses Album vom iPhone entfernen? Es bleibt in deiner Cloud-Bibliothek.";
+"Rpm_Download_RemoveQuestion" = "Dieses Album vom iPhone entfernen? Es bleibt in deiner rpm-Cloud-Bibliothek.";
 
 /* iPhone: title of the dialog that stops a playlist download. */
 "Rpm_Download_StopPlaylistQuestion" = "Download dieser Playlist stoppen?";
 
 /* iPhone: title of the dialog that removes one downloaded playlist from the phone. Songs that a downloaded album also holds stay on the phone. */
-"Rpm_Download_RemovePlaylistQuestion" = "Diese Playlist von deinem iPhone entfernen? Sie bleibt in deiner Cloud-Mediathek.";
+"Rpm_Download_RemovePlaylistQuestion" = "Diese Playlist von deinem iPhone entfernen? Sie bleibt in deiner rpm-Cloud-Mediathek.";
 
 /* iPhone: title of the dialog on the downloads list that removes one song downloaded on its own. */
-"Rpm_Download_RemoveSongQuestion" = "Diesen Song vom iPhone entfernen? Er bleibt in deiner Cloud-Bibliothek.";
+"Rpm_Download_RemoveSongQuestion" = "Diesen Song vom iPhone entfernen? Er bleibt in deiner rpm-Cloud-Bibliothek.";
 
 /* iPhone downloads, when the only download is one playlist, with the space it uses, e.g. '1 playlist (240 MB)'. {0} = the size. */
 "Rpm_Downloads_SummaryOnePlaylist" = "1 Playlist (%1$@)";
@@ -7129,19 +7129,19 @@
 "Rpm_Downloads_SummaryMixed" = "%1$@ Downloads (%2$@)";
 
 /* iPhone: title of the dialog that removes several downloads from the phone when playlists or songs downloaded on their own are among them. {0} = how many. */
-"Rpm_Downloads_RemoveMixedQuestion" = "%1$@ Downloads von deinem iPhone entfernen? Sie bleiben in deiner Cloud-Mediathek.";
+"Rpm_Downloads_RemoveMixedQuestion" = "%1$@ Downloads von deinem iPhone entfernen? Sie bleiben in deiner rpm-Cloud-Mediathek.";
 
 /* Android phone: title of the dialog that removes one downloaded album from the phone. Rpm_Download_RemoveQuestion says iPhone. */
-"Phone_Download_RemoveQuestion" = "Dieses Album vom Handy entfernen? Es bleibt in deiner Cloud-Bibliothek.";
+"Phone_Download_RemoveQuestion" = "Dieses Album vom Handy entfernen? Es bleibt in deiner rpm-Cloud-Bibliothek.";
 
 /* Android phone: title of the dialog that removes one downloaded playlist from the phone. Songs that a downloaded album also holds stay on the phone. Rpm_Download_RemovePlaylistQuestion says iPhone. */
-"Phone_Download_RemovePlaylistQuestion" = "Diese Playlist vom Handy entfernen? Sie bleibt in deiner Cloud-Mediathek.";
+"Phone_Download_RemovePlaylistQuestion" = "Diese Playlist vom Handy entfernen? Sie bleibt in deiner rpm-Cloud-Mediathek.";
 
 /* Android phone: title of the dialog on the downloads list that removes one song downloaded on its own. Rpm_Download_RemoveSongQuestion says iPhone. */
-"Phone_Download_RemoveSongQuestion" = "Diesen Song vom Handy entfernen? Er bleibt in deiner Cloud-Bibliothek.";
+"Phone_Download_RemoveSongQuestion" = "Diesen Song vom Handy entfernen? Er bleibt in deiner rpm-Cloud-Bibliothek.";
 
 /* Android phone: title of the dialog that removes several downloads from the phone when playlists or songs downloaded on their own are among them. {0} = how many. Rpm_Downloads_RemoveMixedQuestion says iPhone. */
-"Phone_Downloads_RemoveMixedQuestion" = "%1$@ Downloads vom Handy entfernen? Sie bleiben in deiner Cloud-Mediathek.";
+"Phone_Downloads_RemoveMixedQuestion" = "%1$@ Downloads vom Handy entfernen? Sie bleiben in deiner rpm-Cloud-Mediathek.";
 
 /* Heading of the downloads card on the iPhone profile tab, and of the downloads list. */
 "Rpm_Downloads_Title" = "Downloads";
@@ -7177,10 +7177,10 @@
 "Rpm_Downloads_RemoveCount" = "Entfernen (%1$@)";
 
 /* Title of the dialog that removes several downloaded albums from the iPhone. */
-"Rpm_Downloads_RemoveQuestion" = "%1$@ Alben vom iPhone entfernen? Sie bleiben in deiner Cloud-Bibliothek.";
+"Rpm_Downloads_RemoveQuestion" = "%1$@ Alben vom iPhone entfernen? Sie bleiben in deiner rpm-Cloud-Bibliothek.";
 
 /* Android phone: title of the dialog that removes several downloaded albums from the phone. {0} is how many. Rpm_Downloads_RemoveQuestion says iPhone. */
-"Phone_Downloads_RemoveQuestion" = "%1$@ Alben vom Handy entfernen? Sie bleiben in deiner Cloud-Bibliothek.";
+"Phone_Downloads_RemoveQuestion" = "%1$@ Alben vom Handy entfernen? Sie bleiben in deiner rpm-Cloud-Bibliothek.";
 
 /* Empty state of the iPhone downloads list. */
 "Rpm_Downloads_Empty" = "Noch keine Downloads. Öffne ein Album und tippe auf die Download-Taste, um es ohne Internetverbindung zu hören.";
@@ -7234,13 +7234,13 @@
 "Cloud_SyncStopped" = "Synchronisierung angehalten. %1$@";
 
 /* Cloud settings status line after removing an album, playlist or folder from the cloud. {2} is the reason, one of the Fault_ sentences. */
-"Cloud_TracksNotRemoved" = "%1$@ von %2$@ Titeln konnten nicht aus der Cloud entfernt werden. %3$@";
+"Cloud_TracksNotRemoved" = "%1$@ von %2$@ Titeln konnten nicht aus der rpm-Cloud entfernt werden. %3$@";
 
 /* Cloud settings status line. {0} is the reason, one of the Fault_ sentences. */
-"Cloud_PlaylistNotRemoved" = "Die Playlist konnte nicht aus der Cloud entfernt werden. %1$@";
+"Cloud_PlaylistNotRemoved" = "Die Playlist konnte nicht aus der rpm-Cloud entfernt werden. %1$@";
 
 /* Cloud settings status line. {0} is the playlist name, {1} the reason (one of the Fault_ sentences). */
-"Cloud_PlaylistNotStored" = "Die Playlist „%1$@“ konnte nicht in der Cloud gespeichert werden. %2$@";
+"Cloud_PlaylistNotStored" = "Die Playlist „%1$@“ konnte nicht in der rpm-Cloud gespeichert werden. %2$@";
 
 /* Under the player while casting. {0} is the speaker's name. Playback has moved back to this computer. Android TV: at the top of the player; the music moved back to the TV. */
 "Cast_Disconnected" = "%1$@ wurde getrennt.";
@@ -7324,7 +7324,7 @@
 "Sharing_ReadFailed" = "%1$@ ist im Netzwerk, hat seine Musik aber nicht gesendet.";
 
 /* Library settings, sharing section. {0} is the reason, one of the Fault_ sentences. */
-"Sharing_CloudFailed" = "Die Cloud-Kopien konnten nicht geteilt werden. %1$@";
+"Sharing_CloudFailed" = "Die rpm-Cloud-Kopien konnten nicht geteilt werden. %1$@";
 
 /* Desktop cast menu (the player and the deck bar). The entry that plays on this computer instead of a speaker. */
 "Cast_ThisComputer" = "Dieser Computer";
@@ -7786,7 +7786,7 @@
 "Rpm_PlaylistWrite_NotYours" = "Diese Playlist gehört jemand anderem.";
 
 /* iPhone: a change to a playlist failed because the playlist was deleted elsewhere. */
-"Rpm_PlaylistWrite_Gone" = "Diese Playlist ist nicht mehr in der Cloud.";
+"Rpm_PlaylistWrite_Gone" = "Diese Playlist ist nicht mehr in der rpm-Cloud.";
 
 /* iPhone: a change to a generated list (Most played, a mood list) was refused. */
 "Rpm_PlaylistWrite_Generated" = "rpm erstellt diese Liste aus deiner Musik, deshalb kann sie nicht geändert werden.";
@@ -7795,13 +7795,13 @@
 "Rpm_PlaylistWrite_Busy" = "Diese Playlist wird gerade woanders geändert. Versuche es gleich noch einmal.";
 
 /* iPhone: reordering a playlist was refused because some of its tracks are not uploaded yet. */
-"Rpm_PlaylistWrite_Unseen" = "Ein Teil dieser Playlist ist noch nicht in der Cloud, deshalb kann die Reihenfolge nicht gespeichert werden.";
+"Rpm_PlaylistWrite_Unseen" = "Ein Teil dieser Playlist ist noch nicht in der rpm-Cloud, deshalb kann die Reihenfolge nicht gespeichert werden.";
 
 /* iPhone: any request refused because the sign-in is no longer valid. */
 "Rpm_Error_SessionExpired" = "Deine Sitzung ist abgelaufen. Melde dich erneut an.";
 
 /* iPhone: a request refused because the account's cloud storage is full. */
-"Rpm_Error_StorageFull" = "Dein Cloud-Speicher ist voll.";
+"Rpm_Error_StorageFull" = "Dein rpm-Cloud-Speicher ist voll.";
 
 /* iPhone: a shared library that the cloud would not open. */
 "Rpm_Error_ShareUnavailable" = "Diese geteilte Bibliothek ist gerade nicht verfügbar.";
@@ -8170,7 +8170,7 @@
 "Beta_WelcomeTell" = "Etwas ist kaputt, fehlt oder funktioniert richtig gut? Sag es uns! Du sprichst direkt mit den Leuten, die rpm bauen, und dein Feedback entscheidet, woran wir als Nächstes arbeiten.";
 
 /* The beta welcome, third point: what testers get. */
-"Beta_WelcomeGet" = "Als Dankeschön bekommst du rpm für das iPhone mit 100 GB in der Cloud und alle Supporter-Vorteile. rpm für Android TV ist fast fertig, und du bekommst es zuerst!";
+"Beta_WelcomeGet" = "Als Dankeschön bekommst du rpm für das iPhone mit 100 GB in der rpm-Cloud und alle Supporter-Vorteile. rpm für Android TV ist fast fertig, und du bekommst es zuerst!";
 
 /* First-run hint beside the import pane, after Import was pressed. Asks for the pane to be closed again. */
 "Coach_ImportSources" = "Du kannst auswählen, ob du aus einem Ordner, von deiner CD, einer Schallplatte oder einer DVD importierst. Danach findest du die Veröffentlichung über die Katalognummer, den Barcode oder Titel und Künstler. Einfach, oder? Für jetzt schließen wir diesen Bereich.";
@@ -8188,7 +8188,7 @@
 "Wizard_AccountTitle" = "Dein rpm-Konto";
 
 /* Setup wizard step 2, line under the heading: the cloud needs an account, nothing else does. */
-"Wizard_AccountBody" = "Nimm deine Musik mit! Mit einem rpm-Konto ist deine Sammlung auf deinem Handy und wird gestreamt, wo immer du bist. Die Cloud funktioniert nur mit einem Konto, alles andere aber auch ohne, also kannst du das jederzeit später machen.";
+"Wizard_AccountBody" = "Nimm deine Musik mit! Mit einem rpm-Konto ist deine Sammlung auf deinem Handy und wird gestreamt, wo immer du bist. Die rpm-Cloud funktioniert nur mit einem Konto, alles andere aber auch ohne, also kannst du das jederzeit später machen.";
 
 /* Setup wizard step 2, once signed in. {0} is the account's name or email. */
 "Wizard_AccountSignedIn" = "Angemeldet als %1$@";
@@ -8293,7 +8293,7 @@
 "Web_LibraryEmpty" = "Noch nichts da. Importiere deine Musik, dann erscheint sie hier.";
 
 /* Web app import queue, on a file in a format the store cannot hold. */
-"Web_ImportCannotStore" = "Dieser Dateityp kann nicht in der Cloud gespeichert werden.";
+"Web_ImportCannotStore" = "Dieser Dateityp kann nicht in der rpm-Cloud gespeichert werden.";
 
 /* Web app import queue, status of a track while its audio is prepared for upload. */
 "Web_ImportStagePreparing" = "Wird vorbereitet";
@@ -8347,7 +8347,7 @@
 "Web_DesktopAppleSilicon" = "Mac mit Apple-Chip";
 "Web_DesktopIntel" = "Mac mit Intel-Prozessor";
 "Web_DesktopIntelOld" = "Intel-Mac mit macOS 12 bis 14";
-"Web_DeleteAsk" = "%1$@ aus deiner Cloud-Bibliothek löschen? Das lässt sich nicht rückgängig machen.";
+"Web_DeleteAsk" = "%1$@ aus deiner rpm-Cloud-Bibliothek löschen? Das lässt sich nicht rückgängig machen.";
 
 /* Import pane of the web app: tooltip on the mark beside a file that looks like a whole album. The web app does not split files. */
 "Web_ImportAlbumFileTip" = "Das sieht nach einem ganzen Album in einer Datei aus. Die Desktop-App kann es in Titel aufteilen.";
@@ -8368,7 +8368,7 @@
 "Web_EditSaving" = "Wird gespeichert…";
 
 /* Web app, track details, Artwork tab: where a picture chosen here is saved. */
-"Web_ArtHint" = "Das Bild wird als Albumcover in deiner Cloud gespeichert und beim Herunterladen des Titels in die Datei eingefügt.";
+"Web_ArtHint" = "Das Bild wird als Albumcover in deiner rpm-Cloud gespeichert und beim Herunterladen des Titels in die Datei eingefügt.";
 
 /* Web app, playlists: under the field that files a playlist in a folder. */
 "Web_PlaylistFolderHint" = "Ordnername. Mit / legst du einen Ordner in einem Ordner an. Leer lassen für keinen Ordner.";
@@ -8587,7 +8587,7 @@
 "Migration_ToThisComputerHint" = "Dateien werden in Ihrem rpm-Mediathekordner gespeichert";
 
 /* Import from another app: destination choice. */
-"Migration_ToCloud" = "Nur Cloud";
+"Migration_ToCloud" = "Nur rpm-Cloud";
 
 /* Import from another app: line under 'Cloud only'. */
 "Migration_ToCloudHint" = "Dateien gehen in Ihre rpm-Cloud und bleiben nicht auf diesem Computer";
@@ -8599,13 +8599,13 @@
 "Migration_SpaceDiskShort" = "Nicht genug Platz auf diesem Laufwerk: benötigt etwa %1$@, %2$@ frei.";
 
 /* Import from another app: space line for a cloud import. {0} and {1} are sizes. */
-"Migration_SpaceCloud" = "Benötigt etwa %1$@. %2$@ frei in Ihrem Cloud-Speicher.";
+"Migration_SpaceCloud" = "Benötigt etwa %1$@. %2$@ frei in Ihrem rpm-Cloud-Speicher.";
 
 /* Import from another app: space line when the cloud storage is too small. {0} and {1} are sizes. */
-"Migration_SpaceCloudShort" = "Benötigt etwa %1$@, Ihr Cloud-Speicher hat %2$@ frei. Alben werden importiert, bis der Platz verbraucht ist.";
+"Migration_SpaceCloudShort" = "Benötigt etwa %1$@, Ihr rpm-Cloud-Speicher hat %2$@ frei. Alben werden importiert, bis der Platz verbraucht ist.";
 
 /* Import from another app: shown under 'Cloud only' when not signed in. */
-"Migration_CloudSignInNeeded" = "Melden Sie sich bei Ihrem rpm-Konto an, um in die Cloud zu importieren.";
+"Migration_CloudSignInNeeded" = "Melden Sie sich bei Ihrem rpm-Konto an, um in die rpm-Cloud zu importieren.";
 
 /* Import from another app: button on the summary. */
 "Migration_Start" = "Import starten";
@@ -8650,10 +8650,10 @@
 "Migration_StoppedDiskFull" = "Angehalten: Das Laufwerk ist voll.";
 
 /* Import from another app: why the import stopped. */
-"Migration_StoppedCloudFull" = "Angehalten: Ihr Cloud-Speicher ist voll.";
+"Migration_StoppedCloudFull" = "Angehalten: Ihr rpm-Cloud-Speicher ist voll.";
 
 /* Import from another app: why a cloud-only import stopped. */
-"Migration_StoppedCloudOff" = "Angehalten: Sie sind abgemeldet, oder der Cloud-Speicher ist ausgeschaltet.";
+"Migration_StoppedCloudOff" = "Angehalten: Sie sind abgemeldet, oder der rpm-Cloud-Speicher ist ausgeschaltet.";
 
 /* Import from another app: the import stopped because of an unexpected error. Continue starts it again where it stopped. */
 "Migration_StoppedError" = "Wegen eines Fehlers angehalten. Fortsetzen, um es erneut zu versuchen.";

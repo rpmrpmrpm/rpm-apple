@@ -244,7 +244,7 @@
 "Catalog_FanartSaveFailed" = "无法保存更改。请检查网络连接后重试。";
 "Cloud_Cancel" = "取消";
 "Cloud_Failed" = "%1$@ 首失败";
-"Cloud_Heading" = "云存储";
+"Cloud_Heading" = "rpm 云存储";
 "Cloud_Intro" = "把你的音乐安全地存进 rpm 云端，同时保留在这台电脑上。除非你另有安排，文件都会原地不动。";
 "Cloud_ModeAll" = "同步所有音乐";
 "Cloud_ModeAllHint" = "你的整个音乐收藏，以及之后添加的内容。";
@@ -254,15 +254,15 @@
 "Cloud_ModeSelectedHint" = "仅同步你选择的曲目。";
 
 /* Cloud settings, heading of the card that says what is not on this computer. */
-"Cloud_OnlyInCloud" = "仅存于云端的音乐";
+"Cloud_OnlyInCloud" = "仅存于 rpm 云端的音乐";
 
 /* Cloud settings, under Cloud_OnlyInCloud. */
-"Cloud_OnlyInCloudHint" = "rpm 从不删除你的文件。如果你为了腾出空间删掉音乐，云端副本仍会保留，你随时可以从右键菜单重新下载。";
+"Cloud_OnlyInCloudHint" = "rpm 从不删除你的文件。如果你为了腾出空间删掉音乐，rpm 云端副本仍会保留，你随时可以从右键菜单重新下载。";
 "Cloud_Pending" = "剩余 %1$@ 首";
 "Cloud_Retry" = "重试失败的上传";
 "Cloud_SignIn" = "登录";
-"Cloud_SignInNeeded" = "登录你的 rpm 账户即可使用云存储。";
-"Cloud_UpToDate" = "全部已同步到云端。";
+"Cloud_SignInNeeded" = "登录你的 rpm 账户即可使用 rpm 云存储。";
+"Cloud_UpToDate" = "全部已同步到 rpm 云端。";
 "Cloud_Uploading" = "正在上传 %1$@";
 "Cloud_Usage" = "已使用 %1$@ / %2$@";
 "Common_Cancel" = "取消";
@@ -871,7 +871,7 @@
 "Settings_Catalog" = "唱片数据库";
 "Settings_Change" = "更改…";
 "Settings_ChooseImage" = "选择图片";
-"Settings_Cloud" = "云端";
+"Settings_Cloud" = "rpm 云端";
 "Settings_Library" = "音乐收藏";
 
 /* Settings > Collection: caption under the page heading. */
@@ -1048,7 +1048,7 @@
 "Lookup_Artist" = "艺人";
 
 /* Album context-menu item: upload the whole album to the cloud. */
-"AlbumMenu_AddToCloud" = "添加到云端";
+"AlbumMenu_AddToCloud" = "添加到 rpm 云端";
 
 /* Label of the Delete submenu on the album, track and library context menus. It opens the three entries below. */
 "Delete_Menu" = "删除";
@@ -1060,55 +1060,55 @@
 "Delete_Local" = "删除本地文件";
 
 /* Delete submenu entry, dialog title and confirm button: delete the cloud copy and leave the files on this computer alone. */
-"Delete_Cloud" = "从云端删除";
+"Delete_Cloud" = "从 rpm 云端删除";
 
 /* Delete submenu entry, dialog title and confirm button: move the local files to the Trash and delete the cloud copy. */
 "Delete_Everywhere" = "全部删除";
 
 /* Delete-album confirmation for "Delete local files" when the album is also in the cloud. {0} is the album name. */
-"AlbumDelete_Local" = "将“%1$@”的本地文件移到废纸篓？云端副本会保留，因此该专辑仍在你的收藏中，并可从云端播放。";
+"AlbumDelete_Local" = "将“%1$@”的本地文件移到废纸篓？rpm 云端副本会保留，因此该专辑仍在你的收藏中，并可从 rpm 云端播放。";
 
 /* Delete-album confirmation for "Delete local files" when the album has no cloud copy, so it leaves the library. {0} is the album name. */
-"AlbumDelete_LocalLast" = "将“%1$@”移到废纸篓？该专辑不在云端，因此会从你的收藏中移除。你可以从废纸篓恢复。";
+"AlbumDelete_LocalLast" = "将“%1$@”移到废纸篓？该专辑不在 rpm 云端，因此会从你的收藏中移除。你可以从废纸篓恢复。";
 
 /* Delete-album confirmation for "Delete from cloud" when the files are also on this computer. {0} is the album name. */
-"AlbumDelete_Cloud" = "删除“%1$@”的云端副本？此电脑上的文件会保留。该专辑将从登录此账户的所有设备的云端移除。";
+"AlbumDelete_Cloud" = "删除“%1$@”的 rpm 云端副本？此电脑上的文件会保留。该专辑将从登录此账户的所有设备的 rpm 云端移除。";
 
 /* Delete-album confirmation for "Delete from cloud" when the cloud copy is the only one, so the album leaves the library. {0} is the album name. */
-"AlbumDelete_CloudLast" = "“%1$@”仅存在于云端。删除云端副本会将该专辑从你的收藏以及登录此账户的所有设备中移除。此操作无法撤销。";
+"AlbumDelete_CloudLast" = "“%1$@”仅存在于 rpm 云端。删除 rpm 云端副本会将该专辑从你的收藏以及登录此账户的所有设备中移除。此操作无法撤销。";
 
 /* Delete-album confirmation for "Delete everywhere". {0} is the album name. */
-"AlbumDelete_Everywhere" = "在所有位置删除“%1$@”？本地文件会移到废纸篓，云端副本会从登录此账户的所有设备中删除。";
+"AlbumDelete_Everywhere" = "在所有位置删除“%1$@”？本地文件会移到废纸篓，rpm 云端副本会从登录此账户的所有设备中删除。";
 
 /* Delete-track confirmation for "Delete local files" when the track is also in the cloud. {0} is the track title. */
-"TrackDelete_Local" = "将“%1$@”的本地文件移到废纸篓？云端副本会保留，因此该曲目仍在你的收藏中，并可从云端播放。";
+"TrackDelete_Local" = "将“%1$@”的本地文件移到废纸篓？rpm 云端副本会保留，因此该曲目仍在你的收藏中，并可从 rpm 云端播放。";
 
 /* Delete-track confirmation for "Delete local files" when the track has no cloud copy, so it leaves the library. {0} is the track title. */
-"TrackDelete_LocalLast" = "将“%1$@”移到废纸篓？该曲目不在云端，因此会从你的收藏中移除。你可以从废纸篓恢复。";
+"TrackDelete_LocalLast" = "将“%1$@”移到废纸篓？该曲目不在 rpm 云端，因此会从你的收藏中移除。你可以从废纸篓恢复。";
 
 /* Delete-track confirmation for "Delete from cloud" when the file is also on this computer. {0} is the track title. */
-"TrackDelete_Cloud" = "删除“%1$@”的云端副本？此电脑上的文件会保留。该曲目将从登录此账户的所有设备的云端移除。";
+"TrackDelete_Cloud" = "删除“%1$@”的 rpm 云端副本？此电脑上的文件会保留。该曲目将从登录此账户的所有设备的 rpm 云端移除。";
 
 /* Delete-track confirmation for "Delete from cloud" when the cloud copy is the only one, so the track leaves the library. {0} is the track title. */
-"TrackDelete_CloudLast" = "“%1$@”仅存在于云端。删除云端副本会将该曲目从你的收藏以及登录此账户的所有设备中移除。此操作无法撤销。";
+"TrackDelete_CloudLast" = "“%1$@”仅存在于 rpm 云端。删除 rpm 云端副本会将该曲目从你的收藏以及登录此账户的所有设备中移除。此操作无法撤销。";
 
 /* Delete-track confirmation for "Delete everywhere". {0} is the track title. */
-"TrackDelete_Everywhere" = "在所有位置删除“%1$@”？本地文件会移到废纸篓，云端副本会从登录此账户的所有设备中删除。";
+"TrackDelete_Everywhere" = "在所有位置删除“%1$@”？本地文件会移到废纸篓，rpm 云端副本会从登录此账户的所有设备中删除。";
 
 /* Delete-track confirmation for "Delete local files" on a selection that is entirely in the cloud. {0} is the number of tracks. */
-"TrackDelete_ManyLocal" = "将 %1$@ 首曲目的本地文件移到废纸篓？云端副本会保留，因此它们仍在你的收藏中，并可从云端播放。";
+"TrackDelete_ManyLocal" = "将 %1$@ 首曲目的本地文件移到废纸篓？rpm 云端副本会保留，因此它们仍在你的收藏中，并可从 rpm 云端播放。";
 
 /* Delete-track confirmation for "Delete local files" on a selection where at least one track has no cloud copy. {0} is the number of tracks. */
-"TrackDelete_ManyLocalLast" = "将 %1$@ 首曲目移到废纸篓？不在云端的曲目会从你的收藏中移除。你可以从废纸篓恢复。";
+"TrackDelete_ManyLocalLast" = "将 %1$@ 首曲目移到废纸篓？不在 rpm 云端的曲目会从你的收藏中移除。你可以从废纸篓恢复。";
 
 /* Delete-track confirmation for "Delete from cloud" on a selection whose files are all on this computer. {0} is the number of tracks. */
-"TrackDelete_ManyCloud" = "删除 %1$@ 首曲目的云端副本？此电脑上的文件会保留。它们将从登录此账户的所有设备的云端移除。";
+"TrackDelete_ManyCloud" = "删除 %1$@ 首曲目的 rpm 云端副本？此电脑上的文件会保留。它们将从登录此账户的所有设备的 rpm 云端移除。";
 
 /* Delete-track confirmation for "Delete from cloud" on a selection where at least one track is only in the cloud. {0} is the number of tracks. */
-"TrackDelete_ManyCloudLast" = "删除 %1$@ 首曲目的云端副本？仅存在于云端的曲目会从你的收藏以及登录此账户的所有设备中移除。此操作无法撤销。";
+"TrackDelete_ManyCloudLast" = "删除 %1$@ 首曲目的 rpm 云端副本？仅存在于 rpm 云端的曲目会从你的收藏以及登录此账户的所有设备中移除。此操作无法撤销。";
 
 /* Delete-track confirmation for "Delete everywhere" on a selection. {0} is the number of tracks. */
-"TrackDelete_ManyEverywhere" = "在所有位置删除 %1$@ 首曲目？本地文件会移到废纸篓，云端副本会从登录此账户的所有设备中删除。";
+"TrackDelete_ManyEverywhere" = "在所有位置删除 %1$@ 首曲目？本地文件会移到废纸篓，rpm 云端副本会从登录此账户的所有设备中删除。";
 
 /* Album context-menu submenu header. */
 "AlbumMenu_AddToPlaylist" = "添加到播放列表";
@@ -1321,16 +1321,16 @@
 "Playlists_Remove" = "从播放列表移除";
 
 /* Playlist tree context menu: upload the playlist and every track it plays to the cloud. */
-"Playlists_AddToCloud" = "添加到云端";
+"Playlists_AddToCloud" = "添加到 rpm 云端";
 
 /* Playlist tree context menu: remove the playlist from the cloud, and the tracks that were only there for it. */
-"Playlists_RemoveFromCloud" = "从云端移除";
+"Playlists_RemoveFromCloud" = "从 rpm 云端移除";
 
 /* Playlist tree context menu when several playlists are selected: upload those playlists and every track they play to the cloud. {0} is the number of selected playlists that are not in the cloud yet (2 or more). */
-"Playlists_AddManyToCloud" = "将 %1$@ 个播放列表添加到云端";
+"Playlists_AddManyToCloud" = "将 %1$@ 个播放列表添加到 rpm 云端";
 
 /* Playlist tree context menu when several playlists are selected: remove those playlists from the cloud, and the tracks that were only there for them. {0} is the number of selected playlists that are in the cloud (2 or more). */
-"Playlists_RemoveManyFromCloud" = "从云端移除 %1$@ 个播放列表";
+"Playlists_RemoveManyFromCloud" = "从 rpm 云端移除 %1$@ 个播放列表";
 
 /* Playlist tree context menu: play this playlist/folder/song. */
 "Playlists_Play" = "播放";
@@ -1903,7 +1903,7 @@
 "Radio_Save" = "保存此电台";
 
 /* Subtitle on the iPhone sign-in gate. */
-"Rpm_SignIn_Subtitle" = "你的音乐收藏，从云端播放。登录后即可收听。";
+"Rpm_SignIn_Subtitle" = "你的音乐收藏，从 rpm 云端播放。登录后即可收听。";
 
 /* iPhone tab bar. */
 "Rpm_Tab_Radio" = "电台";
@@ -2834,7 +2834,7 @@
 
 /* Profile tab (iPhone), Account card: the red key beside Sign out, one third of the row wide, that opens the delete-account confirmation. One word, because the key is too narrow for Account_Delete. Read aloud as Account_Delete. */
 "Rpm_Profile_DeleteAccount" = "删除";
-"Rpm_Profile_Storage" = "云端存储";
+"Rpm_Profile_Storage" = "rpm 云端存储";
 "Rpm_Profile_StorageTracks" = "%1$@ 首曲目";
 "Rpm_Profile_StorageUnknown" = "暂时无法获取。";
 
@@ -2845,14 +2845,14 @@
 "Rpm_Profile_PlanFree" = "非支持者";
 
 /* Settings, Profile page: what an account gets without supporting rpm. */
-"Rpm_Profile_PlanFreeDetail" = "25 GB 云存储空间，全部功能，无时间限制。";
+"Rpm_Profile_PlanFreeDetail" = "25 GB rpm 云存储空间，全部功能，无时间限制。";
 
 /* Settings, Profile page: second paragraph under 'Not a supporter', asking the account to support rpm. */
 "Rpm_Profile_PlanFreeAppeal" = "喜欢 rpm 吗？欢迎考虑支持它！支持者让 rpm 继续运转，还能获得一些专属福利。";
 "Rpm_Profile_PlanSupporter" = "支持者";
 
 /* Settings, Profile page: what supporting rpm gets you. */
-"Rpm_Profile_PlanSupporterDetail" = "无限云存储、更高码率、高级识别、DJ 模式等更多功能。";
+"Rpm_Profile_PlanSupporterDetail" = "无限 rpm 云存储、更高码率、高级识别、DJ 模式等更多功能。";
 
 /* Settings, Profile page: second paragraph under 'Supporter', thanking the account for supporting rpm. */
 "Rpm_Profile_PlanSupporterThanks" = "感谢你支持 rpm！是你让 rpm 继续前进，也帮我们为每一项新功能买单。我们真心感动。";
@@ -2861,7 +2861,7 @@
 "Rpm_Profile_PlanTester" = "封闭测试用户";
 
 /* Settings, Profile page: what a closed beta tester gets. */
-"Rpm_Profile_PlanTesterDetail" = "支持者功能和 100 GB 云存储。";
+"Rpm_Profile_PlanTesterDetail" = "支持者功能和 100 GB rpm 云存储。";
 
 /* Settings, Profile page: second paragraph under 'Closed beta tester', thanking the account for testing. */
 "Rpm_Profile_PlanTesterThanks" = "感谢你测试 rpm！你的报告帮我们在公开测试前修好问题。";
@@ -2910,7 +2910,7 @@
 "Naming_ApplyClose" = "关闭";
 "Settings_NamingSaveHint" = "保存后，上面的模板就会成为你收藏的默认模板。";
 "Naming_ApplyTemplate" = "模板：%1$@";
-"CloudChip_Title" = "云端";
+"CloudChip_Title" = "rpm 云端";
 
 /* Cloud chip flyout, line above the bar for the whole run: tracks that went through, out of the total. Upload run. */
 "CloudChip_CountUpload" = "已上传 %1$@ / %2$@ 首";
@@ -2925,10 +2925,10 @@
 "CloudChip_CountRestoreOne" = "已下载 %1$@ / %2$@ 首";
 
 /* Cloud chip flyout, line above the bar for the whole run: tracks that went through, out of the total. Removal from the cloud. */
-"CloudChip_CountRemove" = "已从云端移除 %1$@ / %2$@ 首";
+"CloudChip_CountRemove" = "已从 rpm 云端移除 %1$@ / %2$@ 首";
 
 /* Cloud chip flyout, line above the bar for the whole run: tracks that went through, out of the total. Removal of one track ({1} is 1). */
-"CloudChip_CountRemoveOne" = "已从云端移除 %1$@ / %2$@ 首";
+"CloudChip_CountRemoveOne" = "已从 rpm 云端移除 %1$@ / %2$@ 首";
 
 /* Cloud chip flyout, line above the bar for the whole run: tracks that went through, out of the total. Run that mixes uploads and removals. */
 "CloudChip_CountDone" = "已完成 %1$@ / %2$@ 首";
@@ -2940,7 +2940,7 @@
 "CloudChip_CountPaused" = "%1$@（已暂停）";
 
 /* Cloud chip flyout, red link under the bar, shown only when tracks failed. {0} is how many. Opens the error list in cloud settings. */
-"CloudChip_FailedCount" = "%1$@ 首失败。打开云端设置查看原因。";
+"CloudChip_FailedCount" = "%1$@ 首失败。打开 rpm 云端设置查看原因。";
 
 /* Cloud chip flyout, heading above the tracks that are being uploaded or downloaded now. */
 "CloudChip_InProgress" = "进行中";
@@ -2964,7 +2964,7 @@
 
 /* Tooltip on the cloud chip's Resume button. */
 "CloudChip_ResumeTooltip" = "从中断处继续上传。";
-"Cloud_History" = "最近的云端活动";
+"Cloud_History" = "最近的 rpm 云端活动";
 "Cloud_HistoryHint" = "最近 %1$@ 天内上传、移除和下载的全部内容。";
 "Cloud_HistoryEmpty" = "暂无记录。";
 "Cloud_HistoryClear" = "清除记录";
@@ -2977,11 +2977,11 @@
 "Cloud_HistoryHours" = "%1$@ 小时前";
 "Cloud_HistoryDays" = "%1$@ 天前";
 "CloudChip_SummaryPreparingUpload" = "正在检查需要上传的内容。";
-"CloudChip_SummaryPreparingRemove" = "正在从云端移除音乐。";
+"CloudChip_SummaryPreparingRemove" = "正在从 rpm 云端移除音乐。";
 "CloudChip_SummaryPreparingRestore" = "正在下载你的音乐。";
 "Settings_Profile" = "个人资料";
-"Profile_SignedOut" = "你还没有登录。有了帐户，就能使用云端存储、目录和你的方案。";
-"Profile_SignOutDetail" = "退出登录会停止云同步。别担心，这台电脑上的音乐原封不动。";
+"Profile_SignedOut" = "你还没有登录。有了帐户，就能使用 rpm 云端存储、目录和你的方案。";
+"Profile_SignOutDetail" = "退出登录会停止 rpm 云同步。别担心，这台电脑上的音乐原封不动。";
 
 /* Button in Settings, Profile (desktop), under Sign out. Opens the confirmation; also the confirmation's red button on the desktop and the iPhone, and the spoken label of the iPhone's shorter Rpm_Profile_DeleteAccount key. */
 "Account_Delete" = "删除账户";
@@ -2990,16 +2990,16 @@
 "Account_DeleteTitle" = "删除账户？";
 
 /* Body of the delete-account confirmation, on both heads. */
-"Account_DeleteBody" = "这会删除你的 rpm 账户、个人资料以及云端音乐库中的所有内容：已上传的音乐、封面和播放列表。你的评论和留言会保留，显示为“已删除的用户”。此操作无法撤销。";
+"Account_DeleteBody" = "这会删除你的 rpm 账户、个人资料以及 rpm 云端音乐库中的所有内容：已上传的音乐、封面和播放列表。你的评论和留言会保留，显示为“已删除的用户”。此操作无法撤销。";
 
 /* Second line of the delete-account confirmation on the desktop. */
 "Account_DeleteKeepsFiles" = "这台电脑上的音乐文件不会受到影响。";
 
 /* Desktop delete-account confirmation, when exactly one track on this computer exists only in the cloud (offloaded). */
-"Account_DeleteCloudOnlyOne" = "有 1 首曲目仅存在于云端，将会丢失。";
+"Account_DeleteCloudOnlyOne" = "有 1 首曲目仅存在于 rpm 云端，将会丢失。";
 
 /* Desktop delete-account confirmation, when more than one track on this computer exists only in the cloud. {0} is the count. */
-"Account_DeleteCloudOnly" = "有 %1$@ 首曲目仅存在于云端，将会丢失。";
+"Account_DeleteCloudOnly" = "有 %1$@ 首曲目仅存在于 rpm 云端，将会丢失。";
 
 /* Delete-account confirmation, above the box. {0} is the account's email address. */
 "Account_DeleteTypeEmail" = "输入 %1$@ 以确认。";
@@ -3017,7 +3017,7 @@
 "Account_DeletedTitle" = "账户已删除";
 
 /* Body of the note shown after the account was deleted, on both heads. */
-"Account_DeletedBody" = "你的帐户已删除，你也已退出登录。云端音乐库会在两小时内移除。当然，你仍然可以不登录继续使用 rpm。";
+"Account_DeletedBody" = "你的帐户已删除，你也已退出登录。rpm 云端音乐库会在两小时内移除。当然，你仍然可以不登录继续使用 rpm。";
 
 /* Shown in place of the author's name on a review, comment or wall post whose account was deleted. */
 "Community_DeletedUser" = "已删除的用户";
@@ -3113,7 +3113,7 @@
 "Feedback_AreaArtwork" = "封面与信息";
 
 /* Feedback window, area list. */
-"Feedback_AreaCloud" = "云端";
+"Feedback_AreaCloud" = "rpm 云端";
 
 /* Feedback window, area list. */
 "Feedback_AreaRadio" = "电台";
@@ -3440,14 +3440,14 @@
 "Review_ColBitDepth" = "位深度";
 "Review_ColChannels" = "声道";
 "Review_ColSize" = "大小";
-"Review_ColCloud" = "云端";
+"Review_ColCloud" = "rpm 云端";
 "Review_ColFolder" = "文件夹";
 "Review_ColFile" = "文件";
 "Review_ColRpmId" = "rpm ID";
 "Cloud_StateQueued" = "排队中";
 "Cloud_StateUploading" = "上传中";
 "Cloud_StateSynced" = "已同步";
-"Cloud_StateCloudOnly" = "仅云端";
+"Cloud_StateCloudOnly" = "仅 rpm 云端";
 "Cloud_StateError" = "失败";
 
 /* Cloud column in the track table: the track is in the cloud, its short preview clip is not. */
@@ -3850,7 +3850,7 @@
 "Cloud_Errors" = "错误";
 
 /* Cloud settings: hint under the errors card title. */
-"Cloud_ErrorsHint" = "云端没能完成的操作及原因。给我们发一份报告，我们会看看是怎么回事。";
+"Cloud_ErrorsHint" = "rpm 云端没能完成的操作及原因。给我们发一份报告，我们会看看是怎么回事。";
 
 /* Cloud settings: shown in place of the error list when there are none. */
 "Cloud_ErrorsEmpty" = "没有错误。";
@@ -3882,26 +3882,26 @@
 /* Album context-menu item: download a cloud-only album onto this machine. */
 "AlbumMenu_KeepOnComputer" = "下载到这台电脑";
 "Cloud_BringBackTitle" = "取回你的文件？";
-"Cloud_BringBackBody" = "这台电脑上少了 %1$@ 首曲目，但它们还安全地保存在云端。下载需要 %2$@，这块磁盘还有 %3$@ 可用。只会找回在这台电脑上删除的曲目，不包括你在其他电脑上删除的。";
+"Cloud_BringBackBody" = "这台电脑上少了 %1$@ 首曲目，但它们还安全地保存在 rpm 云端。下载需要 %2$@，这块磁盘还有 %3$@ 可用。只会找回在这台电脑上删除的曲目，不包括你在其他电脑上删除的。";
 "Cloud_BringBackConfirm" = "下载";
-"Cloud_BringBackLeave" = "保留在云端";
+"Cloud_BringBackLeave" = "保留在 rpm 云端";
 "Cloud_BringBackNoSpace" = "这块磁盘空间不够：需要 %1$@，可用 %2$@。";
 "Cloud_BringBackFailed" = "%2$@ 首中有 %1$@ 首无法下载。";
-"Cloud_OffloadState" = "有 %1$@ 首曲目只存放在云端，为这台电脑省下了 %2$@。";
+"Cloud_OffloadState" = "有 %1$@ 首曲目只存放在 rpm 云端，为这台电脑省下了 %2$@。";
 
 /* Cloud settings, shown when nothing of this machine's own music is missing. Says only what this machine has, never what the whole library holds. */
 "Cloud_OffloadStateNone" = "这台电脑没有缺少任何曲目。";
 "Cloud_BringBackButton" = "全部取回";
-"Cloud_TrackNotInCloud" = "云端并无此曲目：已重新加入上传队列";
-"Cloud_ManyTracksMissing" = "云端表示未持有这些曲目。未做任何更改。请确认已登录正确的账户。";
-"CloudChip_StageVerifying" = "正在检查云端副本";
+"Cloud_TrackNotInCloud" = "rpm 云端并无此曲目：已重新加入上传队列";
+"Cloud_ManyTracksMissing" = "rpm 云端表示未持有这些曲目。未做任何更改。请确认已登录正确的账户。";
+"CloudChip_StageVerifying" = "正在检查 rpm 云端副本";
 "CloudChip_StageFailedOffload" = "保留在这台电脑上";
 "CloudChip_SummaryPreparingOffload" = "正在为这台电脑腾出空间。";
 "CloudChip_SummaryFreed" = "已完成 %1$@ 首，释放 %2$@。";
 
 /* Log book verb: the cloud copy was kept, the file on this computer was deleted. */
 "Cloud_HistoryOffloaded" = "已删除本地副本";
-"Cloud_OffloadElsewhere" = "有 %1$@ 首曲目从未在这台电脑上出现过。它们由你的其他电脑上传，直接从云端播放。";
+"Cloud_OffloadElsewhere" = "有 %1$@ 首曲目从未在这台电脑上出现过。它们由你的其他电脑上传，直接从 rpm 云端播放。";
 
 /* Import pane: caption under the animation while a move-import is running. */
 "Queue_ImportingMove" = "正在将所选文件移动到你的收藏";
@@ -4066,7 +4066,7 @@
 "Viz_Spread" = "展开画面";
 
 /* Cloud settings status line: the upload queue has stopped because the account is at its storage limit. */
-"Cloud_StorageFull" = "云存储空间已满。在腾出空间之前不会再上传任何内容。";
+"Cloud_StorageFull" = "rpm 云存储空间已满。在腾出空间之前不会再上传任何内容。";
 
 /* Sound settings section heading for ReplayGain-style loudness normalisation. */
 "Settings_Normalize" = "音量统一";
@@ -4186,10 +4186,10 @@
 "NewYear_From" = "rpm 团队敬上 ♡";
 
 /* Title of the window shown when the free cloud storage has run out. */
-"CloudFull_Title" = "云存储空间已满";
+"CloudFull_Title" = "rpm 云存储空间已满";
 
 /* Storage-full window: the opening line, under the usage bar. */
-"CloudFull_Body" = "rpm 将停止上传新的音乐。你可以考虑成为支持者，解锁无限云存储。";
+"CloudFull_Body" = "rpm 将停止上传新的音乐。你可以考虑成为支持者，解锁无限 rpm 云存储。";
 
 /* Supporter window: heading of the offer card. */
 "Supporter_OfferTitle" = "支持者可获得";
@@ -4216,16 +4216,16 @@
 "Supporter_StopUnlimited" = "不限量";
 
 /* Supporter slider (web Settings, desktop supporter window and Cloud settings): what the €0 position gives. */
-"Supporter_StopFreeDetail" = "25 GB 云端空间，每个账户免费。";
+"Supporter_StopFreeDetail" = "25 GB rpm 云端空间，每个账户免费。";
 
 /* Supporter slider (web Settings, desktop supporter window and Cloud settings): what the €5 position gives and costs. Prices include VAT. */
-"Supporter_StopGb100Detail" = "100 GB 云端空间及全部支持者福利。每月 €5 / $5（每 GB €0.05）。";
+"Supporter_StopGb100Detail" = "100 GB rpm 云端空间及全部支持者福利。每月 €5 / $5（每 GB €0.05）。";
 
 /* Supporter slider (web Settings, desktop supporter window and Cloud settings): what the €10 position gives and costs. Prices include VAT. */
-"Supporter_StopGb250Detail" = "250 GB 云端空间及全部支持者福利。每月 €10 / $10（每 GB €0.04）。";
+"Supporter_StopGb250Detail" = "250 GB rpm 云端空间及全部支持者福利。每月 €10 / $10（每 GB €0.04）。";
 
 /* Supporter slider (web Settings, desktop supporter window and Cloud settings): what the €15 position gives and costs. No price per GB here, on purpose. */
-"Supporter_StopUnlimitedDetail" = "不限量云端空间及全部支持者福利。每月 €15 / $15。";
+"Supporter_StopUnlimitedDetail" = "不限量 rpm 云端空间及全部支持者福利。每月 €15 / $15。";
 
 /* Supporter slider (web Settings, desktop supporter window and Cloud settings): button for a supporter on another stop. {0} is the stop's name, for example 250 GB. */
 "Supporter_ChangeTo" = "改为 %1$@";
@@ -4237,7 +4237,7 @@
 "Supporter_ChangeDownNote" = "在已付费的月份结束前，你的当前空间保持不变。";
 
 /* Supporter slider (web Settings, desktop supporter window and Cloud settings): after a move up. {0} is the stop's name (100 GB, 250 GB or Unlimited). */
-"Supporter_ChangedUp" = "你现在拥有 %1$@ 云端空间。谢谢你！";
+"Supporter_ChangedUp" = "你现在拥有 %1$@ rpm 云端空间。谢谢你！";
 
 /* Supporter slider (web Settings, desktop supporter window and Cloud settings): after a move down. {0} is a date, {1} the new stop's name. */
 "Supporter_ChangedDown" = "%1$@ 之前你的当前空间保持不变，之后为 %2$@。";
@@ -4255,22 +4255,22 @@
 "Supporter_YourStop" = "你的方案";
 
 /* Cloud settings: the standing of a supporter on the 100 GB or 250 GB stop. {0} is 100 GB or 250 GB. */
-"Cloud_SupporterYesStop" = "你是支持者，拥有 %1$@ 云端空间。谢谢你！";
+"Cloud_SupporterYesStop" = "你是支持者，拥有 %1$@ rpm 云端空间。谢谢你！";
 
 /* Cloud settings: the standing of a supporter on the 100 GB or 250 GB stop whose support ends. {0} is a date, {1} is 100 GB or 250 GB. */
-"Cloud_SupporterYesStopUntil" = "你的支持者身份有效至 %1$@，拥有 %2$@ 云端空间。谢谢你！";
+"Cloud_SupporterYesStopUntil" = "你的支持者身份有效至 %1$@，拥有 %2$@ rpm 云端空间。谢谢你！";
 
 /* Storage-full window, for a supporter on the 100 GB or 250 GB stop. */
-"CloudFull_BodySupporter" = "rpm 将停止上传新的音乐。你可以选择更高的金额来获得更多云端空间。";
+"CloudFull_BodySupporter" = "rpm 将停止上传新的音乐。你可以选择更高的金额来获得更多 rpm 云端空间。";
 
 /* Web Settings, supporter card: what a supporter on the 100 GB or 250 GB stop has. {0} is 100 GB or 250 GB. */
-"Rpm_Profile_PlanSupporterDetailStop" = "%1$@ 云端空间、更高码率、高级识别、DJ 模式等更多功能。";
+"Rpm_Profile_PlanSupporterDetailStop" = "%1$@ rpm 云端空间、更高码率、高级识别、DJ 模式等更多功能。";
 
 /* Supporter window: one of the benefits listed on the offer card. */
-"Supporter_PerkStorage" = "无限云存储";
+"Supporter_PerkStorage" = "无限 rpm 云存储";
 
 /* Desktop setup, last step: the storage benefit on the supporter card, next to the lowest amount (Supporter_PriceFrom). */
-"Supporter_PerkStorageRange" = "100 GB 至无限云存储";
+"Supporter_PerkStorageRange" = "100 GB 至无限 rpm 云存储";
 
 /* Supporter window: one of the benefits listed on the offer card. */
 "Supporter_PerkRecognition" = "高级音频识别";
@@ -4378,22 +4378,22 @@
 "Cloud_AlmostFullHint" = "剩余不到 %1$@。空间满了之后，rpm 会停止上传。";
 
 /* Cloud settings: shown while the sync mode is the one the full store dropped it to. */
-"Cloud_SyncAllPaused" = "你的云端空间满了，所以 rpm 改为只同步你选中的音乐。";
+"Cloud_SyncAllPaused" = "你的 rpm 云端空间满了，所以 rpm 改为只同步你选中的音乐。";
 
 /* Cloud settings: title of the card showing whether the account supports rpm. */
 "Cloud_SupporterHeading" = "支持者状态";
 
 /* Cloud settings: the standing of an account that is not a supporter. */
-"Cloud_SupporterFree" = "免费账户，含 25 GB 云存储。";
+"Cloud_SupporterFree" = "免费账户，含 25 GB rpm 云存储。";
 
 /* Cloud settings: the standing of a supporter. */
-"Cloud_SupporterYes" = "你是支持者，云端空间不限量。谢谢你！";
+"Cloud_SupporterYes" = "你是支持者，rpm 云端空间不限量。谢谢你！";
 
 /* Cloud settings: a supporter whose support has an end date. */
-"Cloud_SupporterYesUntil" = "你的支持者身份有效至 %1$@，云端空间不限量。谢谢你！";
+"Cloud_SupporterYesUntil" = "你的支持者身份有效至 %1$@，rpm 云端空间不限量。谢谢你！";
 
 /* Cloud settings: the standing of an account marked as a closed beta tester. */
-"Cloud_SupporterTester" = "你是封闭测试成员，可以使用支持者功能和 100 GB 云端空间。谢谢你的帮忙！";
+"Cloud_SupporterTester" = "你是封闭测试成员，可以使用支持者功能和 100 GB rpm 云端空间。谢谢你的帮忙！";
 
 /* Cloud settings: the server did not answer, which is not the same as 'not a supporter'. */
 "Cloud_SupporterUnknown" = "暂时无法查询你的支持者状态。";
@@ -4990,7 +4990,7 @@
 "Dj_UnavailableTitle" = "DJ 混音不可用";
 
 /* Body of the window shown when a DJ set is asked for and no track can be analysed: no model on this machine and no cloud. */
-"Dj_UnavailableBody" = "DJ 模型当前不可用，因此无法混音这些曲目。这台电脑无法运行该模型，也无法连接到云端。曲目仍在队列中，可正常播放。";
+"Dj_UnavailableBody" = "DJ 模型当前不可用，因此无法混音这些曲目。这台电脑无法运行该模型，也无法连接到 rpm 云端。曲目仍在队列中，可正常播放。";
 
 /* The close button on a message window that only has something to say. */
 "Common_Ok" = "确定";
@@ -5143,10 +5143,10 @@
 "Share_NeedsUpdateHere" = "请更新 rpm 以与 %1$@ 共享。";
 
 /* Library band, red: playback stopped because neither the computer sharing the track nor the cloud could be reached. */
-"Share_PlaybackLost" = "无法从此音乐收藏播放。无法连接到网络或云端。";
+"Share_PlaybackLost" = "无法从此音乐收藏播放。无法连接到网络或 rpm 云端。";
 
 /* Library band: the computer whose shared library is on screen is not on this network. */
-"Share_PeerAway" = "%1$@ 不在同一网络中。仅云端专辑和播放列表可用。";
+"Share_PeerAway" = "%1$@ 不在同一网络中。仅 rpm 云端专辑和播放列表可用。";
 
 /* Band under the library when this computer has no network at all. */
 "Net_Offline" = "您似乎已离线。只能使用本地硬盘上的音乐。";
@@ -5836,7 +5836,7 @@
 "Rpm_Share_Unknown" = "共享音乐库";
 
 /* Phone: what a shared library holds on a phone, shown under its name in the picker. */
-"Rpm_Share_CloudOnly" = "仅云端曲目";
+"Rpm_Share_CloudOnly" = "仅 rpm 云端曲目";
 
 /* Phone: library header, while a shared library is open. {0} is the person's name. */
 "Rpm_Share_SharedBy" = "由 %1$@ 共享";
@@ -5848,7 +5848,7 @@
 "Rpm_Share_Opened" = "已打开";
 
 /* Phone: empty state of the library tab while a shared library is open. Only the owner's cloud tracks reach a phone. */
-"Rpm_Share_EmptyShelf" = "此音乐库云端暂无曲目。";
+"Rpm_Share_EmptyShelf" = "此音乐库 rpm 云端暂无曲目。";
 
 /* Phone: shown instead of the wall when the store would not hand over a shared library, which in practice means the API has not been updated yet. */
 "Rpm_Share_NotServed" = "此共享音乐库暂时无法打开。请更新电脑上的 rpm，或稍后重试。";
@@ -5872,7 +5872,7 @@
 "Rpm_Cast_NoneNearby" = "未找到扬声器。它们需要连接此 Wi-Fi，并且 rpm 需要查找权限。";
 
 /* Empty state of the iPhone Playlists tab. */
-"Rpm_Playlists_EmptyHere" = "这里还没有播放列表。在电脑的 rpm 中选一个同步到云端。";
+"Rpm_Playlists_EmptyHere" = "这里还没有播放列表。在电脑的 rpm 中选一个同步到 rpm 云端。";
 
 /* Error on the iPhone when making a playlist fails and there is no reason to give. */
 "Rpm_Playlists_CreateFailed" = "无法创建播放列表。";
@@ -5890,7 +5890,7 @@
 "Rpm_PlaylistDelete_Title" = "删除“%1$@”？";
 
 /* iPhone: text of the confirmation before a playlist is deleted. */
-"Rpm_PlaylistDelete_Body" = "播放列表将从云端移除。歌曲仍保留在你的收藏中，已有此播放列表的电脑会保留它的副本。";
+"Rpm_PlaylistDelete_Body" = "播放列表将从 rpm 云端移除。歌曲仍保留在你的收藏中，已有此播放列表的电脑会保留它的副本。";
 
 /* Error on the iPhone when changing a playlist's name fails and there is no reason to give. */
 "Rpm_Playlists_RenameFailed" = "无法重命名播放列表。";
@@ -6622,7 +6622,7 @@
 "Credits_LibVlcSharp_Use" = "在 Linux 上播放媒体。Mac 和 Windows 版本不包含它。";
 
 /* About screen: what FFmpeg is used for. */
-"Credits_Ffmpeg_Use" = "解码你播放的每一个文件，并编码上传到云端的内容。";
+"Credits_Ffmpeg_Use" = "解码你播放的每一个文件，并编码上传到 rpm 云端的内容。";
 
 /* About screen: what LAME, the MP3 encoder built into ffmpeg, is used for. */
 "Credits_Lame_Use" = "为翻录、Cast 设备和曲目识别编码 MP3。";
@@ -6970,13 +6970,13 @@
 "Wizard_PlanHint" = "这是你的音乐收藏最初的样子预览。";
 
 /* Tooltip on the cloud mark in the import queue. */
-"QueueDup_InCloud" = "已在你的云端，但此电脑上没有文件。导入后文件就会在本机。";
+"QueueDup_InCloud" = "已在你的 rpm 云端，但此电脑上没有文件。导入后文件就会在本机。";
 
 /* Setup wizard step 2 and the import pane: files the collection lists as cloud records. */
-"Queue_StatusInCloud" = "%1$@ 首已在你的云端";
+"Queue_StatusInCloud" = "%1$@ 首已在你的 rpm 云端";
 
 /* Setup wizard step 2 and the import pane: files the collection lists as cloud records. */
-"Queue_StatusInCloudOne" = "1 首已在你的云端";
+"Queue_StatusInCloudOne" = "1 首已在你的 rpm 云端";
 
 /* Setup wizard step 3, when nothing was imported: goes back to the import step. */
 "Wizard_GoImport" = "导入";
@@ -7057,7 +7057,7 @@
 "Settings_ShowHintsAgain" = "重新显示首次运行提示";
 
 /* First-run hint pointing at the menu, shown only while signed out. */
-"Coach_SignIn" = "把音乐随身带走！登录 rpm 即可使用云端：收藏就在你的手机上，随时随地都能播放。";
+"Coach_SignIn" = "把音乐随身带走！登录 rpm 即可使用 rpm 云端：收藏就在你的手机上，随时随地都能播放。";
 
 /* Display settings, card heading over the button that replays the coachmarks. */
 "Settings_Hints" = "首次运行提示";
@@ -7102,16 +7102,16 @@
 "Rpm_Download_Remove" = "移除下载";
 
 /* Title of the dialog that removes one downloaded album from the iPhone. */
-"Rpm_Download_RemoveQuestion" = "要从 iPhone 移除这张专辑吗？它仍会保留在你的云端音乐库中。";
+"Rpm_Download_RemoveQuestion" = "要从 iPhone 移除这张专辑吗？它仍会保留在你的 rpm 云端音乐库中。";
 
 /* iPhone: title of the dialog that stops a playlist download. */
 "Rpm_Download_StopPlaylistQuestion" = "要停止下载此播放列表吗？";
 
 /* iPhone: title of the dialog that removes one downloaded playlist from the phone. Songs that a downloaded album also holds stay on the phone. */
-"Rpm_Download_RemovePlaylistQuestion" = "要从 iPhone 中移除此播放列表吗？它仍保留在你的云端资料库中。";
+"Rpm_Download_RemovePlaylistQuestion" = "要从 iPhone 中移除此播放列表吗？它仍保留在你的 rpm 云端资料库中。";
 
 /* iPhone: title of the dialog on the downloads list that removes one song downloaded on its own. */
-"Rpm_Download_RemoveSongQuestion" = "要从 iPhone 移除这首歌曲吗？它仍会保留在你的云端音乐库中。";
+"Rpm_Download_RemoveSongQuestion" = "要从 iPhone 移除这首歌曲吗？它仍会保留在你的 rpm 云端音乐库中。";
 
 /* iPhone downloads, when the only download is one playlist, with the space it uses, e.g. '1 playlist (240 MB)'. {0} = the size. */
 "Rpm_Downloads_SummaryOnePlaylist" = "1 个播放列表（%1$@）";
@@ -7129,19 +7129,19 @@
 "Rpm_Downloads_SummaryMixed" = "%1$@ 项下载（%2$@）";
 
 /* iPhone: title of the dialog that removes several downloads from the phone when playlists or songs downloaded on their own are among them. {0} = how many. */
-"Rpm_Downloads_RemoveMixedQuestion" = "要从 iPhone 中移除 %1$@ 项下载吗？它们仍保留在你的云端资料库中。";
+"Rpm_Downloads_RemoveMixedQuestion" = "要从 iPhone 中移除 %1$@ 项下载吗？它们仍保留在你的 rpm 云端资料库中。";
 
 /* Android phone: title of the dialog that removes one downloaded album from the phone. Rpm_Download_RemoveQuestion says iPhone. */
-"Phone_Download_RemoveQuestion" = "要从手机移除这张专辑吗？它仍会保留在你的云端音乐库中。";
+"Phone_Download_RemoveQuestion" = "要从手机移除这张专辑吗？它仍会保留在你的 rpm 云端音乐库中。";
 
 /* Android phone: title of the dialog that removes one downloaded playlist from the phone. Songs that a downloaded album also holds stay on the phone. Rpm_Download_RemovePlaylistQuestion says iPhone. */
-"Phone_Download_RemovePlaylistQuestion" = "要从手机移除此播放列表吗？它仍保留在你的云端资料库中。";
+"Phone_Download_RemovePlaylistQuestion" = "要从手机移除此播放列表吗？它仍保留在你的 rpm 云端资料库中。";
 
 /* Android phone: title of the dialog on the downloads list that removes one song downloaded on its own. Rpm_Download_RemoveSongQuestion says iPhone. */
-"Phone_Download_RemoveSongQuestion" = "要从手机移除这首歌曲吗？它仍会保留在你的云端音乐库中。";
+"Phone_Download_RemoveSongQuestion" = "要从手机移除这首歌曲吗？它仍会保留在你的 rpm 云端音乐库中。";
 
 /* Android phone: title of the dialog that removes several downloads from the phone when playlists or songs downloaded on their own are among them. {0} = how many. Rpm_Downloads_RemoveMixedQuestion says iPhone. */
-"Phone_Downloads_RemoveMixedQuestion" = "要从手机移除 %1$@ 项下载吗？它们仍保留在你的云端资料库中。";
+"Phone_Downloads_RemoveMixedQuestion" = "要从手机移除 %1$@ 项下载吗？它们仍保留在你的 rpm 云端资料库中。";
 
 /* Heading of the downloads card on the iPhone profile tab, and of the downloads list. */
 "Rpm_Downloads_Title" = "下载";
@@ -7177,10 +7177,10 @@
 "Rpm_Downloads_RemoveCount" = "移除（%1$@）";
 
 /* Title of the dialog that removes several downloaded albums from the iPhone. */
-"Rpm_Downloads_RemoveQuestion" = "要从 iPhone 移除 %1$@ 张专辑吗？它们仍会保留在你的云端音乐库中。";
+"Rpm_Downloads_RemoveQuestion" = "要从 iPhone 移除 %1$@ 张专辑吗？它们仍会保留在你的 rpm 云端音乐库中。";
 
 /* Android phone: title of the dialog that removes several downloaded albums from the phone. {0} is how many. Rpm_Downloads_RemoveQuestion says iPhone. */
-"Phone_Downloads_RemoveQuestion" = "要从手机移除 %1$@ 张专辑吗？它们仍会保留在你的云端音乐库中。";
+"Phone_Downloads_RemoveQuestion" = "要从手机移除 %1$@ 张专辑吗？它们仍会保留在你的 rpm 云端音乐库中。";
 
 /* Empty state of the iPhone downloads list. */
 "Rpm_Downloads_Empty" = "还没有下载。打开一张专辑并轻点下载按钮，即可在没有网络时播放。";
@@ -7234,13 +7234,13 @@
 "Cloud_SyncStopped" = "同步已停止。%1$@";
 
 /* Cloud settings status line after removing an album, playlist or folder from the cloud. {2} is the reason, one of the Fault_ sentences. */
-"Cloud_TracksNotRemoved" = "%2$@ 首中有 %1$@ 首无法从云端移除。%3$@";
+"Cloud_TracksNotRemoved" = "%2$@ 首中有 %1$@ 首无法从 rpm 云端移除。%3$@";
 
 /* Cloud settings status line. {0} is the reason, one of the Fault_ sentences. */
-"Cloud_PlaylistNotRemoved" = "无法从云端移除该播放列表。%1$@";
+"Cloud_PlaylistNotRemoved" = "无法从 rpm 云端移除该播放列表。%1$@";
 
 /* Cloud settings status line. {0} is the playlist name, {1} the reason (one of the Fault_ sentences). */
-"Cloud_PlaylistNotStored" = "无法将播放列表“%1$@”保存到云端。%2$@";
+"Cloud_PlaylistNotStored" = "无法将播放列表“%1$@”保存到 rpm 云端。%2$@";
 
 /* Under the player while casting. {0} is the speaker's name. Playback has moved back to this computer. Android TV: at the top of the player; the music moved back to the TV. */
 "Cast_Disconnected" = "%1$@ 已断开连接。";
@@ -7324,7 +7324,7 @@
 "Sharing_ReadFailed" = "%1$@ 在网络上，但没有发送它的音乐。";
 
 /* Library settings, sharing section. {0} is the reason, one of the Fault_ sentences. */
-"Sharing_CloudFailed" = "无法共享云端副本。%1$@";
+"Sharing_CloudFailed" = "无法共享 rpm 云端副本。%1$@";
 
 /* Desktop cast menu (the player and the deck bar). The entry that plays on this computer instead of a speaker. */
 "Cast_ThisComputer" = "这台电脑";
@@ -7786,7 +7786,7 @@
 "Rpm_PlaylistWrite_NotYours" = "该播放列表属于其他人。";
 
 /* iPhone: a change to a playlist failed because the playlist was deleted elsewhere. */
-"Rpm_PlaylistWrite_Gone" = "该播放列表已不在云端。";
+"Rpm_PlaylistWrite_Gone" = "该播放列表已不在 rpm 云端。";
 
 /* iPhone: a change to a generated list (Most played, a mood list) was refused. */
 "Rpm_PlaylistWrite_Generated" = "此列表由 rpm 根据你的音乐生成，因此无法更改。";
@@ -7795,13 +7795,13 @@
 "Rpm_PlaylistWrite_Busy" = "该播放列表正在其他地方被修改。请稍后重试。";
 
 /* iPhone: reordering a playlist was refused because some of its tracks are not uploaded yet. */
-"Rpm_PlaylistWrite_Unseen" = "此播放列表的部分曲目尚未上传到云端，因此无法保存其顺序。";
+"Rpm_PlaylistWrite_Unseen" = "此播放列表的部分曲目尚未上传到 rpm 云端，因此无法保存其顺序。";
 
 /* iPhone: any request refused because the sign-in is no longer valid. */
 "Rpm_Error_SessionExpired" = "你的会话已过期。请重新登录。";
 
 /* iPhone: a request refused because the account's cloud storage is full. */
-"Rpm_Error_StorageFull" = "你的云存储空间已满。";
+"Rpm_Error_StorageFull" = "你的 rpm 云存储空间已满。";
 
 /* iPhone: a shared library that the cloud would not open. */
 "Rpm_Error_ShareUnavailable" = "该共享音乐库目前不可用。";
@@ -8170,7 +8170,7 @@
 "Beta_WelcomeTell" = "有东西坏了、缺了，或者特别好用？告诉我们！你会直接和打造 rpm 的人交流，你的反馈决定我们接下来做什么。";
 
 /* The beta welcome, third point: what testers get. */
-"Beta_WelcomeGet" = "作为感谢，你将获得带 100 GB 云空间的 iPhone 版 rpm，以及所有支持者福利。Android TV 版 rpm 即将完成，你会第一个拿到！";
+"Beta_WelcomeGet" = "作为感谢，你将获得带 100 GB rpm 云空间的 iPhone 版 rpm，以及所有支持者福利。Android TV 版 rpm 即将完成，你会第一个拿到！";
 
 /* First-run hint beside the import pane, after Import was pressed. Asks for the pane to be closed again. */
 "Coach_ImportSources" = "你可以选择从文件夹、CD、黑胶唱片或 DVD 导入。然后通过目录编号、条形码或标题和艺人找到这张发行。很简单吧？现在，先把这个区域关上吧。";
@@ -8188,7 +8188,7 @@
 "Wizard_AccountTitle" = "你的 rpm 账户";
 
 /* Setup wizard step 2, line under the heading: the cloud needs an account, nothing else does. */
-"Wizard_AccountBody" = "把音乐随身带走！有了 rpm 账户，你的收藏就在手机上，随时随地都能播放。云端功能仅限有账户的用户使用，其他一切无需账户也能用，所以你随时可以稍后再登录。";
+"Wizard_AccountBody" = "把音乐随身带走！有了 rpm 账户，你的收藏就在手机上，随时随地都能播放。rpm 云端功能仅限有账户的用户使用，其他一切无需账户也能用，所以你随时可以稍后再登录。";
 
 /* Setup wizard step 2, once signed in. {0} is the account's name or email. */
 "Wizard_AccountSignedIn" = "已登录：%1$@";
@@ -8293,7 +8293,7 @@
 "Web_LibraryEmpty" = "这里还没有内容。导入你的音乐后就会显示在这里。";
 
 /* Web app import queue, on a file in a format the store cannot hold. */
-"Web_ImportCannotStore" = "此文件类型无法存储到云端。";
+"Web_ImportCannotStore" = "此文件类型无法存储到 rpm 云端。";
 
 /* Web app import queue, status of a track while its audio is prepared for upload. */
 "Web_ImportStagePreparing" = "正在准备";
@@ -8347,7 +8347,7 @@
 "Web_DesktopAppleSilicon" = "搭载 Apple 芯片的 Mac";
 "Web_DesktopIntel" = "搭载 Intel 处理器的 Mac";
 "Web_DesktopIntelOld" = "macOS 12 至 14 的 Intel Mac";
-"Web_DeleteAsk" = "要从云端音乐库删除“%1$@”吗？此操作无法撤销。";
+"Web_DeleteAsk" = "要从 rpm 云端音乐库删除“%1$@”吗？此操作无法撤销。";
 
 /* Import pane of the web app: tooltip on the mark beside a file that looks like a whole album. The web app does not split files. */
 "Web_ImportAlbumFileTip" = "这看起来是整张专辑的单个文件。桌面版可以将其拆分为曲目。";
@@ -8368,7 +8368,7 @@
 "Web_EditSaving" = "正在保存…";
 
 /* Web app, track details, Artwork tab: where a picture chosen here is saved. */
-"Web_ArtHint" = "图片会作为专辑封面保存在你的云端，并在下载曲目时加入文件。";
+"Web_ArtHint" = "图片会作为专辑封面保存在你的 rpm 云端，并在下载曲目时加入文件。";
 
 /* Web app, playlists: under the field that files a playlist in a folder. */
 "Web_PlaylistFolderHint" = "文件夹名称。用 / 表示文件夹中的文件夹。留空表示不放入文件夹。";
@@ -8587,7 +8587,7 @@
 "Migration_ToThisComputerHint" = "文件保存在你的 rpm 资料库文件夹中";
 
 /* Import from another app: destination choice. */
-"Migration_ToCloud" = "仅云端";
+"Migration_ToCloud" = "仅 rpm 云端";
 
 /* Import from another app: line under 'Cloud only'. */
 "Migration_ToCloudHint" = "文件会存入你的 rpm 云端，不保留在这台电脑上";
@@ -8599,13 +8599,13 @@
 "Migration_SpaceDiskShort" = "此磁盘空间不足：约需 %1$@，可用 %2$@。";
 
 /* Import from another app: space line for a cloud import. {0} and {1} are sizes. */
-"Migration_SpaceCloud" = "约需 %1$@。你的云存储可用 %2$@。";
+"Migration_SpaceCloud" = "约需 %1$@。你的 rpm 云存储可用 %2$@。";
 
 /* Import from another app: space line when the cloud storage is too small. {0} and {1} are sizes. */
-"Migration_SpaceCloudShort" = "约需 %1$@，你的云存储可用 %2$@。专辑会一直导入到空间用完为止。";
+"Migration_SpaceCloudShort" = "约需 %1$@，你的 rpm 云存储可用 %2$@。专辑会一直导入到空间用完为止。";
 
 /* Import from another app: shown under 'Cloud only' when not signed in. */
-"Migration_CloudSignInNeeded" = "登录你的 rpm 帐户才能导入到云端。";
+"Migration_CloudSignInNeeded" = "登录你的 rpm 帐户才能导入到 rpm 云端。";
 
 /* Import from another app: button on the summary. */
 "Migration_Start" = "开始导入";
@@ -8650,10 +8650,10 @@
 "Migration_StoppedDiskFull" = "已停止：磁盘已满。";
 
 /* Import from another app: why the import stopped. */
-"Migration_StoppedCloudFull" = "已停止：你的云存储已满。";
+"Migration_StoppedCloudFull" = "已停止：你的 rpm 云存储已满。";
 
 /* Import from another app: why a cloud-only import stopped. */
-"Migration_StoppedCloudOff" = "已停止：你已退出登录，或云存储已关闭。";
+"Migration_StoppedCloudOff" = "已停止：你已退出登录，或 rpm 云存储已关闭。";
 
 /* Import from another app: the import stopped because of an unexpected error. Continue starts it again where it stopped. */
 "Migration_StoppedError" = "因出错而停止。继续即可重试。";
