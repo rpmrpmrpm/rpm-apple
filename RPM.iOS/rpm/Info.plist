@@ -7,6 +7,12 @@
 	<!-- The folder shared with the home screen widget. See WidgetShelf in Shared/WidgetCard.swift. -->
 	<key>RPMAppGroup</key>
 	<string>$(RPM_APP_GROUP)</string>
+	<!-- The export compliance answer for App Store Connect. The app encrypts only through the
+	     system's TLS, and uses CryptoKit only to sign, to check signatures and to hash, which is
+	     exempt. Without this key every build waits in TestFlight until the question is answered by
+	     hand. Answer again if the app starts to encrypt data itself. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleLocalizations</key>
