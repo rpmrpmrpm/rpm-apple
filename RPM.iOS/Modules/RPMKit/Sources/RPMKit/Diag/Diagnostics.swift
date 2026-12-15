@@ -18,7 +18,7 @@ public final class Diagnostics {
     public private(set) var asksAboutCrashes = false
 
     /// The Apple TV's screenshot for Send feedback. Its settings are a tab, so the picture is
-    /// taken when that tab opens, while the screen the tester came from is still drawn, and kept
+    /// taken when that tab opens, while the screen the person came from is still drawn, and kept
     /// here until the feedback screen opens. Not observed: nothing on screen draws from it.
     @ObservationIgnored public var heldShot: Data?
 
@@ -43,9 +43,6 @@ public final class Diagnostics {
         self.defaults = defaults
         self.decide = decide
     }
-
-    /// Send feedback is offered only by a build whose reports are full.
-    public var offersFeedback: Bool { scope.isFull }
 
     /// The Send crash reports switch in the settings.
     public var sendsCrashReports: Bool {
@@ -79,18 +76,24 @@ public final class Diagnostics {
         if send { await sendCrashes() } else { outbox.removeAll() }
     }
 
-    public enum Sent: Equatable, Sendable { case sent, failed, busy }
+    public enum Sent: Equatable, Sendable { case sent(SentTicket), failed, busy }
 
+    /// Feedback is sent whole in every build, the log included: it asks for an answer. The scope
+    /// applies to crash reports only.
     public func sendFeedback(_ draft: FeedbackDraft) async -> Sent {
-        let recent = scope.isFull ? await LogTail.current(since: launched) : nil
+        let recent = await LogTail.current(since: launched)
         do {
-            _ = try await reports.sendFeedback(draft, recent: recent, scope: scope, at: Date())
-            return .sent
+            return .sent(try await reports.sendFeedback(draft, recent: recent, at: Date()))
         } catch ReportsError.busy {
             return .busy
         } catch {
             return .failed
         }
+    }
+
+    /// The signed-in person's tickets, for the Send feedback sheet. Nil when they could not be read.
+    public func tickets() async -> [TicketSummary]? {
+        await reports.tickets()
     }
 
     private func settleCrashes() async {

@@ -107,8 +107,8 @@ public struct SettingsPage: View {
     /// The Send crash reports switch.
     private let crashReports: Binding<Bool>
 
-    /// Opens Send feedback. Nil hides the key: only a TestFlight build offers it (`ReportScope`).
-    private let onFeedback: (() -> Void)?
+    /// Opens Send feedback. Every build offers it.
+    private let onFeedback: () -> Void
 
     /// Whether the profile shows what is playing. Nil hides the switch.
     private let sharesListening: Binding<Bool>?
@@ -152,7 +152,7 @@ public struct SettingsPage: View {
                 onManageSubscription: @escaping () -> Void,
                 supporterNote: String?,
                 crashReports: Binding<Bool>,
-                onFeedback: (() -> Void)?,
+                onFeedback: @escaping () -> Void,
                 sharesListening: Binding<Bool>? = nil,
                 sharesPresence: Binding<Bool>? = nil,
                 profileGlow: Binding<Bool>? = nil,
@@ -267,20 +267,17 @@ public struct SettingsPage: View {
     }
 
     /// Send feedback: one round glass key, the same size as the library tab's header keys.
-    @ViewBuilder
     private var feedbackKey: some View {
-        if let onFeedback {
-            Button(action: onFeedback) {
-                Text(Glyph.feedback)
-                    .font(RPMFont.icon(16))
-                    .foregroundStyle(RPMInk.white(0xB8 / 255))
-                    .frame(width: 40, height: 40)
-                    .contentShape(Circle())
-            }
-            .buttonStyle(.plain)
-            .rpmGlass(Circle())
-            .accessibilityLabel(Loc.get("Shell_Feedback"))
+        Button(action: onFeedback) {
+            Text(Glyph.feedback)
+                .font(RPMFont.icon(16))
+                .foregroundStyle(RPMInk.white(0xB8 / 255))
+                .frame(width: 40, height: 40)
+                .contentShape(Circle())
         }
+        .buttonStyle(.plain)
+        .rpmGlass(Circle())
+        .accessibilityLabel(Loc.get("Shell_Feedback"))
     }
 
     // ── account ──

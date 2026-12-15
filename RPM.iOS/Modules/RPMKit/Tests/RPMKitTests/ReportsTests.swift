@@ -60,21 +60,10 @@ private func json(_ value: some Encodable) throws -> [String: Any] {
 
 // ── what a report carries ──
 
-@Test func anAnonymousFeedbackBodyHasNoLogPictureOrReplyAddress() throws {
+/// Feedback asks for an answer, so every body keeps the log, the picture and the reply address.
+@Test func aFeedbackBodyHasAllOfItAndSaysSo() throws {
     let body = try json(RPMReportsClient.feedbackBody(
-        draft, recent: "the log", scope: .anonymous, at: Date(), facts: facts, installId: "install-1"))
-
-    #expect(body["recent"] == nil)
-    #expect(body["screenshotPng"] == nil)
-    #expect(body["replyTo"] == nil)
-    #expect(body["scope"] == nil)
-    #expect(body["message"] as? String == "The record keeps spinning.")
-    #expect(body["installId"] as? String == "install-1")
-}
-
-@Test func aFullFeedbackBodyHasAllOfItAndSaysSo() throws {
-    let body = try json(RPMReportsClient.feedbackBody(
-        draft, recent: "the log", scope: .full, at: Date(), facts: facts, installId: "install-1"))
+        draft, recent: "the log", at: Date(), facts: facts, installId: "install-1"))
 
     #expect(body["recent"] as? String == "the log")
     #expect(body["screenshotPng"] as? String == "iVA=")
@@ -96,8 +85,9 @@ private func json(_ value: some Encodable) throws -> [String: Any] {
     #expect(body["crashedAtUtcTicks"] as? Int64 == 639_355_968_000_000_000)
 }
 
-@Test func anAnonymousCrashKeepsTheStackButNotTheLog() throws {
-    let body = try json(RPMReportsClient.crashBody(crash, scope: .anonymous, facts: facts, installId: "install-1"))
+@Test func crashFromAppStoreBuildIsAnonymous() throws {
+    let body = try json(RPMReportsClient.crashBody(crash, scope: ReportScope.of(.production), facts: facts,
+                                                   installId: "install-1"))
 
     #expect(body["recent"] == nil)
     #expect(body["scope"] == nil)
@@ -136,18 +126,47 @@ private func json(_ value: some Encodable) throws -> [String: Any] {
 
 // ── sending ──
 
-@Test func feedbackIsPostedAndAnswersItsId() async throws {
+@Test func sendFeedbackReadsTicket() async throws {
     let seen = Box<URLRequest>()
     let client = reports { request in
         seen.value = request
-        return ok(request, #"{"errorId":"fb_1"}"#)
+        return ok(request, #"{"errorId":"t_0123456789abcdef01234567","ticketId":"t_0123456789abcdef01234567","number":12}"#)
     }
 
-    let id = try await client.sendFeedback(draft, recent: nil, scope: .full, at: Date())
+    let ticket = try await client.sendFeedback(draft, recent: nil, at: Date())
 
-    #expect(id == "fb_1")
+    #expect(ticket == SentTicket(ticketId: "t_0123456789abcdef01234567", number: 12))
     #expect(seen.value?.url?.path == "/errors/feedback")
     #expect(seen.value?.httpMethod == "POST")
+}
+
+@Test func ticketsReadsTheList() async throws {
+    let seen = Box<URLRequest>()
+    let client = reports { request in
+        seen.value = request
+        return ok(request, #"[{"ticketId":"t_0123456789abcdef01234567","number":12,"title":"Can I upload FLAC files?","status":"answered","updatedAt":"2026-12-15T14:00:00+00:00"}]"#)
+    }
+
+    let tickets = await client.tickets()
+
+    #expect(tickets == [TicketSummary(ticketId: "t_0123456789abcdef01234567", number: 12,
+                                      title: "Can I upload FLAC files?", status: "answered",
+                                      updatedAt: "2026-12-15T14:00:00+00:00")])
+    #expect(seen.value?.url?.path == "/tickets")
+    #expect(seen.value?.httpMethod == "GET")
+}
+
+/// An error is not "no tickets": the sheet says the list could not be loaded.
+@Test func ticketsNilOnFailure() async throws {
+    let failed = reports { request in
+        (HTTPURLResponse(url: request.url!, statusCode: 500, httpVersion: nil, headerFields: nil)!, Data("{}".utf8))
+    }
+    let garbled = reports { request in ok(request, #"{"tickets":"no"}"#) }
+    let empty = reports { request in ok(request, "[]") }
+
+    #expect(await failed.tickets() == nil)
+    #expect(await garbled.tickets() == nil)
+    #expect(await empty.tickets() == [])
 }
 
 /// A second press of Send while the first is on its way must not file the same words twice.
@@ -156,16 +175,16 @@ private func json(_ value: some Encodable) throws -> [String: Any] {
     let client = reports { request in
         calls.mark()
         Thread.sleep(forTimeInterval: 0.3)
-        return ok(request, #"{"errorId":"fb_1"}"#)
+        return ok(request, #"{"ticketId":"t_1","number":1}"#)
     }
 
-    async let first = client.sendFeedback(draft, recent: nil, scope: .full, at: Date())
+    async let first = client.sendFeedback(draft, recent: nil, at: Date())
     try await Task.sleep(for: .milliseconds(50))
     await #expect(throws: ReportsError.busy) {
-        _ = try await client.sendFeedback(draft, recent: nil, scope: .full, at: Date())
+        _ = try await client.sendFeedback(draft, recent: nil, at: Date())
     }
 
-    #expect(try await first == "fb_1")
+    #expect(try await first == SentTicket(ticketId: "t_1", number: 1))
     #expect(calls.count == 1)
 }
 
@@ -288,14 +307,27 @@ private func diagnostics(_ box: CrashOutbox, sent: Tally, scope: ReportScope = .
     #expect(box.pending().isEmpty)
 }
 
+/// The scope is for crash reports. Feedback from an App Store build keeps the picture and the reply
+/// address, and says it is full.
 @MainActor
-@Test func anAppStoreBuildOffersNoFeedback() async {
-    let diag = diagnostics(outbox(), sent: Tally(), scope: .anonymous)
-    #expect(!diag.offersFeedback)
-
+@Test func feedbackFromAppStoreBuildIsFull() async throws {
+    let body = Box<Data>()
+    let client = reports { request in
+        body.value = request.bodyData
+        return ok(request, #"{"ticketId":"t_1","number":3}"#)
+    }
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    let diag = Diagnostics(reports: client, outbox: outbox(), spool: LogSpool(directory: dir, launched: Date()),
+                           defaults: UserDefaults(suiteName: UUID().uuidString)!, decide: { .anonymous })
     await diag.start()
 
-    #expect(!diag.offersFeedback)
+    let sent = await diag.sendFeedback(draft)
+
+    #expect(sent == .sent(SentTicket(ticketId: "t_1", number: 3)))
+    let sentBody = try JSONSerialization.jsonObject(with: try #require(body.value)) as! [String: Any]
+    #expect(sentBody["replyTo"] as? String == "tester@example.com")
+    #expect(sentBody["screenshotPng"] as? String == "iVA=")
+    #expect(sentBody["scope"] as? String == "full")
 }
 
 // ── the window's choices ──
@@ -306,6 +338,36 @@ private func diagnostics(_ box: CrashOutbox, sent: Tally, scope: ReportScope = .
     #expect(FeedbackChoices.tvAreas.map(\.value) == ["other", "playback", "library", "radio", "interface"])
     #expect(FeedbackChoices.kinds.first?.value == "problem")
     #expect(FeedbackChoices.placeholderKey(kind: "idea") == "Feedback_PlaceholderIdea")
+}
+
+/// The server keeps a typed address only when it has this shape, so the sheet promises an answer by
+/// email only then.
+@Test func aReplyAddressIsKeptOnlyWhenItLooksLikeOne() {
+    #expect(FeedbackDraft.replyAddress(typed: " jan@example.com ") == "jan@example.com")
+    #expect(FeedbackDraft.replyAddress(typed: "jan.de.vries+rpm@mail.example.nl") == "jan.de.vries+rpm@mail.example.nl")
+    #expect(FeedbackDraft.replyAddress(typed: "") == nil)
+    #expect(FeedbackDraft.replyAddress(typed: "jan") == nil)
+    #expect(FeedbackDraft.replyAddress(typed: "jan@example") == nil)
+    #expect(FeedbackDraft.replyAddress(typed: "jan@example.c") == nil)
+    #expect(FeedbackDraft.replyAddress(typed: "jan de@example.com") == nil)
+    #expect(FeedbackDraft.replyAddress(typed: "jan@@example.com") == nil)
+    #expect(FeedbackDraft.replyAddress(typed: String(repeating: "a", count: 243) + "@example.com") == nil)
+}
+
+@Test func aTicketStatusHasItsStringOrNone() {
+    func status(_ value: String) -> String? {
+        TicketSummary(ticketId: "t_1", number: 1, title: "", status: value, updatedAt: "").statusKey
+    }
+    #expect(status("new") == "Feedback_TicketNew")
+    #expect(status("answered") == "Feedback_TicketAnswered")
+    #expect(status("closed") == "Feedback_TicketClosed")
+    #expect(status("merged") == nil)
+}
+
+@Test func kindsIncludeQuestion() {
+    #expect(FeedbackChoices.kinds.map(\.value) == ["problem", "idea", "question"])
+    #expect(FeedbackChoices.placeholderKey(kind: "question") == "Feedback_PlaceholderQuestion")
+    #expect(FeedbackChoices.placeholderKey(kind: "problem") == "Feedback_PlaceholderProblem")
 }
 
 /// Every key the window shows is in the string table, so none appears on screen as its own name.

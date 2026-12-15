@@ -3118,7 +3118,7 @@
 "Feedback_Title" = "发送反馈";
 
 /* First line in the feedback window, above the kind and area lists and the text box. */
-"Feedback_Body" = "报告问题，或提出改进建议。";
+"Feedback_Body" = "报告问题、提出建议或提出疑问。";
 
 /* Feedback window: label over the list that picks a problem or a suggestion. */
 "Feedback_KindLabel" = "反馈类型";
@@ -3183,14 +3183,41 @@
 /* Feedback window, under the text box when signed in. {0} is the account's email address, where a reply to the report is sent. */
 "Feedback_RepliesTo" = "回复将发送至 %1$@。";
 
-/* Feedback window, when signed out: placeholder of the box for the address a reply to the report is sent to. */
-"Feedback_ReplyEmail" = "用于回复的电子邮箱（可选）";
+/* Feedback window, when signed out: placeholder of the box for the address the answer to the ticket is sent to. */
+"Feedback_ReplyEmail" = "用于接收回复的电子邮箱（可选）";
 
 /* Feedback window, area list, phone apps only: albums downloaded to play without a connection. */
 "Feedback_AreaDownloads" = "下载";
 
 /* Feedback window, area list, phone apps only: playing on speakers, Chromecast and AirPlay (Play on). */
 "Feedback_AreaCasting" = "扬声器与投放";
+
+/* Feedback window, kind list: a question to rpm. It is the third choice, after Feedback_KindProblem and Feedback_KindIdea. */
+"Feedback_KindQuestion" = "有疑问";
+
+/* Feedback window: placeholder in the empty text box while the kind is a question. */
+"Feedback_PlaceholderQuestion" = "您想了解什么？";
+
+/* Shown after the feedback has landed on the server as a ticket, when there is an address to answer to (the account's or the one typed). */
+"Feedback_SentAnswer" = "谢谢。我们会通过电子邮件回复您。";
+
+/* Feedback window: button that opens the ticket's page on rpmrpmrpm.com in the browser, after sending and on each row of Your tickets. A verb, not a status. */
+"Feedback_OpenTicket" = "打开工单";
+
+/* Feedback window, when signed in: heading of the list of the account's earlier feedback, questions and ideas. */
+"Feedback_Tickets" = "您的工单";
+
+/* Feedback window, Your tickets: status of a ticket rpm has not answered yet. */
+"Feedback_TicketNew" = "等待回复";
+
+/* Feedback window, Your tickets: status of a ticket rpm has answered. */
+"Feedback_TicketAnswered" = "已回复";
+
+/* Feedback window, Your tickets: status of a ticket that is closed. A reply opens it again. */
+"Feedback_TicketClosed" = "已关闭";
+
+/* Feedback window, Your tickets: shown in place of the list when it could not be read (offline, or the server did not answer). */
+"Feedback_TicketsFailed" = "无法加载您的工单。";
 
 /* Title of the window shown at launch after rpm crashed, asking once whether to send crash reports. */
 "Crash_PromptTitle" = "rpm 意外关闭";
@@ -9332,11 +9359,11 @@
 /* Cloud settings, Linked storage card: {0} is Linked_TrackCount, while rpm reads the folders. */
 "Linked_Scanning" = "%1$@（正在扫描）";
 
-/* Cloud settings, Linked storage card: the line under Linked_TrackCount. {0} is how many of the provider's tracks are copies of files already on this computer. The library shows each of them once, as the local track. */
-"Linked_Held" = "其中 %1$@ 首已在这台电脑上，只会显示一次";
+/* Cloud settings, Linked storage card: the line under Linked_TrackCount. {0} is how many of the provider's tracks are copies of files already on this computer. The library leaves them out and shows the local track. */
+"Linked_Held" = "已省略 %1$@ 首重复曲目";
 
 /* Cloud settings, Linked storage card: Linked_Held for exactly one track. */
-"Linked_HeldOne" = "其中 1 首已在这台电脑上，只会显示一次";
+"Linked_HeldOne" = "已省略 1 首重复曲目";
 
 /* Cloud settings, Linked storage card: status of a provider that cannot be linked yet (Google Drive). */
 "Linked_ComingLater" = "即将推出";
@@ -9407,14 +9434,32 @@
 /* Folder picker of a linked storage account: title. {0} is the provider name. */
 "Linked_FoldersTitle" = "%1$@ 中的文件夹";
 
-/* Folder picker of a linked storage account: text under the title. */
-"Linked_FoldersIntro" = "rpm 会添加你勾选的文件夹中的音乐。";
+/* Folder picker of a linked storage account: text under the title. A selected folder includes every folder inside it. */
+"Linked_FoldersIntro" = "rpm 会添加你选择的文件夹及其所有子文件夹中的音乐。";
 
 /* Folder picker of a linked storage account: heading of the folders that hold music. */
 "Linked_Suggested" = "包含音乐的文件夹";
 
 /* Folder picker of a linked storage account: heading of the folder tree. */
 "Linked_AllFolders" = "所有文件夹";
+
+/* Folder picker of a linked storage account: heading of the list of selected folders, at the bottom of the left pane. Shown in capitals. */
+"Linked_Selected" = "已选文件夹";
+
+/* Folder picker of a linked storage account: in the list of selected folders when no folder is selected yet. The folders are listed above it. */
+"Linked_SelectAbove" = "请在上方选择要导入的文件夹。";
+
+/* Folder picker of a linked storage account: shown beside a turning record while a folder is read. {0} is the folder's name, or the provider's name (OneDrive) for the whole drive. */
+"Linked_ReadingFolder" = "正在读取 %1$@";
+
+/* Folder picker of a linked storage account: at the bottom when a folder inside a selected folder is deselected and rpm cannot select all the others in its place. {0} is the name of the selected folder around it. */
+"Linked_CannotLeaveOut" = "rpm 无法只排除这个文件夹。请取消选择 %1$@，再选择你想要的文件夹。";
+
+/* Settings, linked storage card: under a turning record while the list of linked accounts is read. */
+"Linked_Loading" = "正在加载你关联的存储";
+
+/* Folder picker of a linked storage account: at the bottom while Save sends the selected folders. */
+"Linked_Saving" = "正在保存你的文件夹";
 
 /* Folder picker of a linked storage account: how many folders are ticked, in the total at the bottom, or how many folders a folder holds. {0} is the number. */
 "Linked_FolderCount" = "%1$@ 个文件夹";
@@ -9431,8 +9476,8 @@
 /* Folder picker of a linked storage account: the total at the bottom when a ticked folder could not be counted. */
 "Linked_CountFailed" = "无法统计曲目。";
 
-/* Folder picker of a linked storage account: the total at the bottom when no folder is ticked. */
-"Linked_ReadsAll" = "未勾选文件夹。rpm 会读取所有文件夹。";
+/* Folder picker of a linked storage account: the total at the bottom when no folder is selected. */
+"Linked_ReadsAll" = "未选择文件夹。rpm 会读取所有文件夹。";
 
 /* Folder picker of a linked storage account: the right pane when the chosen folder holds no audio files and no folders. */
 "Linked_FolderEmpty" = "此文件夹中没有音乐。";

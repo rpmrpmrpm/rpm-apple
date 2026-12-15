@@ -54,9 +54,7 @@ struct SettingsView: View {
                             signOutAsked = true
                         }
                     }
-                    if model.diagnostics.offersFeedback {
-                        SettingRow(label: Loc.get("Shell_Feedback"), value: "") { sendingFeedback = true }
-                    }
+                    SettingRow(label: Loc.get("Shell_Feedback"), value: "") { sendingFeedback = true }
                     SettingRow(label: Loc.get("Settings_CrashReports"),
                                value: model.diagnostics.sendsCrashReports ? on : off) {
                         model.diagnostics.sendsCrashReports.toggle()

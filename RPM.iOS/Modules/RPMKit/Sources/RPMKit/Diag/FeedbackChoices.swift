@@ -19,11 +19,16 @@ public enum FeedbackChoices {
     public static let kinds = [
         Choice("problem", "Feedback_KindProblem"),
         Choice("idea", "Feedback_KindIdea"),
+        Choice("question", "Feedback_KindQuestion"),
     ]
 
     /// The text box's placeholder for a kind.
     public static func placeholderKey(kind: String) -> String {
-        kind == "idea" ? "Feedback_PlaceholderIdea" : "Feedback_PlaceholderProblem"
+        switch kind {
+        case "idea": "Feedback_PlaceholderIdea"
+        case "question": "Feedback_PlaceholderQuestion"
+        default: "Feedback_PlaceholderProblem"
+        }
     }
 
     /// "Other" first, so someone who does not know which part a thing belongs to need not guess.

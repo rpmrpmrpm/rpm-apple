@@ -732,6 +732,7 @@ struct RootView: View {
         .sheet(item: $feedback) { shot in
             FeedbackSheet(screenshot: shot.png, email: model.who?.email,
                           send: { await model.diagnostics.sendFeedback($0) },
+                          tickets: model.who == nil ? nil : { await model.diagnostics.tickets() },
                           onClose: { feedback = nil })
         }
         // The subscription sheet from the supporter pop-up's Become a supporter, as from the settings page's key.
@@ -993,17 +994,17 @@ struct RootView: View {
     /// The last answer of ``loaded``, kept by ``playerWatch``.
     @State private var loadedNow = false
 
+    /// Takes the screenshot first, while the screen the person is reporting is still showing, then
+    /// opens the sheet over it. Every build offers this, from a shake and from the settings.
+    private func openFeedback() {
+        guard feedback == nil else { return }
+        feedback = FeedbackShot(png: WindowShot.capture())
+    }
+
     /// Opens a named screen, so that a script can show a page.
     ///
     /// The simulator accepts no synthetic taps, so a screen that is three steps deep can
     /// otherwise only be reached by hand. Debug only: a release build does not read this.
-    /// Takes the screenshot first, while the screen the tester is reporting is still showing, then
-    /// opens the sheet over it. Only a TestFlight build offers this (`ReportScope`).
-    private func openFeedback() {
-        guard model.diagnostics.offersFeedback, feedback == nil else { return }
-        feedback = FeedbackShot(png: WindowShot.capture())
-    }
-
     private func openWhereTheScriptAsked() {
         #if DEBUG
         let asked = ProcessInfo.processInfo.environment
@@ -1717,7 +1718,7 @@ struct RootView: View {
                     supporterNote: model.supporterNote,
                     crashReports: Binding(get: { model.diagnostics.sendsCrashReports },
                                           set: { model.diagnostics.sendsCrashReports = $0 }),
-                    onFeedback: model.diagnostics.offersFeedback ? { openFeedback() } : nil,
+                    onFeedback: { openFeedback() },
                     sharesListening: Binding(get: { model.sharesListening },
                                              set: { on in Task { await model.setSharesListening(on) } }),
                     sharesPresence: Binding(get: { model.sharesPresence },
@@ -2713,13 +2714,13 @@ struct RootView: View {
     }
 
     /// The sample page the reader's own profile shows while the server has no profile pages yet.
-    /// Only in a test build (a debug build, or a TestFlight build that offers Send feedback): a
+    /// Only in a test build (a debug build, or a TestFlight build, whose crash reports are full): a
     /// listener's build never shows made-up posts.
     private var profileSample: (() -> RPMProfileSample?)? {
         #if DEBUG
         let testBuild = true
         #else
-        let testBuild = model.diagnostics.offersFeedback
+        let testBuild = model.diagnostics.scope.isFull
         #endif
         return testBuild ? { RPMProfileSample.load() } : nil
     }

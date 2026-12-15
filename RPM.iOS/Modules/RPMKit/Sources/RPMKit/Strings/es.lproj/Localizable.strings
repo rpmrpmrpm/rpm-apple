@@ -3118,7 +3118,7 @@
 "Feedback_Title" = "Enviar comentarios";
 
 /* First line in the feedback window, above the kind and area lists and the text box. */
-"Feedback_Body" = "Informa de un problema o sugiere una mejora.";
+"Feedback_Body" = "Informa de un problema, sugiere una idea o haz una pregunta.";
 
 /* Feedback window: label over the list that picks a problem or a suggestion. */
 "Feedback_KindLabel" = "De qué se trata";
@@ -3183,14 +3183,41 @@
 /* Feedback window, under the text box when signed in. {0} is the account's email address, where a reply to the report is sent. */
 "Feedback_RepliesTo" = "Las respuestas se enviarán a %1$@.";
 
-/* Feedback window, when signed out: placeholder of the box for the address a reply to the report is sent to. */
-"Feedback_ReplyEmail" = "Correo para las respuestas (opcional)";
+/* Feedback window, when signed out: placeholder of the box for the address the answer to the ticket is sent to. */
+"Feedback_ReplyEmail" = "Correo para la respuesta (opcional)";
 
 /* Feedback window, area list, phone apps only: albums downloaded to play without a connection. */
 "Feedback_AreaDownloads" = "Descargas";
 
 /* Feedback window, area list, phone apps only: playing on speakers, Chromecast and AirPlay (Play on). */
 "Feedback_AreaCasting" = "Altavoces y transmisión";
+
+/* Feedback window, kind list: a question to rpm. It is the third choice, after Feedback_KindProblem and Feedback_KindIdea. */
+"Feedback_KindQuestion" = "Una pregunta";
+
+/* Feedback window: placeholder in the empty text box while the kind is a question. */
+"Feedback_PlaceholderQuestion" = "¿Qué quieres saber?";
+
+/* Shown after the feedback has landed on the server as a ticket, when there is an address to answer to (the account's or the one typed). */
+"Feedback_SentAnswer" = "Gracias. Te responderemos por correo.";
+
+/* Feedback window: button that opens the ticket's page on rpmrpmrpm.com in the browser, after sending and on each row of Your tickets. A verb, not a status. */
+"Feedback_OpenTicket" = "Abrir el ticket";
+
+/* Feedback window, when signed in: heading of the list of the account's earlier feedback, questions and ideas. */
+"Feedback_Tickets" = "Tus tickets";
+
+/* Feedback window, Your tickets: status of a ticket rpm has not answered yet. */
+"Feedback_TicketNew" = "Esperando respuesta";
+
+/* Feedback window, Your tickets: status of a ticket rpm has answered. */
+"Feedback_TicketAnswered" = "Respondido";
+
+/* Feedback window, Your tickets: status of a ticket that is closed. A reply opens it again. */
+"Feedback_TicketClosed" = "Cerrado";
+
+/* Feedback window, Your tickets: shown in place of the list when it could not be read (offline, or the server did not answer). */
+"Feedback_TicketsFailed" = "No se han podido cargar tus tickets.";
 
 /* Title of the window shown at launch after rpm crashed, asking once whether to send crash reports. */
 "Crash_PromptTitle" = "rpm se cerró inesperadamente";
@@ -9332,11 +9359,11 @@
 /* Cloud settings, Linked storage card: {0} is Linked_TrackCount, while rpm reads the folders. */
 "Linked_Scanning" = "%1$@ (analizando)";
 
-/* Cloud settings, Linked storage card: the line under Linked_TrackCount. {0} is how many of the provider's tracks are copies of files already on this computer. The library shows each of them once, as the local track. */
-"Linked_Held" = "%1$@ ya están en este ordenador, así que los verás una sola vez";
+/* Cloud settings, Linked storage card: the line under Linked_TrackCount. {0} is how many of the provider's tracks are copies of files already on this computer. The library leaves them out and shows the local track. */
+"Linked_Held" = "%1$@ duplicados omitidos";
 
 /* Cloud settings, Linked storage card: Linked_Held for exactly one track. */
-"Linked_HeldOne" = "1 ya está en este ordenador, así que lo verás una sola vez";
+"Linked_HeldOne" = "1 duplicado omitido";
 
 /* Cloud settings, Linked storage card: status of a provider that cannot be linked yet (Google Drive). */
 "Linked_ComingLater" = "Disponible más adelante";
@@ -9407,14 +9434,32 @@
 /* Folder picker of a linked storage account: title. {0} is the provider name. */
 "Linked_FoldersTitle" = "Carpetas en %1$@";
 
-/* Folder picker of a linked storage account: text under the title. */
-"Linked_FoldersIntro" = "rpm añade la música de las carpetas que marques.";
+/* Folder picker of a linked storage account: text under the title. A selected folder includes every folder inside it. */
+"Linked_FoldersIntro" = "rpm añade la música de las carpetas que selecciones y de todas las carpetas que contienen.";
 
 /* Folder picker of a linked storage account: heading of the folders that hold music. */
 "Linked_Suggested" = "Carpetas con música";
 
 /* Folder picker of a linked storage account: heading of the folder tree. */
 "Linked_AllFolders" = "Todas las carpetas";
+
+/* Folder picker of a linked storage account: heading of the list of selected folders, at the bottom of the left pane. Shown in capitals. */
+"Linked_Selected" = "Carpetas seleccionadas";
+
+/* Folder picker of a linked storage account: in the list of selected folders when no folder is selected yet. The folders are listed above it. */
+"Linked_SelectAbove" = "Selecciona arriba las carpetas que quieres importar.";
+
+/* Folder picker of a linked storage account: shown beside a turning record while a folder is read. {0} is the folder's name, or the provider's name (OneDrive) for the whole drive. */
+"Linked_ReadingFolder" = "Leyendo %1$@";
+
+/* Folder picker of a linked storage account: at the bottom when a folder inside a selected folder is deselected and rpm cannot select all the others in its place. {0} is the name of the selected folder around it. */
+"Linked_CannotLeaveOut" = "rpm no puede dejar fuera solo esta carpeta. Deselecciona %1$@ y selecciona las carpetas que quieras.";
+
+/* Settings, linked storage card: under a turning record while the list of linked accounts is read. */
+"Linked_Loading" = "Cargando tu almacenamiento vinculado";
+
+/* Folder picker of a linked storage account: at the bottom while Save sends the selected folders. */
+"Linked_Saving" = "Guardando tus carpetas";
 
 /* Folder picker of a linked storage account: how many folders are ticked, in the total at the bottom, or how many folders a folder holds. {0} is the number. */
 "Linked_FolderCount" = "%1$@ carpetas";
@@ -9431,8 +9476,8 @@
 /* Folder picker of a linked storage account: the total at the bottom when a ticked folder could not be counted. */
 "Linked_CountFailed" = "No se pudieron contar las canciones.";
 
-/* Folder picker of a linked storage account: the total at the bottom when no folder is ticked. */
-"Linked_ReadsAll" = "Ninguna carpeta marcada. rpm lee todas las carpetas.";
+/* Folder picker of a linked storage account: the total at the bottom when no folder is selected. */
+"Linked_ReadsAll" = "Ninguna carpeta seleccionada. rpm lee todas las carpetas.";
 
 /* Folder picker of a linked storage account: the right pane when the chosen folder holds no audio files and no folders. */
 "Linked_FolderEmpty" = "No hay música en esta carpeta.";

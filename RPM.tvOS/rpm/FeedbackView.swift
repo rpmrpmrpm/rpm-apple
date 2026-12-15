@@ -6,7 +6,11 @@ import RPMKit
 /// row opens the system keyboard, which also takes text from a paired iPhone.
 ///
 /// The screenshot is the one taken when the settings opened (`Diagnostics.heldShot`), so it shows
-/// the screen the tester came from and not this one.
+/// the screen the person came from and not this one.
+///
+/// The Apple TV has no web browser, so there is no Open ticket button and no list of tickets here.
+/// The answer comes by email, and a signed-in person finds the ticket in Send feedback on the phone,
+/// the computer or the web.
 struct FeedbackView: View {
     @Environment(TVModel.self) private var model
 
@@ -125,10 +129,11 @@ struct FeedbackView: View {
     }
 
     private func press() async {
-        let typed = replyTo.trimmingCharacters(in: .whitespaces)
+        let signedIn = !(email?.isEmpty ?? true)
         let draft = FeedbackDraft(
             kind: kind, area: area, message: message.trimmingCharacters(in: .whitespacesAndNewlines),
-            screenshotPng: includesShot ? screenshot : nil, replyTo: typed.isEmpty ? nil : typed)
+            screenshotPng: includesShot ? screenshot : nil,
+            replyTo: signedIn ? nil : FeedbackDraft.replyAddress(typed: replyTo))
         guard draft.isSendable else {
             note = Loc.get("Feedback_NeedWords")
             return
@@ -138,9 +143,10 @@ struct FeedbackView: View {
         defer { sending = false }
         switch await model.diagnostics.sendFeedback(draft) {
         case .sent:
-            // The thanks stays on screen long enough to read, then the screen closes itself.
-            note = Loc.get("Feedback_Sent")
-            try? await Task.sleep(for: .seconds(1.5))
+            // The thanks stays on screen long enough to read, then the screen closes itself. "We'll
+            // answer by email" only when there is an address to answer to.
+            note = Loc.get(signedIn || draft.replyTo != nil ? "Feedback_SentAnswer" : "Feedback_Sent")
+            try? await Task.sleep(for: .seconds(2.5))
             onClose()
         case .failed: note = Loc.get("Feedback_Failed")
         case .busy: break

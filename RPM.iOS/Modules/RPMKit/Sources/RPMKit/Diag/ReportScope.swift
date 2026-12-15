@@ -1,16 +1,17 @@
 import Foundation
 import StoreKit
 
-/// Whether a feedback or crash report carries the person who sent it.
+/// Whether a crash report carries the person who sent it. Feedback is always full: it asks for an
+/// answer, so it keeps the log, the screenshot and the reply address in every build.
 ///
-/// A full report carries the app's recent log, the screenshot and the reply address, and the
-/// server keeps the account. An anonymous report carries the message or the stack, the version, the
-/// OS, the device model and the install id, and nothing else. The server applies the same rule to
-/// the `scope` field: a report that arrives without "full" is stored anonymously whatever it carries.
+/// A full crash report carries the app's recent log, and the server keeps the account. An anonymous
+/// one carries the stack, the version, the OS, the device model and the install id, and nothing
+/// else. The server applies the same rule to the `scope` field: a crash that arrives without "full"
+/// is stored anonymously whatever it carries.
 ///
 /// The phone and TV apps decide it from the build: a TestFlight build is full, an App Store build is
-/// anonymous. Decide it once at launch with `decide()` and build every report through it
-/// (`RPMReportsClient` takes it on every send).
+/// anonymous. Decide it once at launch with `decide()` (`RPMReportsClient.sendCrash` takes it on
+/// every send). A full build also keeps a copy of its log on disk for the next crash report.
 public enum ReportScope: Sendable, Equatable {
     case full
     case anonymous

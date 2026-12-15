@@ -84,9 +84,9 @@ struct Shell: View {
             if over { screens.playerShown = false }
         }
         .onChange(of: screens.tab) { before, now in
-            // Send feedback is in the settings. The screen the tester came from is still drawn
+            // Send feedback is in the settings. The screen the person came from is still drawn
             // at this point, so this is the picture that goes with the report.
-            if now == .settings, before != .settings, model.diagnostics.offersFeedback {
+            if now == .settings, before != .settings {
                 model.diagnostics.heldShot = WindowShot.capture()
             }
             guard now == .nowPlaying else { return }
