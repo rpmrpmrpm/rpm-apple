@@ -1056,6 +1056,39 @@
 /* Label of the Delete submenu in the library table when more than one row is selected. */
 "Delete_MenuSelected" = "Delete selected";
 
+/* Delete submenu entry, dialog title and confirm button, shown only for files kept in their current location (outside the library folder): remove the tracks from the collection and leave the files where they are. */
+"Delete_RemoveKept" = "Remove from collection";
+
+/* Confirmation for "Remove from collection" on one track kept in its current location, with no copy in rpm cloud. {0} is the track title. */
+"TrackDelete_RemoveKept" = "Remove \"%1$@\" from your collection? The file stays where it is on this computer.";
+
+/* Confirmation for "Remove from collection" on one track kept in its current location that is also in rpm cloud. {0} is the track title. */
+"TrackDelete_RemoveKeptCloud" = "Remove \"%1$@\" from your collection? The file stays where it is on this computer, and the copy in rpm cloud is deleted from every device signed in to this account.";
+
+/* Confirmation for "Remove from collection" on an album whose files are kept in their current location, with no copy in rpm cloud. {0} is the album name. */
+"AlbumDelete_RemoveKept" = "Remove \"%1$@\" from your collection? The files stay where they are on this computer.";
+
+/* Confirmation for "Remove from collection" on an album whose files are kept in their current location and that is also in rpm cloud. {0} is the album name. */
+"AlbumDelete_RemoveKeptCloud" = "Remove \"%1$@\" from your collection? The files stay where they are on this computer, and the copy in rpm cloud is deleted from every device signed in to this account.";
+
+/* Confirmation for "Remove from collection" on several tracks kept in their current location, none of them in rpm cloud. {0} is the number of tracks. */
+"TrackDelete_ManyRemoveKept" = "Remove %1$@ tracks from your collection? The files stay where they are on this computer.";
+
+/* Confirmation for "Remove from collection" on several tracks kept in their current location, some of them in rpm cloud. {0} is the number of tracks. */
+"TrackDelete_ManyRemoveKeptCloud" = "Remove %1$@ tracks from your collection? The files stay where they are on this computer, and their copies in rpm cloud are deleted from every device signed in to this account.";
+
+/* Library settings, import card: shown when some tracks kept in their current location (outside the library folder) are hidden because their drive is not connected. {0} is the number of tracks, 2 or more. A "Remove from collection" button follows. */
+"Settings_KeptOffline" = "%1$@ tracks kept in their current location are not shown, because their drive is not connected. They show again when the drive is connected.";
+
+/* The same line as Settings_KeptOffline, for exactly one track. */
+"Settings_KeptOfflineOne" = "1 track kept in its current location is not shown, because its drive is not connected. It shows again when the drive is connected.";
+
+/* Confirmation after "Remove from collection" under Settings_KeptOffline. {0} is the number of tracks, 2 or more. */
+"Settings_KeptOfflineRemove" = "Remove %1$@ tracks that rpm can’t reach from your collection? The files are not changed.";
+
+/* The same confirmation as Settings_KeptOfflineRemove, for exactly one track. */
+"Settings_KeptOfflineRemoveOne" = "Remove 1 track that rpm can’t reach from your collection? The file is not changed.";
+
 /* Delete submenu entry, dialog title and confirm button: move the files on this computer to the Trash and leave the cloud copy alone. */
 "Delete_Local" = "Delete local files";
 
@@ -3022,7 +3055,9 @@
 /* Shown in place of the author's name on a review, comment or wall post whose account was deleted. */
 "Community_DeletedUser" = "Deleted user";
 "Profile_DataFolder" = "App data";
-"Profile_DataFolderDetail" = "Your settings, the artwork cache and your sign-in live here. Your music doesn’t: that stays in your music folder.";
+
+/* Settings > Profile > App data: line under the heading, above the folder path. The music can be in the music folder or kept in its own location, so the line does not say where it is. */
+"Profile_DataFolderDetail" = "Your settings, the artwork cache and your sign-in live here. Your music is not stored here.";
 "Profile_ShowFolder" = "Show folder";
 
 /* Settings, Profile page: title of the card for downloaded lookup data. */
@@ -3474,6 +3509,12 @@
 "Library_SongsAndTime" = "%1$@ songs, %2$@ minutes";
 "Library_SongsAndTimeOne" = "1 song, %2$@ minutes";
 
+/* Album list, under a record's cover: the song count and a running time of one minute. */
+"Library_SongsAndMinuteOne" = "%1$@ songs, 1 minute";
+
+/* Album list, under a record's cover: one song with a running time of one minute. */
+"Library_SongAndMinuteOne" = "1 song, 1 minute";
+
 /* Heading of the central library panel, over all three of its views. */
 "Library_Title" = "Music collection";
 
@@ -3783,6 +3824,18 @@
 /* macOS, under the system's question about the local network. Written into the Mac bundle by scripts/infoplist_strings.py (Info.plist and InfoPlist.strings), not read by the app. */
 "Mac_LocalNetworkUsage" = "rpm looks for other computers on your network so you can share libraries, and for Google Cast speakers to play on.";
 
+/* Linux, the kind of app, shown under or beside the name "rpm" in the app menu (GenericName in the .desktop file). Written by scripts/gen_linux_desktop.py, not read by the app. */
+"Linux_GenericName" = "Music Player";
+
+/* Linux, one line about the app: the tooltip in the app menu (Comment in the .desktop file) and the summary in the Snap Store, Flathub and software centres (AppStream). At most 35 characters is best, no full stop. Written by scripts/gen_linux_desktop.py, not read by the app. */
+"Linux_Summary" = "A music player for your own music";
+
+/* Linux, the paragraph that describes the app in the Snap Store, Flathub and software centres (AppStream description). Written by scripts/gen_linux_desktop.py, not read by the app. */
+"Linux_Description" = "rpm plays the music you own: the files on this computer, on another of your computers or a NAS, and your rpm cloud library. It shows your collection as records on an album wall, finds the details, artwork and lyrics of your albums, and keeps your library in step with the rpm apps on your phone and TV.";
+
+/* Linux, search words for the app menu (Keywords in the .desktop file): words separated by ';', with a ';' at the end. Written by scripts/gen_linux_desktop.py, not read by the app. */
+"Linux_Keywords" = "music;player;audio;album;collection;library;";
+
 /* Small link under a Wikipedia text (track info pane, album, artist and genre pages, the phone's album and artist sheets): the licence the text is shared under. Opens the licence. A licence name, the same in every language. */
 "Wikipedia_Licence" = "CC BY-SA 4.0";
 
@@ -3909,17 +3962,29 @@
 /* Import pane: caption under the animation while a copy-import is running. */
 "Queue_ImportingCopy" = "Copying selected files to your collection";
 
+/* Import pane: caption under the animation while an import that keeps the files in their current location is running. */
+"Queue_ImportingKeep" = "Adding selected files to your collection";
+
 /* Settings > Collection: title of the card choosing move vs copy on import. */
 "Settings_ImportAction" = "Importing files";
 
 /* Settings > Collection: hint under the import-action picker. */
-"Settings_ImportActionHint" = "What happens to your original files when the import queue is added to your collection.";
+"Settings_ImportActionHint" = "What happens to your original files when the import queue is added to your collection. A change applies only to music added after it.";
 
 /* Settings > Collection: import-action option, the default. */
-"Settings_ImportActionMove" = "Move them into the collection";
+"Settings_ImportActionMove" = "Move them into the collection folder";
 
 /* Settings > Collection: import-action option for read-only sources. */
 "Settings_ImportActionCopy" = "Copy them, leaving the originals where they are";
+
+/* Settings > Collection: import-action option. The files are added to the collection where they are and are never moved. */
+"Settings_ImportActionKeep" = "Keep them in their current location";
+
+/* Settings > Collection: checkbox under 'Keep them in their current location'. On by default. */
+"Settings_ImportActionKeepTags" = "Write tags into these files";
+
+/* Settings > Collection: hint under 'Write tags into these files'. */
+"Settings_ImportActionKeepTagsHint" = "When this is off, rpm writes nothing into these files. Your edits are kept in rpm.";
 
 /* Tooltip on the album marker beside an album-wide field in the per-file editor, when it is off: pressing it writes the value to every track on the record instead of this file alone. */
 "Edit_ApplyToAlbum" = "Apply to the whole album";
@@ -6811,10 +6876,10 @@
 "Wizard_SkipForNow" = "Skip for now";
 
 /* Setup wizard step 1 heading. */
-"Wizard_FolderTitle" = "Where should your music live?";
+"Wizard_FolderTitle" = "Where should your collection live?";
 
 /* Setup wizard step 1, line under the heading. */
-"Wizard_FolderBody" = "Pick an empty folder, and rpm takes care of the rest. Everything you import is named and organised in it, so your collection always stays tidy.";
+"Wizard_FolderBody" = "Pick an empty folder. This is where rpm keeps your music database and, if you want, where your music files are named and organised.";
 
 /* Setup wizard step 1, the picker row before a folder is picked. */
 "Wizard_NoFolderChosen" = "No folder chosen";
@@ -6823,7 +6888,7 @@
 "Wizard_ImportTitle" = "Import your music";
 
 /* Setup wizard step 2, line under the heading, before a source is chosen. */
-"Wizard_ImportBody" = "Already have your music somewhere else? No problem! Choose the folder it's in, and rpm reads it, checks it and files it neatly into your collection.";
+"Wizard_ImportBody" = "Already have your music somewhere else? No problem! Choose the folder it's in, and rpm reads it, checks it and adds it to your collection.";
 
 /* Setup wizard step 2, the scan strip over the review. */
 "Wizard_ScanSummary" = "%1$@ files, %2$@ albums, %3$@ loose tracks";
@@ -6838,10 +6903,13 @@
 "Wizard_OriginalsHeading" = "The original files";
 
 /* Setup wizard step 2, move option. One copy of every record, in the collection. */
-"Wizard_OriginalsMove" = "Move them into the collection";
+"Wizard_OriginalsMove" = "Move them into the collection folder";
 
 /* Setup wizard step 2, copy option. */
 "Wizard_OriginalsCopy" = "Copy, leave the originals where they are";
+
+/* Setup wizard step 2, keep option. The files are added to the collection where they are and are never moved. */
+"Wizard_OriginalsKeep" = "Keep them in their current location";
 
 /* Setup wizard step 2, heading over the destination grid. It shows the collection the import will build. */
 "Wizard_PlanHeading" = "Music collection";
@@ -6942,7 +7010,7 @@
 /* Setup wizard step 2, review: shown where a chosen folder's path goes, when the source is the tracks that ship with the app. */
 "Wizard_StarterSource" = "Three tracks from rpm";
 
-/* Setup wizard step 2, destination grid: the folder a file lands in, relative to the collection. */
+/* Setup wizard step 2, destination grid: the folder a file lands in, relative to the collection. With the keep option, the folder the file is in now. */
 "Wizard_PlanFolder" = "Folder";
 
 /* Setup wizard step 2, destination grid: what the file will be called. */
@@ -6960,6 +7028,12 @@
 /* Setup wizard step 2 press button, Copy, when some files are not identified. */
 "Wizard_ImportCopyUnknown" = "Copy %1$@ files to collection (%2$@ as Unknown Artist)";
 
+/* Setup wizard step 2 press button when Keep is chosen. */
+"Wizard_ImportKeep" = "Add %1$@ files to collection";
+
+/* Setup wizard step 2 press button, Keep, when some files are not identified. */
+"Wizard_ImportKeepUnknown" = "Add %1$@ files to collection (%2$@ as Unknown Artist)";
+
 /* Setup wizard step 2, under the Folder layout heading, above the template choices. */
 "Wizard_LayoutHint" = "How would you like your collection laid out? Pick the folder structure that suits you best.";
 
@@ -6968,6 +7042,9 @@
 
 /* Setup wizard step 2, under the Music collection heading, above the destination grid. */
 "Wizard_PlanHint" = "Here's a preview of how your music collection will look to begin with.";
+
+/* Setup wizard step 2, under the Music collection heading, when Keep them in their current location is chosen. The grid then shows each file where it is now. */
+"Wizard_PlanHintKeep" = "Your files stay where they are. These are the files that will be added to your collection.";
 
 /* Tooltip on the cloud mark in the import queue. */
 "QueueDup_InCloud" = "In your rpm cloud, with no file on this computer. Importing it puts the file here.";
@@ -8154,24 +8231,6 @@
 /* Setup wizard, first launch: the button under the welcome that goes on to step 1. */
 "Wizard_Continue" = "Continue";
 
-/* The note shown once to an account marked as a closed beta tester: its heading. */
-"Beta_WelcomeTitle" = "Thank you for joining the closed beta!";
-
-/* The beta welcome: the first paragraph, under the heading. */
-"Beta_WelcomeIntro" = "We're so excited to have you on board! You're one of the very first people to use rpm, and that makes you part of building it.";
-
-/* The beta welcome: the small heading over its three points. */
-"Beta_WelcomeWhatHeading" = "What the closed beta is about";
-
-/* The beta welcome, first point: what testers are asked to do. */
-"Beta_WelcomeUse" = "Bring your own collection into rpm, and make it your music player. Rip your CDs, record your vinyl or import your files. It's all up to you!";
-
-/* The beta welcome, second point: reporting back. */
-"Beta_WelcomeTell" = "Something broken, missing, or working really well? Let us know! You talk directly with the people who build rpm, and your feedback decides what we work on next.";
-
-/* The beta welcome, third point: what testers get. */
-"Beta_WelcomeGet" = "As a thank you, you get rpm for iPhone with 100 GB in rpm cloud, and all the supporter perks. rpm for Android TV is almost ready, and you'll get it first!";
-
 /* First-run hint beside the import pane, after Import was pressed. Asks for the pane to be closed again. */
 "Coach_ImportSources" = "You can select if you want to import from a folder, your CD, a vinyl record or DVD. From there, find the release by searching the Catalog ID, barcode or title and artist. Easy, right? For now, let's close this section.";
 
@@ -8577,6 +8636,12 @@
 /* Import from another app: shown on the summary and while importing playlist files. */
 "Migration_KeepsOriginalsPlaylists" = "rpm copies the music and leaves the originals and the playlist files where they are.";
 
+/* Import from another app: shown on the summary and while importing, when the files are kept in their current location and tags are written into them. */
+"Migration_KeepsOriginalsInPlace" = "rpm adds your music where it is and writes tags into the files. Nothing is moved or removed.";
+
+/* Import from another app: shown on the summary and while importing, when the files are kept in their current location and nothing is written into them. */
+"Migration_KeepsOriginalsInPlaceUntagged" = "rpm adds your music where it is. Nothing is changed, moved or removed.";
+
 /* Import from another app: heading above the choice of this computer or the cloud. */
 "Migration_WhereKicker" = "Where to";
 
@@ -8606,6 +8671,24 @@
 
 /* Import from another app: shown under 'Cloud only' when not signed in. */
 "Migration_CloudSignInNeeded" = "Sign in to your rpm account to import to rpm cloud.";
+
+/* Import from another app: heading before the choice to copy the files or keep them in their current location. */
+"Migration_FilesKicker" = "Files";
+
+/* Import from another app: files choice. The files are copied into the rpm library folder. */
+"Migration_FilesCopy" = "Copy";
+
+/* Import from another app: files choice. The files are added where they are and are never moved. */
+"Migration_FilesKeep" = "Keep in current location";
+
+/* Import from another app: line beside the files choice when Copy is chosen. */
+"Migration_FilesCopyHint" = "Copies are saved in your rpm library folder";
+
+/* Import from another app: line beside the files choice when 'Keep in current location' is chosen for a library file or playlist files. */
+"Migration_FilesKeepHint" = "Files are added where they are and never moved";
+
+/* Import from another app: line beside the files choice when 'Keep in current location' is chosen for a media server. The server's files that are on this computer stay where they are; the others are downloaded. */
+"Migration_FilesKeepServerHint" = "Files this computer can open are added where they are. The others are saved in your rpm library folder.";
 
 /* Import from another app: button on the summary. */
 "Migration_Start" = "Start import";
@@ -8971,7 +9054,7 @@
 "ExistingMusic_Organise" = "Let rpm organise them";
 
 /* Existing music dialog: explanation under the second choice. */
-"ExistingMusic_OrganiseBody" = "rpm reads your music, then names and files it in its own folders, like everything you import. Tags you change are written into the files.";
+"ExistingMusic_OrganiseBody" = "rpm reads your music, then names and files it in its own folders. Tags you change are written into the files.";
 
 /* Setup and Settings: status under a chosen folder with music, after Keep was chosen. */
 "Setup_HasMusicKept" = "This folder holds music. rpm keeps the files as they are.";
@@ -9249,6 +9332,12 @@
 /* Cloud settings, Linked storage card: {0} is Linked_TrackCount, while rpm reads the folders. */
 "Linked_Scanning" = "%1$@ (scanning)";
 
+/* Cloud settings, Linked storage card: the line under Linked_TrackCount. {0} is how many of the provider's tracks are copies of files already on this computer. The library shows each of them once, as the local track. */
+"Linked_Held" = "%1$@ of them are already on this computer, so you'll see them once";
+
+/* Cloud settings, Linked storage card: Linked_Held for exactly one track. */
+"Linked_HeldOne" = "1 of them is already on this computer, so you'll see it once";
+
 /* Cloud settings, Linked storage card: status of a provider that cannot be linked yet (Google Drive). */
 "Linked_ComingLater" = "Coming later";
 
@@ -9389,3 +9478,9 @@
 
 /* Playback message for a linked track: the file was deleted or moved out of the chosen folders. {0} is the provider name. */
 "Linked_PlayMissing" = "This file is no longer in %1$@.";
+
+/* Playback message on the phone and TV apps for a linked track: the provider refused rpm's sign-in. Linking is not in these apps, so the text points to the desktop app or the web app. {0} is the provider name. */
+"Linked_PlayNeedsSigninElsewhere" = "Sign in to %1$@ again in rpm on a computer or on the web to play this track.";
+
+/* Playback message on the phone and TV apps for a linked track whose file format the device does not decode (for example WMA). rpm has no other copy of a linked file to play instead. */
+"Linked_PlayNotHere" = "This file format does not play on this device.";

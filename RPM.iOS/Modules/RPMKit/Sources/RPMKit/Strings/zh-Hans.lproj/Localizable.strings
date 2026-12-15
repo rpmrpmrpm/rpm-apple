@@ -1056,6 +1056,39 @@
 /* Label of the Delete submenu in the library table when more than one row is selected. */
 "Delete_MenuSelected" = "删除所选";
 
+/* Delete submenu entry, dialog title and confirm button, shown only for files kept in their current location (outside the library folder): remove the tracks from the collection and leave the files where they are. */
+"Delete_RemoveKept" = "从收藏中移除";
+
+/* Confirmation for "Remove from collection" on one track kept in its current location, with no copy in rpm cloud. {0} is the track title. */
+"TrackDelete_RemoveKept" = "从你的收藏中移除“%1$@”？文件会保留在此电脑上的原位置。";
+
+/* Confirmation for "Remove from collection" on one track kept in its current location that is also in rpm cloud. {0} is the track title. */
+"TrackDelete_RemoveKeptCloud" = "从你的收藏中移除“%1$@”？文件会保留在此电脑上的原位置，rpm 云端副本会从登录此账户的所有设备中删除。";
+
+/* Confirmation for "Remove from collection" on an album whose files are kept in their current location, with no copy in rpm cloud. {0} is the album name. */
+"AlbumDelete_RemoveKept" = "从你的收藏中移除“%1$@”？文件会保留在此电脑上的原位置。";
+
+/* Confirmation for "Remove from collection" on an album whose files are kept in their current location and that is also in rpm cloud. {0} is the album name. */
+"AlbumDelete_RemoveKeptCloud" = "从你的收藏中移除“%1$@”？文件会保留在此电脑上的原位置，rpm 云端副本会从登录此账户的所有设备中删除。";
+
+/* Confirmation for "Remove from collection" on several tracks kept in their current location, none of them in rpm cloud. {0} is the number of tracks. */
+"TrackDelete_ManyRemoveKept" = "从你的收藏中移除 %1$@ 首曲目？文件会保留在此电脑上的原位置。";
+
+/* Confirmation for "Remove from collection" on several tracks kept in their current location, some of them in rpm cloud. {0} is the number of tracks. */
+"TrackDelete_ManyRemoveKeptCloud" = "从你的收藏中移除 %1$@ 首曲目？文件会保留在此电脑上的原位置，其 rpm 云端副本会从登录此账户的所有设备中删除。";
+
+/* Library settings, import card: shown when some tracks kept in their current location (outside the library folder) are hidden because their drive is not connected. {0} is the number of tracks, 2 or more. A "Remove from collection" button follows. */
+"Settings_KeptOffline" = "%1$@ 首保留在当前位置的曲目未显示，因为它们所在的磁盘未连接。磁盘连接后会重新显示。";
+
+/* The same line as Settings_KeptOffline, for exactly one track. */
+"Settings_KeptOfflineOne" = "1 首保留在当前位置的曲目未显示，因为它所在的磁盘未连接。磁盘连接后会重新显示。";
+
+/* Confirmation after "Remove from collection" under Settings_KeptOffline. {0} is the number of tracks, 2 or more. */
+"Settings_KeptOfflineRemove" = "要从你的收藏中移除 rpm 无法访问的 %1$@ 首曲目吗？文件不会被更改。";
+
+/* The same confirmation as Settings_KeptOfflineRemove, for exactly one track. */
+"Settings_KeptOfflineRemoveOne" = "要从你的收藏中移除 rpm 无法访问的 1 首曲目吗？文件不会被更改。";
+
 /* Delete submenu entry, dialog title and confirm button: move the files on this computer to the Trash and leave the cloud copy alone. */
 "Delete_Local" = "删除本地文件";
 
@@ -3022,7 +3055,9 @@
 /* Shown in place of the author's name on a review, comment or wall post whose account was deleted. */
 "Community_DeletedUser" = "已删除的用户";
 "Profile_DataFolder" = "应用数据";
-"Profile_DataFolderDetail" = "你的设置、封面缓存和登录信息都在这里。音乐不在这里，它们留在你的音乐文件夹里。";
+
+/* Settings > Profile > App data: line under the heading, above the folder path. The music can be in the music folder or kept in its own location, so the line does not say where it is. */
+"Profile_DataFolderDetail" = "你的设置、封面缓存和登录信息都在这里。你的音乐不存放在这里。";
 "Profile_ShowFolder" = "显示文件夹";
 
 /* Settings, Profile page: title of the card for downloaded lookup data. */
@@ -3474,6 +3509,12 @@
 "Library_SongsAndTime" = "%1$@ 首歌曲，%2$@ 分钟";
 "Library_SongsAndTimeOne" = "1 首歌曲，%2$@ 分钟";
 
+/* Album list, under a record's cover: the song count and a running time of one minute. */
+"Library_SongsAndMinuteOne" = "%1$@ 首歌曲，1 分钟";
+
+/* Album list, under a record's cover: one song with a running time of one minute. */
+"Library_SongAndMinuteOne" = "1 首歌曲，1 分钟";
+
 /* Heading of the central library panel, over all three of its views. */
 "Library_Title" = "音乐收藏";
 
@@ -3783,6 +3824,18 @@
 /* macOS, under the system's question about the local network. Written into the Mac bundle by scripts/infoplist_strings.py (Info.plist and InfoPlist.strings), not read by the app. */
 "Mac_LocalNetworkUsage" = "rpm 会在你的网络中查找其他电脑以便共享音乐库，并查找可用于播放的 Google Cast 音箱。";
 
+/* Linux, the kind of app, shown under or beside the name "rpm" in the app menu (GenericName in the .desktop file). Written by scripts/gen_linux_desktop.py, not read by the app. */
+"Linux_GenericName" = "音乐播放器";
+
+/* Linux, one line about the app: the tooltip in the app menu (Comment in the .desktop file) and the summary in the Snap Store, Flathub and software centres (AppStream). At most 35 characters is best, no full stop. Written by scripts/gen_linux_desktop.py, not read by the app. */
+"Linux_Summary" = "为你自己的音乐打造的音乐播放器";
+
+/* Linux, the paragraph that describes the app in the Snap Store, Flathub and software centres (AppStream description). Written by scripts/gen_linux_desktop.py, not read by the app. */
+"Linux_Description" = "rpm 播放属于你的音乐：这台电脑上的文件、你其他电脑或 NAS 上的文件，以及你的 rpm 云音乐库。它把你的收藏以唱片的形式展示在专辑墙上，为你的专辑查找信息、封面和歌词，并让你的音乐库与手机和电视上的 rpm 应用保持同步。";
+
+/* Linux, search words for the app menu (Keywords in the .desktop file): words separated by ';', with a ';' at the end. Written by scripts/gen_linux_desktop.py, not read by the app. */
+"Linux_Keywords" = "音乐;播放器;音频;专辑;收藏;音乐库;";
+
 /* Small link under a Wikipedia text (track info pane, album, artist and genre pages, the phone's album and artist sheets): the licence the text is shared under. Opens the licence. A licence name, the same in every language. */
 "Wikipedia_Licence" = "CC BY-SA 4.0";
 
@@ -3909,17 +3962,29 @@
 /* Import pane: caption under the animation while a copy-import is running. */
 "Queue_ImportingCopy" = "正在将所选文件复制到你的收藏";
 
+/* Import pane: caption under the animation while an import that keeps the files in their current location is running. */
+"Queue_ImportingKeep" = "正在将所选文件添加到你的收藏";
+
 /* Settings > Collection: title of the card choosing move vs copy on import. */
 "Settings_ImportAction" = "导入文件";
 
 /* Settings > Collection: hint under the import-action picker. */
-"Settings_ImportActionHint" = "导入队列加入收藏时，你的原始文件会怎样处理。";
+"Settings_ImportActionHint" = "导入队列加入收藏时，你的原始文件会怎样处理。更改只对之后添加的音乐生效。";
 
 /* Settings > Collection: import-action option, the default. */
-"Settings_ImportActionMove" = "移动到收藏中";
+"Settings_ImportActionMove" = "移动到收藏文件夹中";
 
 /* Settings > Collection: import-action option for read-only sources. */
 "Settings_ImportActionCopy" = "复制一份，原始文件保持不动";
+
+/* Settings > Collection: import-action option. The files are added to the collection where they are and are never moved. */
+"Settings_ImportActionKeep" = "保留在当前位置";
+
+/* Settings > Collection: checkbox under 'Keep them in their current location'. On by default. */
+"Settings_ImportActionKeepTags" = "将标签写入这些文件";
+
+/* Settings > Collection: hint under 'Write tags into these files'. */
+"Settings_ImportActionKeepTagsHint" = "关闭后，rpm 不会向这些文件写入任何内容。你的编辑保存在 rpm 中。";
 
 /* Tooltip on the album marker beside an album-wide field in the per-file editor, when it is off: pressing it writes the value to every track on the record instead of this file alone. */
 "Edit_ApplyToAlbum" = "应用到整张专辑";
@@ -6811,10 +6876,10 @@
 "Wizard_SkipForNow" = "暂时跳过";
 
 /* Setup wizard step 1 heading. */
-"Wizard_FolderTitle" = "你的音乐放在哪里？";
+"Wizard_FolderTitle" = "你的收藏放在哪里？";
 
 /* Setup wizard step 1, line under the heading. */
-"Wizard_FolderBody" = "选择一个空文件夹，其余的交给 rpm。你导入的所有音乐都会在其中命名整理，让你的收藏始终井井有条。";
+"Wizard_FolderBody" = "选择一个空文件夹。rpm 会在这里保存你的音乐数据库；如果你愿意，你的音乐文件也会在这里命名整理。";
 
 /* Setup wizard step 1, the picker row before a folder is picked. */
 "Wizard_NoFolderChosen" = "尚未选择文件夹";
@@ -6823,7 +6888,7 @@
 "Wizard_ImportTitle" = "导入你的音乐";
 
 /* Setup wizard step 2, line under the heading, before a source is chosen. */
-"Wizard_ImportBody" = "音乐已经放在别处了？没问题！选择它所在的文件夹，rpm 会读取、检查，并将其整齐地归入你的收藏。";
+"Wizard_ImportBody" = "音乐已经放在别处了？没问题！选择它所在的文件夹，rpm 会读取、检查，并将其添加到你的收藏中。";
 
 /* Setup wizard step 2, the scan strip over the review. */
 "Wizard_ScanSummary" = "%1$@ 个文件，%2$@ 张专辑，%3$@ 首散曲";
@@ -6838,10 +6903,13 @@
 "Wizard_OriginalsHeading" = "原始文件";
 
 /* Setup wizard step 2, move option. One copy of every record, in the collection. */
-"Wizard_OriginalsMove" = "移动到收藏中";
+"Wizard_OriginalsMove" = "移动到收藏文件夹中";
 
 /* Setup wizard step 2, copy option. */
 "Wizard_OriginalsCopy" = "复制，原文件保持不动";
+
+/* Setup wizard step 2, keep option. The files are added to the collection where they are and are never moved. */
+"Wizard_OriginalsKeep" = "保留在当前位置";
 
 /* Setup wizard step 2, heading over the destination grid. It shows the collection the import will build. */
 "Wizard_PlanHeading" = "音乐收藏";
@@ -6942,7 +7010,7 @@
 /* Setup wizard step 2, review: shown where a chosen folder's path goes, when the source is the tracks that ship with the app. */
 "Wizard_StarterSource" = "rpm 准备的三首曲目";
 
-/* Setup wizard step 2, destination grid: the folder a file lands in, relative to the collection. */
+/* Setup wizard step 2, destination grid: the folder a file lands in, relative to the collection. With the keep option, the folder the file is in now. */
 "Wizard_PlanFolder" = "文件夹";
 
 /* Setup wizard step 2, destination grid: what the file will be called. */
@@ -6960,6 +7028,12 @@
 /* Setup wizard step 2 press button, Copy, when some files are not identified. */
 "Wizard_ImportCopyUnknown" = "将 %1$@ 个文件复制到收藏（%2$@ 个归为未知艺人）";
 
+/* Setup wizard step 2 press button when Keep is chosen. */
+"Wizard_ImportKeep" = "将 %1$@ 个文件添加到收藏";
+
+/* Setup wizard step 2 press button, Keep, when some files are not identified. */
+"Wizard_ImportKeepUnknown" = "将 %1$@ 个文件添加到收藏（%2$@ 个归为未知艺人）";
+
 /* Setup wizard step 2, under the Folder layout heading, above the template choices. */
 "Wizard_LayoutHint" = "你希望收藏如何排列？选择最适合你的文件夹结构。";
 
@@ -6968,6 +7042,9 @@
 
 /* Setup wizard step 2, under the Music collection heading, above the destination grid. */
 "Wizard_PlanHint" = "这是你的音乐收藏最初的样子预览。";
+
+/* Setup wizard step 2, under the Music collection heading, when Keep them in their current location is chosen. The grid then shows each file where it is now. */
+"Wizard_PlanHintKeep" = "你的文件保留在原处。以下是将添加到你的收藏中的文件。";
 
 /* Tooltip on the cloud mark in the import queue. */
 "QueueDup_InCloud" = "已在你的 rpm 云端，但此电脑上没有文件。导入后文件就会在本机。";
@@ -8154,24 +8231,6 @@
 /* Setup wizard, first launch: the button under the welcome that goes on to step 1. */
 "Wizard_Continue" = "继续";
 
-/* The note shown once to an account marked as a closed beta tester: its heading. */
-"Beta_WelcomeTitle" = "感谢你加入封闭测试！";
-
-/* The beta welcome: the first paragraph, under the heading. */
-"Beta_WelcomeIntro" = "很高兴你的加入！你是最早使用 rpm 的人之一，也因此成为打造它的一员。";
-
-/* The beta welcome: the small heading over its three points. */
-"Beta_WelcomeWhatHeading" = "封闭测试是什么";
-
-/* The beta welcome, first point: what testers are asked to do. */
-"Beta_WelcomeUse" = "把你自己的收藏带进 rpm，让它成为你的音乐播放器。翻录 CD、录制黑胶或导入文件，全由你决定！";
-
-/* The beta welcome, second point: reporting back. */
-"Beta_WelcomeTell" = "有东西坏了、缺了，或者特别好用？告诉我们！你会直接和打造 rpm 的人交流，你的反馈决定我们接下来做什么。";
-
-/* The beta welcome, third point: what testers get. */
-"Beta_WelcomeGet" = "作为感谢，你将获得带 100 GB rpm 云空间的 iPhone 版 rpm，以及所有支持者福利。Android TV 版 rpm 即将完成，你会第一个拿到！";
-
 /* First-run hint beside the import pane, after Import was pressed. Asks for the pane to be closed again. */
 "Coach_ImportSources" = "你可以选择从文件夹、CD、黑胶唱片或 DVD 导入。然后通过目录编号、条形码或标题和艺人找到这张发行。很简单吧？现在，先把这个区域关上吧。";
 
@@ -8577,6 +8636,12 @@
 /* Import from another app: shown on the summary and while importing playlist files. */
 "Migration_KeepsOriginalsPlaylists" = "rpm 会复制音乐，原文件和播放列表文件保留在原处。";
 
+/* Import from another app: shown on the summary and while importing, when the files are kept in their current location and tags are written into them. */
+"Migration_KeepsOriginalsInPlace" = "rpm 在原位置添加你的音乐，并将标签写入文件。不会移动或删除任何内容。";
+
+/* Import from another app: shown on the summary and while importing, when the files are kept in their current location and nothing is written into them. */
+"Migration_KeepsOriginalsInPlaceUntagged" = "rpm 在原位置添加你的音乐。不会更改、移动或删除任何内容。";
+
 /* Import from another app: heading above the choice of this computer or the cloud. */
 "Migration_WhereKicker" = "导入到";
 
@@ -8606,6 +8671,24 @@
 
 /* Import from another app: shown under 'Cloud only' when not signed in. */
 "Migration_CloudSignInNeeded" = "登录你的 rpm 帐户才能导入到 rpm 云端。";
+
+/* Import from another app: heading before the choice to copy the files or keep them in their current location. */
+"Migration_FilesKicker" = "文件";
+
+/* Import from another app: files choice. The files are copied into the rpm library folder. */
+"Migration_FilesCopy" = "复制";
+
+/* Import from another app: files choice. The files are added where they are and are never moved. */
+"Migration_FilesKeep" = "保留在当前位置";
+
+/* Import from another app: line beside the files choice when Copy is chosen. */
+"Migration_FilesCopyHint" = "副本保存在你的 rpm 资料库文件夹中";
+
+/* Import from another app: line beside the files choice when 'Keep in current location' is chosen for a library file or playlist files. */
+"Migration_FilesKeepHint" = "文件在原位置添加，从不移动";
+
+/* Import from another app: line beside the files choice when 'Keep in current location' is chosen for a media server. The server's files that are on this computer stay where they are; the others are downloaded. */
+"Migration_FilesKeepServerHint" = "这台电脑能打开的文件在原位置添加，其他文件保存在你的 rpm 资料库文件夹中。";
 
 /* Import from another app: button on the summary. */
 "Migration_Start" = "开始导入";
@@ -8971,7 +9054,7 @@
 "ExistingMusic_Organise" = "让 rpm 整理";
 
 /* Existing music dialog: explanation under the second choice. */
-"ExistingMusic_OrganiseBody" = "rpm 读取你的音乐，然后像导入的所有内容一样命名并归入自己的文件夹。你修改的标签会写入文件。";
+"ExistingMusic_OrganiseBody" = "rpm 读取你的音乐，然后命名并归入自己的文件夹。你修改的标签会写入文件。";
 
 /* Setup and Settings: status under a chosen folder with music, after Keep was chosen. */
 "Setup_HasMusicKept" = "此文件夹包含音乐。rpm 将保持文件原样。";
@@ -9249,6 +9332,12 @@
 /* Cloud settings, Linked storage card: {0} is Linked_TrackCount, while rpm reads the folders. */
 "Linked_Scanning" = "%1$@（正在扫描）";
 
+/* Cloud settings, Linked storage card: the line under Linked_TrackCount. {0} is how many of the provider's tracks are copies of files already on this computer. The library shows each of them once, as the local track. */
+"Linked_Held" = "其中 %1$@ 首已在这台电脑上，只会显示一次";
+
+/* Cloud settings, Linked storage card: Linked_Held for exactly one track. */
+"Linked_HeldOne" = "其中 1 首已在这台电脑上，只会显示一次";
+
 /* Cloud settings, Linked storage card: status of a provider that cannot be linked yet (Google Drive). */
 "Linked_ComingLater" = "即将推出";
 
@@ -9389,3 +9478,9 @@
 
 /* Playback message for a linked track: the file was deleted or moved out of the chosen folders. {0} is the provider name. */
 "Linked_PlayMissing" = "此文件已不在 %1$@ 中。";
+
+/* Playback message on the phone and TV apps for a linked track: the provider refused rpm's sign-in. Linking is not in these apps, so the text points to the desktop app or the web app. {0} is the provider name. */
+"Linked_PlayNeedsSigninElsewhere" = "请在电脑上的 rpm 或网页版中重新登录 %1$@，以播放此曲目。";
+
+/* Playback message on the phone and TV apps for a linked track whose file format the device does not decode (for example WMA). rpm has no other copy of a linked file to play instead. */
+"Linked_PlayNotHere" = "此设备无法播放这种文件格式。";
