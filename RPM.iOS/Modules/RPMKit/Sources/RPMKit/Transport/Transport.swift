@@ -248,15 +248,19 @@ public actor Transport {
 
         let (data, http) = try await wire.fetch(request, method: method)
 
-        guard (200..<300).contains(http.statusCode) else {
-            switch http.statusCode {
-            case 401, 403: throw RPMError.unauthorized
-            case 413, 507: throw RPMError.quotaExceeded
-            case 400..<500: throw RPMError.refused(status: http.statusCode, reason: nil)
-            default: throw RPMError.status(http.statusCode)
-            }
-        }
+        guard (200..<300).contains(http.statusCode) else { throw Self.failure(status: http.statusCode) }
 
         return (data, http)
+    }
+
+    /// The error for a status that is not a success, the same for every route. For a caller of
+    /// ``raw(_:_:body:cache:)`` that reads some refusals itself and throws the rest.
+    public static func failure(status: Int) -> RPMError {
+        switch status {
+        case 401, 403: return .unauthorized
+        case 413, 507: return .quotaExceeded
+        case 400..<500: return .refused(status: status, reason: nil)
+        default: return .status(status)
+        }
     }
 }

@@ -156,6 +156,10 @@ public final class TrackFeed: NSObject, @unchecked Sendable {
     /// - Parameter kind: whether these bytes are a stored object or an encode in progress.
     ///   Required, with no default: it decides what a seek does, and a wrong value makes
     ///   the position indicator move while the music does not.
+    /// Whether this feed reads from an address on the network, and not from a copy on this
+    /// device. A seek or a reconnect asks that address again.
+    public var readsTheNetwork: Bool { gate.withLock { file == nil && url != nil } }
+
     public func start(_ url: URL, kind: StreamKind) {
         gate.withLock { self.kind = kind }
         open(url, .theTop)

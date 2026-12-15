@@ -1587,6 +1587,15 @@ final class AppModel {
 
     func isTrackMarked(_ track: CloudTrack?) -> Bool { session.isTrackMarked(track) }
 
+    /// Whether a track can be played on this phone now: a starter track or a download always; any
+    /// other track while there is a network, unless it is a linked file this phone does not ask
+    /// the cloud for (its provider refused rpm's sign-in, or its format does not decode here). The
+    /// player asks the same question of ``PlaysHere`` before it signs an address.
+    func canPlay(_ track: CloudTrack) -> Bool {
+        if StarterTracks.isStarter(track.rpmId) || downloads.isOnPhone(track.rpmId) { return true }
+        return reading.isOnline && PlaysHere.refusal(of: track, found: .shared) == nil
+    }
+
     /// Marks the song that is playing, or clears the mark.
     func markTrack(_ on: Bool) async {
         guard let track = player.current else { return }

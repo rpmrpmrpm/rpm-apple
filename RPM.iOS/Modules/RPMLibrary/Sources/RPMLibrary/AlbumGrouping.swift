@@ -20,10 +20,54 @@ public enum AlbumGrouping {
     /// The album a cloud row belongs to, as a key rows can be grouped on. Opaque:
     /// it is an identity to compare, not a name to show.
     public static func key(for track: CloudTrack) -> String {
-        key(relativePath: track.relativePath,
+        key(relativePath: filedPath(of: track),
             albumArtist: track.tags?.albumArtist,
             artist: track.artist,
             album: track.album)
+    }
+
+    /// Where a track is filed, for the album rule: its own path, or for a linked track the path
+    /// ``linkedPath(_:album:)`` gives.
+    public static func filedPath(of track: CloudTrack) -> String? {
+        track.isLinked ? linkedPath(track.relativePath, album: track.album) : track.relativePath
+    }
+
+    /// The path a linked track is filed under: its path in the person's storage, with a folder
+    /// named after its album in front of the file name.
+    ///
+    /// rpm files its own library as Artist/Album/track, so there a folder is an album. A folder in
+    /// the person's Dropbox or OneDrive is filed by the person and can hold loose tracks of many
+    /// records, so each record gets a folder of its own. Nothing is added when the folder already
+    /// has the album's name, or when the track has no album name: those tracks stay in the folder,
+    /// which is their album. The album name loses its disc decoration, so the discs of a set are
+    /// one album.
+    ///
+    /// The desktop's `CloudAlbumGrouping.LinkedPathFor`, the web app's `linkedPathOf` and the
+    /// Android apps' `AlbumWall.linkedPath` are the same rule, with the same test cases: change all
+    /// four. Nil when the track has no path.
+    public static func linkedPath(_ relativePath: String?, album: String?) -> String? {
+        guard let relativePath, !isBlank(relativePath) else { return nil }
+
+        var path = relativePath.trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: "\\", with: "/")
+        while path.hasPrefix("/") { path.removeFirst() }
+
+        guard let album, !isBlank(album) else { return path }
+
+        let name = AlbumName.normalized(album)
+        let named = FolderName.sanitized(name)
+        guard !named.isEmpty else { return path }
+
+        let cut = path.lastIndex(of: "/")
+        let folder = cut.map { String(path[path.startIndex..<$0]) } ?? ""
+        let file = cut.map { String(path[path.index(after: $0)...]) } ?? path
+
+        if let last = segment(folder, fromEnd: 0),
+           [album, name, named].contains(where: { norm($0) == norm(last) }) {
+            return path
+        }
+
+        return (folder.isEmpty ? "" : folder + "/") + named + "/" + file
     }
 
     public static func key(
@@ -117,6 +161,48 @@ public enum AlbumGrouping {
     private static func isBlank(_ value: String?) -> Bool {
         guard let value else { return true }
         return value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+}
+
+/// A folder name as the desktop writes one (`PathSanitizer.SanitizeSegment` in RPM.Core), for
+/// ``AlbumGrouping/linkedPath(_:album:)``. The web app's `sanitizedSegment` is the same rule.
+enum FolderName {
+    private static let invalid: Set<Character> = ["<", ">", ":", "\"", "|", "?", "*"]
+    private static let reserved: Set<String> = Set(["CON", "PRN", "AUX", "NUL"]
+        + (1...9).flatMap { ["COM\($0)", "LPT\($0)"] })
+    private static let longest = 120
+
+    /// The name with separators and spaces made single spaces, characters a file system refuses
+    /// left out, and trailing dots removed. The empty string when nothing is left.
+    static func sanitized(_ value: String) -> String {
+        var out = ""
+        var lastWasSpace = false
+        for unit in value {
+            var ch = unit
+            if ch == "/" || ch == "\\" || ch.isWhitespace {
+                ch = " "
+            } else if ch.unicodeScalars.contains(where: { $0.properties.generalCategory == .control })
+                        || invalid.contains(ch) {
+                continue
+            }
+            if ch == " " {
+                if lastWasSpace { continue }
+                lastWasSpace = true
+            } else {
+                lastWasSpace = false
+            }
+            out.append(ch)
+        }
+
+        var result = out.trimmingCharacters(in: .whitespaces)
+        while result.hasSuffix(".") { result.removeLast() }
+        guard !result.isEmpty else { return "" }
+
+        if result.count > longest {
+            result = String(result.prefix(longest))
+            while result.hasSuffix(" ") || result.hasSuffix(".") { result.removeLast() }
+        }
+        return reserved.contains(result.uppercased()) ? result + "_" : result
     }
 }
 

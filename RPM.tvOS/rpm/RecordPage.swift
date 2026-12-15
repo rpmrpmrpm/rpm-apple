@@ -589,7 +589,10 @@ struct TrackRow: View {
             }
         }
         .buttonStyle(RowStyle())
-        .opacity(moving ? 0.86 : 1)
+        // A linked file this TV does not ask the cloud for (its provider refused rpm's sign-in, or
+        // its format does not decode here) is dimmed. It can still be chosen: the player then says
+        // why it does not play.
+        .opacity(moving ? 0.86 : (PlaysHere.refusal(of: track, found: .shared) == nil ? 1 : 0.4))
         .onMoveCommand { direction in
             guard moving else { return }
             switch direction {

@@ -16,9 +16,12 @@ public protocol StreamSource: Sendable {
     ///
     /// The rate is made by ``AudioLadder/asked(_:for:found:)`` from the setting and the track, so
     /// the original of a file this device cannot decode (an Ogg Vorbis file) is not asked for.
+    ///
+    /// `life` is how long the address may be used, as the cloud said, or nil when it did not say.
+    /// A linked track the cloud will not give an address for throws ``LinkedRefusal``.
     func stream(
         _ shelf: CloudShelf, rpmId: String, rate: AudioLadder.AskedRate
-    ) async throws -> (url: URL, kilobits: Int, kind: StreamKind)
+    ) async throws -> (url: URL, kilobits: Int, kind: StreamKind, life: TimeInterval?)
 
 }
 

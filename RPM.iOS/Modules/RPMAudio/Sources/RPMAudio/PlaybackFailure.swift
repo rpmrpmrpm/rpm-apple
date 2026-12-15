@@ -39,6 +39,17 @@ public enum PlaybackFailure: Sendable, Equatable {
     /// The decoder rejected the file. This is not a network problem, and waiting will not fix it.
     case notPlayable
 
+    /// A linked file that is no longer at its provider, or whose linked storage was unlinked.
+    case linkedGone(provider: String?)
+
+    /// The provider of a linked file refused rpm's sign-in. Signing in to the provider again, in
+    /// rpm on a computer or on the web, fixes it.
+    case linkedNeedsSignin(provider: String?)
+
+    /// A linked file in a format this device does not decode. A linked file has no copy made by
+    /// the cloud, so nothing on this device plays it.
+    case linkedNotHere
+
     case unknown
 
     /// Reads an error as one of the above.
@@ -50,6 +61,9 @@ public enum PlaybackFailure: Sendable, Equatable {
         guard let error else { return .none }
 
         if error is CancellationError { return .none }
+
+        // The provider is not known here; the player names it (``linked(_:provider:)``).
+        if let refusal = error as? LinkedRefusal { return linked(refusal, provider: nil) }
 
         if let rpm = error as? RPMError {
             switch rpm {
@@ -88,6 +102,33 @@ public enum PlaybackFailure: Sendable, Equatable {
         return .unknown
     }
 
+    /// The failure for a linked track the cloud would not give an address for.
+    public static func linked(_ refusal: LinkedRefusal, provider: String?) -> PlaybackFailure {
+        switch refusal {
+        case .missing, .unlinked: return .linkedGone(provider: provider)
+        case .needsSignin: return .linkedNeedsSignin(provider: provider)
+        }
+    }
+
+    /// The failure for a linked track this device does not ask for (``PlaysHere/refusal(of:found:)``).
+    public static func notPlayableHere(_ reason: NotPlayableHere) -> PlaybackFailure {
+        switch reason {
+        case .needsSignin(let provider): return .linkedNeedsSignin(provider: provider)
+        case .format: return .linkedNotHere
+        }
+    }
+
+    /// Whether the queue steps over the track when it reaches it by itself. These are answers about
+    /// one linked file or its account: the next track is not affected, and asking again gives the
+    /// same answer. A track the listener chose stops with its sentence instead.
+    public var passesOver: Bool {
+        switch self {
+        case .linkedGone, .linkedNeedsSignin, .linkedNotHere: return true
+        case .none, .offline, .timeout, .signedIn, .store, .unreachable, .dropped, .notPlayable,
+             .unknown: return false
+        }
+    }
+
     /// How much of a record counts as having started.
     ///
     /// The length of the head clip plus a little more, in seconds. Audio up to this point can come
@@ -112,7 +153,8 @@ public enum PlaybackFailure: Sendable, Equatable {
     public var blamesTheNetwork: Bool {
         switch self {
         case .offline, .timeout, .unreachable, .dropped: return true
-        case .none, .signedIn, .store, .notPlayable, .unknown: return false
+        case .none, .signedIn, .store, .notPlayable, .linkedGone, .linkedNeedsSignin,
+             .linkedNotHere, .unknown: return false
         }
     }
 
@@ -129,6 +171,10 @@ public enum PlaybackFailure: Sendable, Equatable {
         case .unreachable: return Loc.get("Rpm_Playback_Unreachable")
         case .dropped: return Loc.get("Rpm_Playback_Dropped")
         case .notPlayable: return Loc.get("Rpm_Playback_NotPlayable")
+        case .linkedGone(let provider): return Loc.get("Linked_PlayMissing", LinkedProvider.name(provider))
+        case .linkedNeedsSignin(let provider):
+            return Loc.get("Linked_PlayNeedsSigninElsewhere", LinkedProvider.name(provider))
+        case .linkedNotHere: return Loc.get("Linked_PlayNotHere")
         case .store, .unknown: return Loc.get("Rpm_Playback_Failed")
         }
     }

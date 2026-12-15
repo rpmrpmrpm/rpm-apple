@@ -41,7 +41,7 @@ public enum AlbumWall {
         let byKey = Dictionary(grouping: tracks, by: AlbumGrouping.key(for:))
 
         let albums = byKey.map { key, rows -> CloudAlbum in
-            let folder = AlbumGrouping.folder(of: rows[0].relativePath)
+            let folder = AlbumGrouping.folder(of: AlbumGrouping.filedPath(of: rows[0]))
 
             // Title FIRST, so it is the tiebreak: the disc ordering below keeps
             // ties in the order it was handed, and two tracks with no number of

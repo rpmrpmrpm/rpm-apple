@@ -9,8 +9,8 @@ import RPMRadio
 
 private struct Signs: StreamSource {
     func stream(_ shelf: CloudShelf, rpmId: String,
-                rate: AudioLadder.AskedRate) async throws -> (url: URL, kilobits: Int, kind: StreamKind) {
-        (URL(string: "https://example.invalid/\(rpmId)")!, rate.kilobits, .stored)
+                rate: AudioLadder.AskedRate) async throws -> (url: URL, kilobits: Int, kind: StreamKind, life: TimeInterval?) {
+        (URL(string: "https://example.invalid/\(rpmId)")!, rate.kilobits, .stored, nil)
     }
 
     /// Returns no head clips. These are queue tests. They check which record is next, not how
@@ -21,7 +21,7 @@ private struct Signs: StreamSource {
 private struct Refuses: StreamSource {
     struct No: Error {}
     func stream(_ shelf: CloudShelf, rpmId: String,
-                rate: AudioLadder.AskedRate) async throws -> (url: URL, kilobits: Int, kind: StreamKind) { throw No() }
+                rate: AudioLadder.AskedRate) async throws -> (url: URL, kilobits: Int, kind: StreamKind, life: TimeInterval?) { throw No() }
     func headClips(_ rpmIds: [String]) async throws -> [String: Data] { throw No() }
 }
 
@@ -151,9 +151,9 @@ private struct Held: StreamSource {
     let gate: Gate
 
     func stream(_ shelf: CloudShelf, rpmId: String,
-                rate: AudioLadder.AskedRate) async throws -> (url: URL, kilobits: Int, kind: StreamKind) {
+                rate: AudioLadder.AskedRate) async throws -> (url: URL, kilobits: Int, kind: StreamKind, life: TimeInterval?) {
         await gate.hold()
-        return (URL(string: "https://example.invalid/\(rpmId)")!, rate.kilobits, .stored)
+        return (URL(string: "https://example.invalid/\(rpmId)")!, rate.kilobits, .stored, nil)
     }
 
     func headClips(_ rpmIds: [String]) async throws -> [String: Data] { [:] }
@@ -207,10 +207,10 @@ private struct NotesTheRate: StreamSource {
     let gate: Gate
 
     func stream(_ shelf: CloudShelf, rpmId: String,
-                rate: AudioLadder.AskedRate) async throws -> (url: URL, kilobits: Int, kind: StreamKind) {
+                rate: AudioLadder.AskedRate) async throws -> (url: URL, kilobits: Int, kind: StreamKind, life: TimeInterval?) {
         await asked.note(rpmId, rate.kilobits)
         await gate.hold()
-        return (URL(string: "https://example.invalid/\(rpmId)")!, rate.kilobits, .stored)
+        return (URL(string: "https://example.invalid/\(rpmId)")!, rate.kilobits, .stored, nil)
     }
 
     func headClips(_ rpmIds: [String]) async throws -> [String: Data] { [:] }
@@ -791,8 +791,8 @@ private struct SignsOneRealOneDead: StreamSource {
     let url: URL
 
     func stream(_ shelf: CloudShelf, rpmId: String,
-                rate: AudioLadder.AskedRate) async throws -> (url: URL, kilobits: Int, kind: StreamKind) {
-        (rpmId == real ? url : URL(string: "https://nothing.invalid/\(rpmId)")!, rate.kilobits, .stored)
+                rate: AudioLadder.AskedRate) async throws -> (url: URL, kilobits: Int, kind: StreamKind, life: TimeInterval?) {
+        (rpmId == real ? url : URL(string: "https://nothing.invalid/\(rpmId)")!, rate.kilobits, .stored, nil)
     }
 
     func headClips(_ rpmIds: [String]) async throws -> [String: Data] { [:] }
@@ -1119,11 +1119,11 @@ private struct SilenceExcept: StreamSource {
     let dead: Set<String>
 
     func stream(_ shelf: CloudShelf, rpmId: String,
-                rate: AudioLadder.AskedRate) async throws -> (url: URL, kilobits: Int, kind: StreamKind) {
+                rate: AudioLadder.AskedRate) async throws -> (url: URL, kilobits: Int, kind: StreamKind, life: TimeInterval?) {
         let url = dead.contains(rpmId)
             ? URL(string: "https://nothing.invalid/\(rpmId)")!
             : store.address(of: rpmId)
-        return (url, rate.kilobits, .stored)
+        return (url, rate.kilobits, .stored, nil)
     }
 
     func headClips(_ rpmIds: [String]) async throws -> [String: Data] { [:] }
@@ -1158,9 +1158,9 @@ private struct HoldsOne: StreamSource {
     let held: String
 
     func stream(_ shelf: CloudShelf, rpmId: String,
-                rate: AudioLadder.AskedRate) async throws -> (url: URL, kilobits: Int, kind: StreamKind) {
+                rate: AudioLadder.AskedRate) async throws -> (url: URL, kilobits: Int, kind: StreamKind, life: TimeInterval?) {
         if rpmId == held { await gate.hold() }
-        return (store.address(of: rpmId), rate.kilobits, .stored)
+        return (store.address(of: rpmId), rate.kilobits, .stored, nil)
     }
 
     func headClips(_ rpmIds: [String]) async throws -> [String: Data] { [:] }
@@ -1380,4 +1380,210 @@ private func playingAnAlbum() async -> Player {
         Issue.record("a stopped player asked to discard a queue it no longer has")
         return
     }
+}
+
+// ── linked files ──
+
+private func linked(_ id: String, path: String? = nil, state: LinkedState = .available,
+                    provider: String = "onedrive", seconds: Double = 240) -> CloudTrack {
+    var tags = CloudTrackTags()
+    tags.durationSeconds = seconds
+    return CloudTrack(rpmId: id, relativePath: path ?? "x/\(id).flac", title: id,
+                      artist: "Talk Talk", album: "Spirit of Eden", tags: tags,
+                      source: .linked, provider: provider, state: state)
+}
+
+/// Signs every track to the silent store, except the ones named here, which the cloud refuses
+/// with the reason given. Notes each track it is asked for, and gives every address the life
+/// given.
+private final class LinkedSigns: StreamSource, @unchecked Sendable {
+    let store: SilentStore
+    let refused: [String: LinkedRefusal]
+    let life: TimeInterval?
+    private let lock = NSLock()
+    private var names: [String] = []
+
+    init(store: SilentStore, refused: [String: LinkedRefusal] = [:], life: TimeInterval? = nil) {
+        self.store = store
+        self.refused = refused
+        self.life = life
+    }
+
+    var asked: [String] { lock.withLock { names } }
+
+    func stream(_ shelf: CloudShelf, rpmId: String,
+                rate: AudioLadder.AskedRate) async throws -> (url: URL, kilobits: Int, kind: StreamKind, life: TimeInterval?) {
+        lock.withLock { names.append(rpmId) }
+        if let refusal = refused[rpmId] { throw refusal }
+        return (store.address(of: rpmId), rate.kilobits, .stored, life)
+    }
+
+    func headClips(_ rpmIds: [String]) async throws -> [String: Data] { [:] }
+}
+
+/// A clock a test moves by hand.
+private final class HandClock: @unchecked Sendable {
+    private let lock = NSLock()
+    private var at = Date(timeIntervalSince1970: 1_000_000)
+    var now: Date { lock.withLock { at } }
+    func advance(_ seconds: TimeInterval) { lock.withLock { at = at.addingTimeInterval(seconds) } }
+}
+
+@MainActor
+private func linkedPlayer(_ source: LinkedSigns, urls: StreamUrlCache = StreamUrlCache()) -> Player {
+    Player(source: source, shelves: AnyShelf(), copies: NoCopies(), nearby: NothingNearby(), reach: NetworkReach(), levelling: .album, levelsClassical: false, classical: { _ in false }, cover: { _ in nil }, urls: urls)
+}
+
+/// **A linked track the listener chose stops with its own sentence.** The cloud refused it
+/// because its provider no longer accepts rpm's sign-in. A tap is answered with that reason, not
+/// with the next song.
+@MainActor
+@Test func aRefusedLinkedTrackTheListenerChoseStopsWithItsReason() async throws {
+    let store = SilentStore()
+    try await store.start()
+    defer { store.stop() }
+
+    let source = LinkedSigns(store: store, refused: ["t1": .needsSignin])
+    let rpm = linkedPlayer(source)
+    await rpm.play((0..<3).map { linked("t\($0)") }, from: 1, because: .somebodyAskedForIt)
+
+    #expect(rpm.index == 1)
+    #expect(rpm.failure == .linkedNeedsSignin(provider: "onedrive"))
+    #expect(rpm.trouble == rpm.failure.said)
+    #expect(!store.asked.contains("t1"))
+
+    rpm.stop()
+}
+
+/// **A linked track the queue reaches by itself is passed over.** The file is gone from its
+/// provider. Nothing about the next track is wrong, so the queue carries on with it.
+@MainActor
+@Test func aRefusedLinkedTrackTheQueueReachesIsPassedOver() async throws {
+    let store = SilentStore()
+    try await store.start()
+    defer { store.stop() }
+
+    let source = LinkedSigns(store: store, refused: ["t0": .missing])
+    let rpm = linkedPlayer(source)
+
+    // A queue put back stands paused at a position on its record. That is a start nobody
+    // asked for, so the record that is gone is passed over, and the position is not carried
+    // to the next one.
+    await rpm.cue((0..<3).map { linked("t\($0)") }, at: 0, position: .seconds(30))
+
+    #expect(rpm.index == 1)
+    #expect(rpm.failure == .none)
+    #expect(rpm.trouble == nil)
+    #expect(rpm.position < .seconds(30), "the position of the record passed over was carried on")
+
+    rpm.stop()
+}
+
+/// The same pass over when a record plays through and the next one is refused.
+@MainActor
+@Test func aRefusedLinkedTrackAfterARecordThatPlayedThroughIsPassedOver() async throws {
+    let store = SilentStore()
+    store.lasts(4, for: "t0")
+    try await store.start()
+    defer { store.stop() }
+
+    let source = LinkedSigns(store: store, refused: ["t1": .unlinked])
+    let rpm = linkedPlayer(source)
+    await rpm.play((0..<3).map { linked("t\($0)") }, from: 0, because: .somebodyAskedForIt)
+
+    // The look-ahead found t1 refused while t0 played. That says nothing over t0.
+    #expect(rpm.trouble == nil)
+
+    try await until("the queue to pass over t1", within: .seconds(20)) { rpm.index == 2 }
+    #expect(rpm.failure == .none)
+    #expect(rpm.trouble == nil)
+
+    rpm.stop()
+}
+
+/// **A track the cloud refuses for an ordinary reason is not passed over.** Only the refusals
+/// that belong to one linked file are. A network failure says something about the next track
+/// too.
+@MainActor
+@Test func anOrdinaryRefusalIsNotPassedOver() async throws {
+    let rpm = player(Refuses())
+    await rpm.cue((0..<3).map { track("t\($0)") }, at: 0, position: .zero)
+
+    #expect(rpm.index == 0)
+    #expect(rpm.failure != .none)
+    #expect(!rpm.failure.passesOver)
+
+    rpm.stop()
+}
+
+/// **A linked track whose provider needs a new sign-in is never signed.** The library already
+/// says so, so asking the cloud would only be refused.
+@MainActor
+@Test func aLinkedTrackWaitingForASignInIsNeverSigned() async throws {
+    let store = SilentStore()
+    try await store.start()
+    defer { store.stop() }
+
+    let source = LinkedSigns(store: store)
+    let rpm = linkedPlayer(source)
+    await rpm.play([linked("t0", state: .needsSignin, provider: "dropbox"), linked("t1")],
+                   from: 0, because: .somebodyAskedForIt)
+
+    #expect(rpm.index == 0)
+    #expect(rpm.failure == .linkedNeedsSignin(provider: "dropbox"))
+    #expect(!source.asked.contains("t0"), "asked: \(source.asked)")
+
+    rpm.stop()
+}
+
+/// **A linked file in a format this device does not decode is never signed.** A linked file has
+/// no copy made by rpm, so there is nothing else to ask for.
+@MainActor
+@Test func aLinkedTrackThatDoesNotDecodeHereIsNeverSigned() async throws {
+    let store = SilentStore()
+    try await store.start()
+    defer { store.stop() }
+
+    let source = LinkedSigns(store: store)
+    let rpm = linkedPlayer(source)
+    await rpm.play([linked("t0", path: "x/t0.ogg"), linked("t1")], from: 0, because: .somebodyAskedForIt)
+
+    #expect(rpm.index == 0)
+    #expect(rpm.failure == .linkedNotHere)
+    #expect(!source.asked.contains("t0"), "asked: \(source.asked)")
+
+    rpm.stop()
+}
+
+/// **A seek after a linked address has run out signs it again.** The provider's link lives less
+/// than an hour. A seek asks the store for a range, and with the old link that range is refused.
+@MainActor
+@Test func aSeekAfterALinkedAddressRanOutSignsItAgain() async throws {
+    let store = SilentStore()
+    try await store.start()
+    defer { store.stop() }
+
+    let clock = HandClock()
+    let source = LinkedSigns(store: store, life: 60)
+    let rpm = linkedPlayer(source, urls: StreamUrlCache(now: { clock.now }))
+    await rpm.play([linked("t0")], from: 0, because: .somebodyAskedForIt)
+    try #require(rpm.index == 0 && rpm.trouble == nil)
+
+    try await until("t0 to play") { rpm.isPlaying }
+    // Inside the life the cloud gave: the address is still good.
+    _ = rpm.seek(to: .seconds(2))
+    #expect(source.asked.filter { $0 == "t0" }.count == 1, "asked: \(source.asked)")
+
+    clock.advance(61)
+    _ = rpm.seek(to: .seconds(5))
+
+    try await until("t0 to be signed again") { source.asked.filter { $0 == "t0" }.count == 2 }
+    // The new start puts the position back to the top of the record before it signs, so a
+    // position at 5 s from here on is the seek put back on the reopened record.
+    try await until("t0 to play again from 5 s") {
+        rpm.isPlaying && rpm.index == 0 && rpm.position >= .seconds(5)
+    }
+    #expect(rpm.trouble == nil)
+
+    rpm.stop()
 }

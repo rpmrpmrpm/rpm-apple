@@ -2361,8 +2361,7 @@ struct RootView: View {
                                     track: { model.downloads.track($0) },
                                     alone: { model.downloads.isAlone($0) })
                       : nil,
-                  canPlay: { model.reading.isOnline || model.downloads.isOnPhone($0.rpmId)
-                                 || StarterTracks.isStarter($0.rpmId) },
+                  canPlay: { model.canPlay($0) },
                   shelf: model.albums, onOpenAlbum: open,
                   artists: readArtists.artists(of: album, in: model.albums),
                   onArtist: openArtist,

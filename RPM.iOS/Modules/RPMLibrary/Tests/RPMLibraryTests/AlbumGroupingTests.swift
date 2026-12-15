@@ -226,3 +226,85 @@ private func compilation() -> [CloudTrack] {
     #expect(groups[1].work == nil)
     #expect(groups[1].tracks.count == 3)
 }
+
+// ── linked storage ──
+
+/// A track in the person's Dropbox, OneDrive or Google Drive.
+private func L(_ path: String, _ album: String?, artist: String? = nil,
+               albumArtist: String? = nil) -> CloudTrack {
+    var tags = CloudTrackTags()
+    tags.albumArtist = albumArtist
+    return CloudTrack(rpmId: "linked-" + path, relativePath: path, title: path, artist: artist,
+                      album: album, tags: tags, source: .linked, provider: "dropbox")
+}
+
+/// A linked folder is filed by the person and can hold loose tracks of many records. The desktop,
+/// the web app and the Android apps have the same cases (`CloudAlbumGroupingTests.cs`,
+/// `library.test.ts`, `LinkedAlbumsTest.kt`).
+@Test(arguments: [
+    ("User Tracks/Rosa Parks.mp3", "Aquemini", "User Tracks/Aquemini/Rosa Parks.mp3"),
+    ("Music/OutKast/Aquemini/03 Rosa Parks.mp3", "Aquemini", "Music/OutKast/Aquemini/03 Rosa Parks.mp3"),
+    ("Music/OutKast/AQUEMINI/03 Rosa Parks.mp3", "Aquemini", "Music/OutKast/AQUEMINI/03 Rosa Parks.mp3"),
+    ("User Tracks/Jump Around.mp3", nil, "User Tracks/Jump Around.mp3"),
+    ("User Tracks/Jump Around.mp3", " ", "User Tracks/Jump Around.mp3"),
+    ("Stuff/2-01 Outro.flac", "Record (Disc 2)", "Stuff/Record/2-01 Outro.flac"),
+    ("Record (Disc 2)/2-01 Outro.flac", "Record (Disc 2)", "Record (Disc 2)/2-01 Outro.flac"),
+    ("Live/01 Intro.flac", "Live: 1999", "Live/Live 1999/01 Intro.flac"),
+    ("Live 1999/01 Intro.flac", "Live: 1999", "Live 1999/01 Intro.flac"),
+    ("Mixes/01 x.flac", "AC/DC Live", "Mixes/AC DC Live/01 x.flac"),
+    ("Rosa Parks.mp3", "Aquemini", "Aquemini/Rosa Parks.mp3"),
+    ("\\Music\\Rosa Parks.mp3", "Aquemini", "Music/Aquemini/Rosa Parks.mp3"),
+] as [(String, String?, String)])
+func aLinkedTrackIsFiledInAFolderNamedAfterItsAlbum(path: String, album: String?, filed: String) {
+    #expect(AlbumGrouping.linkedPath(path, album: album) == filed)
+}
+
+@Test func aLinkedTrackWithNoPathHasNoPlace() {
+    #expect(AlbumGrouping.linkedPath(nil, album: "Aquemini") == nil)
+}
+
+@Test func linkedLooseTracksOfTwoRecordsInOneFolderAreTwoAlbums() {
+    let albums = group([
+        L("User Tracks/Rosa Parks.mp3", "Aquemini", artist: "OutKast"),
+        L("User Tracks/Jump Around.mp3", "House of Pain", artist: "House of Pain"),
+    ])
+    #expect(albums.count == 2)
+}
+
+@Test func aLinkedCompilationIsOneAlbumWithLooseTracksOfItInTheFolderAbove() {
+    let albums = group([
+        L("Mixes/Now 22/01 Rhythm Is a Dancer.flac", "Now 22", artist: "Snap!", albumArtist: "Various Artists"),
+        L("Mixes/Now 22/02 Ebeneezer Goode.flac", "Now 22", artist: "The Shamen", albumArtist: "Various Artists"),
+        L("Mixes/03 Sleeping Satellite.flac", "Now 22", artist: "Tasmin Archer"),
+        L("Mixes/04 Would I Lie to You.flac", "Now 22", artist: "Charles & Eddie"),
+    ])
+    #expect(albums.count == 1)
+}
+
+@Test func aLinkedSetWithTheDiscInItsAlbumNameIsOneAlbum() {
+    #expect(group([L("Stuff/1-01 Intro.flac", "Record (Disc 1)"),
+                   L("Stuff/2-01 Outro.flac", "Record (Disc 2)")]).count == 1)
+}
+
+@Test func aLinkedFolderThatNamesItsAlbumIsOneAlbumWithItsUntaggedTracks() {
+    #expect(group([
+        L("Music/OutKast/Aquemini/01 Hold On.mp3", "Aquemini"),
+        L("Music/OutKast/Aquemini/02 Return of the G.mp3", "aquemini"),
+        L("Music/OutKast/Aquemini/03 Rosa Parks.mp3", nil),
+    ]).count == 1)
+}
+
+/// rpm filed its own library as Artist/Album/track, so there the folder alone is the album, whatever
+/// the tags say.
+@Test func tracksOfRpmsOwnLibraryStillGroupByFolderAlone() {
+    #expect(group([T("Band/Record/01 One.flac", album: "Record"),
+                   T("Band/Record/02 Two.flac", album: "Record (Bonus)")]).count == 1)
+}
+
+/// The wall names a linked record from its tags, and its loose tracks do not take the name of the
+/// folder they sit in.
+@Test func aLinkedRecordOnTheWallIsNamedFromItsAlbum() {
+    let wall = AlbumWall.group([L("User Tracks/Rosa Parks.mp3", "Aquemini", artist: "OutKast")])
+    #expect(wall.map(\.album) == ["Aquemini"])
+    #expect(wall.map(\.artist) == ["OutKast"])
+}

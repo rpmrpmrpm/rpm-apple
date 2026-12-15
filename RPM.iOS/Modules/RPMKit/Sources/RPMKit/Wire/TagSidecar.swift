@@ -111,4 +111,7 @@ struct UrlResponse: Decodable {
     /// object. Absent from stores without the live path, and absent from every answer
     /// that is an object, so nil reads as `.stored`.
     let live: Bool?
+
+    /// How long the address may be used, in seconds. Absent from older stores.
+    let expiresInSeconds: Int?
 }

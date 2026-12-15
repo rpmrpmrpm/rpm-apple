@@ -359,7 +359,7 @@ public final class AlbumDownloads {
             let now = Self.entry(for: list)
             guard let was = kept[now.key] else { continue }
 
-            var tracks = now.tracks
+            var tracks = downloadable(now).tracks
             if list.missing > 0 {
                 let ids = Set(tracks.map(\.rpmId))
                 tracks += was.tracks.filter { !ids.contains($0.rpmId) }
@@ -380,12 +380,26 @@ public final class AlbumDownloads {
     }
 
     /// Asks for an album or a playlist, with a fresh set of goes for each of its tracks.
-    private func want(_ album: CloudAlbum) {
+    private func want(_ wanted: CloudAlbum) {
+        let album = downloadable(wanted)
+        guard !album.tracks.isEmpty else { return }
+
         book.want(album)
         for track in album.tracks { goes[track.rpmId] = nil }
         making.forget(album.tracks.map(\.rpmId))
         redraw()
         Task { await pump() }
+    }
+
+    /// The album without the tracks this device can never download: linked files in a format it
+    /// does not decode (``PlaysHere/refusal(of:found:)``). The cloud has no copy of such a file to
+    /// offer, so it would be signed and refused for ever, and the album would never be complete.
+    /// A linked track whose provider refused rpm's sign-in stays: its sign is refused, as any
+    /// refused sign is, until the person signs in again.
+    private func downloadable(_ album: CloudAlbum) -> CloudAlbum {
+        let tracks = album.tracks.filter { PlaysHere.refusal(of: $0, found: found) != .format }
+        guard tracks.count != album.tracks.count else { return album }
+        return CloudAlbum(key: album.key, album: album.album, artist: album.artist, tracks: tracks)
     }
 
     /// Takes albums or playlists off the phone, and stops whatever was still coming for them.

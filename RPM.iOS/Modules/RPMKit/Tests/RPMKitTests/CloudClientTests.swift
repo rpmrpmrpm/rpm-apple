@@ -85,7 +85,73 @@ private func client(_ status: Int, _ json: String) -> RPMCloudClient {
     #expect(query.contains("&owner=owner-1"))
 }
 
+/// The app plays tracks in linked storage, so it says so. Without `linked=1` the API leaves
+/// them out.
+@Test func listAsksForLinkedTracks() async throws {
+    let seen = Box<URL>()
+    let cloud = client { request in
+        seen.value = request.url
+        return ok(request, #"{"files":[],"cursor":null,"owner":null}"#)
+    }
+    _ = try await cloud.list(.own)
+    #expect((seen.value?.query ?? "").contains("linked=1"))
+}
+
+/// A linked file gone from its provider is listed by the API with `missing`, and kept there for 30
+/// days in case it comes back. The app does not show it, queue it or put it in a playlist.
+@Test func listLeavesOutLinkedFilesThatAreGone() async throws {
+    let cloud = client(200, #"""
+        {"files":[
+          {"rpmId":"up","sha256":"x","addedAt":1},
+          {"rpmId":"here","sha256":null,"source":"linked","provider":"dropbox","state":"available"},
+          {"rpmId":"gone","sha256":null,"source":"linked","provider":"dropbox","state":"missing"},
+          {"rpmId":"signin","source":"linked","provider":"onedrive","state":"needs-signin"}
+        ],"cursor":null,"owner":null}
+        """#)
+    let tracks = try await cloud.list(.own)
+    #expect(tracks.map(\.rpmId) == ["up", "here", "signin"])
+}
+
 // ── streaming ──
+
+/// A linked track's address is the provider's own link, and the cloud says how long it lives.
+@Test func streamCarriesTheLifeTheCloudGave() async throws {
+    let cloud = client(200, #"{"url":"https://onedrive.example.com/x","kilobits":0,"expiresInSeconds":3000}"#)
+    let got = try await cloud.stream(.own, rpmId: "rpm_1",
+                                     rate: AudioLadder.asked(0, for: CloudTrack(rpmId: "rpm_1")))
+    #expect(got.life == 3000)
+    #expect(got.kind == .stored)
+}
+
+@Test func aStreamAnswerWithoutALifeSaysNothingAboutIt() async throws {
+    let cloud = client(200, #"{"url":"https://s3.example.com/x","kilobits":320}"#)
+    let got = try await cloud.stream(.own, rpmId: "rpm_1",
+                                     rate: AudioLadder.asked(320, for: CloudTrack(rpmId: "rpm_1")))
+    #expect(got.life == nil)
+}
+
+/// The reason is in the body, and it decides what the player says and that it does not retry.
+@Test(arguments: [
+    (404, "missing", LinkedRefusal.missing),
+    (404, "unlinked", LinkedRefusal.unlinked),
+    (409, "needs-signin", LinkedRefusal.needsSignin),
+])
+func aRefusedLinkedStreamThrowsItsReason(status: Int, reason: String, refusal: LinkedRefusal) async {
+    let cloud = client(status, #"{"reason":"\#(reason)"}"#)
+    await #expect(throws: refusal) {
+        _ = try await cloud.stream(.own, rpmId: "rpm_1",
+                                   rate: AudioLadder.asked(0, for: CloudTrack(rpmId: "rpm_1")))
+    }
+}
+
+/// A 404 without a reason is not a linked refusal: an uploaded track that is not there.
+@Test func aPlainNotFoundIsARefusalLikeAnyOther() async {
+    let cloud = client(404, #"{}"#)
+    await #expect(throws: RPMError.self) {
+        _ = try await cloud.stream(.own, rpmId: "rpm_1",
+                                   rate: AudioLadder.asked(320, for: CloudTrack(rpmId: "rpm_1")))
+    }
+}
 
 @Test func streamAsksForTheRateAndTheShelf() async throws {
     let seen = Box<URL>()
@@ -262,18 +328,21 @@ private func client(_ status: Int, _ json: String) -> RPMCloudClient {
 
 // ── favourites on a track ──
 
-/// A track's mark is stored on its catalogue row, and the push is a merge at the far
-/// end: what it does not mention is not touched.
-@Test func settingATrackFavouritePushesOnlyThatField() async throws {
+/// A track's mark goes to the route that writes the mark and nothing else on any row. The tags
+/// push does not write a track in linked storage, so a heart set there would come back empty.
+@Test func settingATrackFavouriteUsesTheMarkRoute() async throws {
+    let seen = Box<URLRequest>()
     let body = Box<Data>()
     let cloud = client { request in
+        seen.value = request
         body.value = request.bodyData
-        return ok(request, #"{"updated":1}"#)
+        return ok(request, #"{"updatedAt":7}"#)
     }
 
     try await cloud.setFavorite(rpmId: "rpm_1", favorite: true, favoritedUtcTicks: 42)
     let sent = String(data: body.value ?? Data(), encoding: .utf8) ?? ""
-    #expect(sent.contains("\"rpmId\":\"rpm_1\""))
+    #expect(seen.value?.httpMethod == "PUT")
+    #expect(seen.value?.url?.path.hasSuffix("cloud/track-mark/rpm_1") == true)
     #expect(sent.contains("\"favorite\":true"))
     #expect(sent.contains("\"favoritedAt\":42"))
     #expect(!sent.contains("\"title\""), "a push that names a title would blank it")

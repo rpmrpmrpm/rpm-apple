@@ -14,8 +14,47 @@ private final class Clock: @unchecked Sendable {
 }
 
 private func signed(_ url: String, _ kbps: Int,
-                    _ kind: StreamKind = .stored) -> StreamUrlCache.Signed {
-    StreamUrlCache.Signed(url: URL(string: url)!, kilobits: kbps, kind: kind)
+                    _ kind: StreamKind = .stored, life: TimeInterval? = nil) -> StreamUrlCache.Signed {
+    StreamUrlCache.Signed(url: URL(string: url)!, kilobits: kbps, kind: kind, life: life)
+}
+
+/// **A linked track's address is the provider's own link**, and the cloud says how long it lives:
+/// a OneDrive link is sent with 50 minutes. Kept for the cache's own four hours, a track paused for
+/// an hour would ask an address the provider no longer answers.
+@Test func anAddressIsNotKeptLongerThanTheCloudSaid() {
+    let clock = Clock()
+    let cache = StreamUrlCache(now: { clock.now })
+
+    cache.note("a", asked: 0, signed: signed("https://onedrive/a", 0, life: 3000))
+
+    clock.advance(2999)
+    #expect(cache.known("a", rate: 0) != nil)
+
+    clock.advance(2)
+    #expect(cache.known("a", rate: 0) == nil, "a OneDrive link was kept past its life")
+}
+
+/// The cloud's life shortens the cache's own and never lengthens it: an S3 address signed for six
+/// hours is still kept for four.
+@Test func aLongLifeFromTheCloudIsCappedAtTheCachesOwn() {
+    let clock = Clock()
+    let cache = StreamUrlCache(now: { clock.now })
+
+    cache.note("a", asked: 320, signed: signed("https://s3/a", 320, life: 6 * 60 * 60))
+
+    clock.advance(StreamUrlCache.urlLife + 1)
+    #expect(cache.known("a", rate: 320) == nil)
+}
+
+/// A fallback keeps its short life even when the cloud gave the address a long one.
+@Test func aFallbackKeepsItsShortLifeWhateverTheCloudSaid() {
+    let clock = Clock()
+    let cache = StreamUrlCache(now: { clock.now })
+
+    cache.note("a", asked: 320, signed: signed("https://s3/a", 128, life: 6 * 60 * 60))
+
+    clock.advance(StreamUrlCache.fallbackLife + 1)
+    #expect(cache.known("a", rate: 320) == nil)
 }
 
 /// **A live address stops being the right answer as soon as the encode it names finishes.** The

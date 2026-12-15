@@ -105,3 +105,37 @@ import Foundation
     #expect(page.cursor?.isEmpty == false)
     #expect(page.owner?.isEmpty == false)
 }
+
+// ── linked storage ──
+
+@Test func aLinkedRowReadsItsSourceProviderAndStateAndAnEmptySha() throws {
+    let json = #"{"rpmId":"l1","sha256":null,"relativePath":"Music/a.flac","source":"linked","provider":"onedrive","state":"needs-signin"}"#
+    let track = try RPMJSON.decoder.decode(CloudTrack.self, from: Data(json.utf8))
+    #expect(track.isLinked)
+    #expect(track.provider == "onedrive")
+    #expect(track.state == .needsSignin)
+    #expect(track.sha256 == "")
+}
+
+/// Rows from an API that does not send these, and words this app does not know, read as the plain
+/// case: a track in rpm's own storage that can be played.
+@Test func anOldRowReadsAsUploadedAndAvailable() throws {
+    let old = try RPMJSON.decoder.decode(CloudTrack.self, from: Data(#"{"rpmId":"b1","sha256":"x"}"#.utf8))
+    #expect(!old.isLinked)
+    #expect(old.state == .available)
+
+    let odd = try RPMJSON.decoder.decode(
+        CloudTrack.self, from: Data(#"{"rpmId":"b2","source":"somewhere","state":"sleeping"}"#.utf8))
+    #expect(odd.source == .blob)
+    #expect(odd.state == .available)
+}
+
+/// The phone keeps the listing on its disk. A linked row read back from there is still linked.
+@Test func aLinkedRowSurvivesTheTripThroughTheDisk() throws {
+    let track = CloudTrack(rpmId: "l1", relativePath: "a.flac", source: .linked, provider: "dropbox",
+                           state: .needsSignin)
+    let back = try RPMJSON.decoder.decode(CloudTrack.self, from: RPMJSON.encoder.encode(track))
+    #expect(back.isLinked)
+    #expect(back.provider == "dropbox")
+    #expect(back.state == .needsSignin)
+}

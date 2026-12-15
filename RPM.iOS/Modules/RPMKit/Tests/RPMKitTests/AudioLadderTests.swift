@@ -124,3 +124,11 @@ func aFreeAccountIsCappedWhateverItAsksFor(asked: Int) {
 
     #expect(settled == AudioLadder.freeKilobits)
 }
+
+/// The cloud serves a linked file as it is, whatever rate is asked: it makes no copies of a file in
+/// the person's own storage. So that is what is asked for, and the served rate matches it.
+@Test func aLinkedTrackIsAskedForAsTheOriginalWhateverTheSetting() {
+    let track = CloudTrack(rpmId: "l", relativePath: "a.flac", source: .linked, provider: "dropbox")
+    #expect(AudioLadder.asked(320, for: track, found: FoundUndecodable()).isTheOriginal)
+    #expect(AudioLadder.asked(128, for: track, found: FoundUndecodable()).isTheOriginal)
+}

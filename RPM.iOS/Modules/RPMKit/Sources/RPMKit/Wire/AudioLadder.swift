@@ -147,8 +147,15 @@ public enum AudioLadder {
     /// The store still caps a free account as it does for any rate. **The answer can change for a
     /// track while the app runs**, when `found` notes it. So a cache of addresses must be keyed by
     /// this answer and not by the setting, or it hands back the original that did not decode.
+    ///
+    /// **A linked track is always asked for as the original.** The cloud makes no copies of a file
+    /// in the person's own storage and serves it as it is whatever rate is asked, so the original
+    /// is what is served. Asked at a lower rate, the served rate would never match the asked one,
+    /// and an address cache would treat every address as a fallback. Whether this device decodes
+    /// the file is asked before, by ``PlaysHere/refusal(of:found:)``.
     public static func asked(_ setting: Int, for track: CloudTrack,
                              found: FoundUndecodable = .shared) -> AskedRate {
+        if track.isLinked { return AskedRate(original) }
         guard setting == original else { return AskedRate(setting) }
         guard found.contains(track.rpmId) || !PlaysHere.decodes(track) else {
             return AskedRate(setting)

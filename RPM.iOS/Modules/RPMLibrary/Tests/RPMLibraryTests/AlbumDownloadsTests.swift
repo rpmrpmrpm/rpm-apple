@@ -96,6 +96,32 @@ struct AlbumDownloadsTests {
         #expect(asked.count == 1, "the tracks signed after the first ask were asked for again")
     }
 
+    /// A linked file has no copy made by the cloud, so one in a format this phone does not decode
+    /// can never be downloaded. It is left out of the album, so the album can be complete, and the
+    /// rest of a linked album is asked for as it is.
+    @Test func aLinkedTrackThatDoesNotDecodeHereIsLeftOutOfTheAlbum() async {
+        let downloads = downloads()
+        downloads.download(CloudAlbum(key: "l", album: "l", artist: "", tracks: [
+            CloudTrack(rpmId: "l1", relativePath: "x/01.flac", source: .linked, provider: "dropbox"),
+            CloudTrack(rpmId: "l2", relativePath: "x/02.wma", source: .linked, provider: "dropbox"),
+        ]))
+        await until { await !self.store.signed.isEmpty }
+
+        #expect(book.count(of: "l")?.of == 1)
+        let signed = await store.signed
+        #expect(signed.map(\.rpmId) == ["l1"])
+        #expect(signed.first?.kilobits == AudioLadder.original)
+    }
+
+    @Test func anAlbumWithNothingThisPhoneCanDownloadIsNotAskedFor() {
+        let downloads = downloads()
+        downloads.download(CloudAlbum(key: "w", album: "w", artist: "", tracks: [
+            CloudTrack(rpmId: "w1", relativePath: "x/01.wma", source: .linked, provider: "onedrive"),
+        ]))
+        #expect(book.count(of: "w") == nil)
+        #expect(downloads.standing(of: "w") == nil)
+    }
+
     @Test func anAskThatFailedIsSentAgainOnTheNextPass() async {
         await store.failNextAsk()
         let downloads = downloads()

@@ -95,3 +95,33 @@ func aCodecThatDecodesHereIsNotCaught(codec: String) {
     #expect(!found.note(""))
     #expect(!found.contains(""))
 }
+
+// ── linked storage ──
+
+private func linked(_ path: String, state: LinkedState = .available, id: String = "l") -> CloudTrack {
+    CloudTrack(rpmId: id, relativePath: path, source: .linked, provider: "dropbox", state: state)
+}
+
+/// A linked file has no copy made by the cloud, so a format this device does not decode does not
+/// play here at all.
+@Test func aLinkedFileInAFormatThatDoesNotDecodeHereIsNotAskedFor() {
+    #expect(PlaysHere.refusal(of: linked("a.ogg"), found: FoundUndecodable()) == .format)
+    #expect(PlaysHere.refusal(of: linked("a.wma"), found: FoundUndecodable()) == .format)
+    #expect(PlaysHere.refusal(of: linked("a.flac"), found: FoundUndecodable()) == nil)
+}
+
+@Test func aLinkedFileThisDeviceFoundItCannotDecodeIsNotAskedFor() {
+    let found = FoundUndecodable()
+    found.note("l")
+    #expect(PlaysHere.refusal(of: linked("a.m4a"), found: found) == .format)
+}
+
+@Test func aLinkedFileWhoseProviderRefusedTheSignInIsNotAskedFor() {
+    #expect(PlaysHere.refusal(of: linked("a.flac", state: .needsSignin), found: FoundUndecodable())
+            == .needsSignin(provider: "dropbox"))
+}
+
+/// An uploaded Ogg file plays from the cloud's AAC copy, so it is always asked for.
+@Test func anUploadedFileIsAlwaysAskedFor() {
+    #expect(PlaysHere.refusal(of: track("starter.ogg"), found: FoundUndecodable()) == nil)
+}

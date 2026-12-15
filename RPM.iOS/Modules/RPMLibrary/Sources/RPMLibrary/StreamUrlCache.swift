@@ -4,8 +4,8 @@ import RPMKit
 /// Where a track streams from, and how long that address can be used.
 ///
 /// A signed URL is valid only for a limited time. The two lifetimes below decide when a
-/// stored URL must be discarded. If a URL is used after it expires, playback fails with
-/// HTTP 403 in the middle of a song.
+/// stored URL must be discarded, and the cloud's own life for the address shortens them. If a
+/// URL is used after it expires, playback fails with HTTP 403 in the middle of a song.
 public final class StreamUrlCache: @unchecked Sendable {
     public struct Signed: Sendable, Equatable {
         public let url: URL
@@ -20,10 +20,19 @@ public final class StreamUrlCache: @unchecked Sendable {
         /// seek against a saved URL then uses the same method as the first request.
         public let kind: StreamKind
 
-        public init(url: URL, kilobits: Int, kind: StreamKind) {
+        /// How long the cloud said the address may be used, in seconds, or nil when it did not
+        /// say. A linked track's address is the provider's own link, which can be shorter than
+        /// this cache's own lives (a OneDrive link is sent with 50 minutes).
+        ///
+        /// **No default.** A caller that forgot it would keep a OneDrive link for four hours,
+        /// and the track would fail part way through with a refused address.
+        public let life: TimeInterval?
+
+        public init(url: URL, kilobits: Int, kind: StreamKind, life: TimeInterval?) {
             self.url = url
             self.kilobits = kilobits
             self.kind = kind
+            self.life = life
         }
     }
 
@@ -90,7 +99,10 @@ public final class StreamUrlCache: @unchecked Sendable {
         // the shorter life. Both short lives ask the same question: is the stored rendition
         // ready yet?
         let settled = signed.kilobits == rate && signed.kind == .stored
-        let life = settled ? Self.urlLife : Self.fallbackLife
+        let ours = settled ? Self.urlLife : Self.fallbackLife
+
+        // Never longer than the cloud said the address lives.
+        let life = signed.life.map { min($0, ours) } ?? ours
         entries[key(rpmId, rate)] = Entry(signed: signed, until: now().addingTimeInterval(life))
     }
 

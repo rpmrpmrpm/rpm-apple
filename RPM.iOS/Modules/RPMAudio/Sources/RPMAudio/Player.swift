@@ -1111,9 +1111,22 @@ public final class Player {
         switch await open(at: from, for: .start(generation: mine)) {
         case .feed(let opened): feed = opened
         case .abandoned: return
-        case .failed(let why):
-            failure = why
-            trouble = why.said
+        case .failed(let failed):
+            failure = failed
+            trouble = failed.said
+
+            // **A linked track the queue reached by itself is stepped over**: its file is gone,
+            // its provider refused rpm's sign-in, or it does not decode here. Nothing about the
+            // next track is wrong, so the queue carries on, as it does past a record with no copy
+            // here when offline. A track the listener chose stops here with its sentence, so a
+            // tap is never answered by a different song.
+            //
+            // Awaited and not started in a Task, so the caller returns with the queue on the track
+            // that plays. `cue` reads `index` after this returns to decide whether to seek.
+            if why == .carryOnAsBefore, failed.passesOver, mine == generation, from + 1 < queue.count {
+                Self.log.notice("\(tracks[from].rpmId, privacy: .public) is passed over: \(String(describing: failed), privacy: .public)")
+                await startPlaying(queue, from: from + 1, because: .carryOnAsBefore, list: .theQueue, arriving: arriving)
+            }
             return
         }
         guard mine == generation else { feed.stop(); return }
@@ -1574,6 +1587,16 @@ public final class Player {
     @discardableResult
     public func seek(to where_: Duration) -> Double? {
         guard !onTheRadio, let at = index, let feed = feeds[at] else { return nil }
+
+        // **A linked track's address may have run out** while the record stood paused: a OneDrive
+        // link lives 50 minutes, and the feed asks the address it was opened with. The track is
+        // signed again and opened at the same place instead.
+        if addressRanOut(feed, at: at) {
+            position = where_
+            Task { await signAgain(at: at, from: where_) }
+            return where_.seconds
+        }
+
         guard let landed = feed.moveTo(where_.seconds) else { return nil }
 
         let mine = generation
@@ -3156,6 +3179,26 @@ public final class Player {
         playbackChanged()
     }
 
+    /// Whether the feed at `at` reads a linked track from the cloud through an address that is
+    /// past its life. Asked when a seek or a retry is about to ask the address again. The cache's
+    /// clock decides, and the cache keeps an address no longer than the cloud said it lives.
+    private func addressRanOut(_ feed: TrackFeed, at: Int) -> Bool {
+        guard queue.indices.contains(at), feed.readsTheNetwork, nearbyFeeds[at] == nil else { return false }
+        let track = queue[at]
+        guard track.isLinked else { return false }
+        return urls.known(track.rpmId, rate: AudioLadder.asked(kilobits, for: track, found: found).kilobits) == nil
+    }
+
+    /// Opens the record at `at` again with a newly signed address, at `got`. A record that stood
+    /// paused stays paused.
+    private func signAgain(at: Int, from got: Duration) async {
+        let arriving: Arrival = isPlaying ? .plays : .standsPaused
+        feeds[at]?.stop()
+        feeds[at] = nil
+        await startPlaying(queue, from: at, because: .carryOnAsBefore, list: .theQueue, arriving: arriving)
+        if got > .zero, index == at { _ = seek(to: got) }
+    }
+
     /// Opens the record at `at` again, this time skipping the computer that failed, and moves the
     /// playing position back to where it had got. Only on the same record: a start that
     /// stepped on lands at the top of the next one.
@@ -3335,8 +3378,22 @@ public final class Player {
             }
         }
 
+        // **A linked track this device does not ask the cloud for**: its provider refused rpm's
+        // sign-in, or its format does not decode here and the cloud has no copy of it to offer.
+        // Asked after the copies on this device and the computer nearby, which need neither.
+        if let reason = PlaysHere.refusal(of: track, found: found) {
+            return .failed(.notPlayableHere(reason))
+        }
+
         let asked = AudioLadder.asked(kilobits, for: track, found: found)
         let first = await openFromTheCloud(track, rate: asked, at: at, for: claim)
+
+        // A linked file is served as it is, so there is no copy to ask for. It is noted, so the
+        // screens dim it and the queue steps over it from now on.
+        if first.refused, track.isLinked {
+            found.note(track.rpmId)
+            return .failed(.linkedNotHere)
+        }
 
         // **The safety net for a catalogue that did not say the file is Dolby.** The original was
         // asked for, and the decoder found from its header that this device cannot decode it.
@@ -3364,6 +3421,9 @@ public final class Player {
         let signed: StreamUrlCache.Signed
         do {
             signed = try await sign(track, at: rate)
+        } catch let refusal as LinkedRefusal {
+            // An answer about the file or its account, said with the provider's name.
+            return (holds(claim) ? .failed(.linked(refusal, provider: track.provider)) : .abandoned, false)
         } catch {
             // Nothing is said for a start that was abandoned on purpose: a record tapped while
             // another was still signing is not a fault, and a red sentence about it would
@@ -3447,7 +3507,7 @@ public final class Player {
         let said = try await source.stream(shelves.shelf(of: track.rpmId), rpmId: track.rpmId,
                                            rate: rate)
         let signed = StreamUrlCache.Signed(
-            url: said.url, kilobits: said.kilobits, kind: said.kind)
+            url: said.url, kilobits: said.kilobits, kind: said.kind, life: said.life)
         urls.note(track.rpmId, asked: rate.kilobits, signed: signed)
         return signed
     }

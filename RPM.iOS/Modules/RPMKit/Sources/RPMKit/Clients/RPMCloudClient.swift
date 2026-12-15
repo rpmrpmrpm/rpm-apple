@@ -23,6 +23,11 @@ public struct RPMCloudClient: Sendable {
     /// `onProgress` is told the running row count after every page, so a caller with a screen
     /// can show progress. A library is about twenty round trips at most, and the only
     /// progress that can be reported is how many rows have arrived.
+    ///
+    /// **Linked tracks are asked for** (`linked=1`): files in the person's Dropbox, OneDrive or
+    /// Google Drive, which this app plays where they are (``CloudTrack/isLinked``). A linked file
+    /// that is gone from its provider is left out of the answer here, so no screen, queue or
+    /// playlist on this device lists it. If the file comes back, the next read lists it again.
     public func list(
         _ shelf: CloudShelf,
         onProgress: (@Sendable (Int) -> Void)? = nil
@@ -31,7 +36,7 @@ public struct RPMCloudClient: Sendable {
         var cursor: String?
 
         repeat {
-            var path = "cloud/list?limit=2000" + shelf.query(first: false)
+            var path = "cloud/list?limit=2000&linked=1" + shelf.query(first: false)
             if let cursor {
                 path += "&cursor=" + escaped(cursor)
             }
@@ -46,7 +51,7 @@ public struct RPMCloudClient: Sendable {
                 throw RPMError.notServed(ownerId: shelf.ownerId)
             }
 
-            all.append(contentsOf: page.files)
+            all.append(contentsOf: page.files.filter { $0.state != .missing })
             cursor = page.cursor
             onProgress?(all.count)
         } while cursor != nil
@@ -83,24 +88,18 @@ public struct RPMCloudClient: Sendable {
     /// favourited at a moment and that it is not a favourite could be read in two ways, and
     /// two clients could disagree about it.
     ///
-    /// **Unmarking has a route of its own.** `cloud/catalog/tags` reads a push that says only
-    /// `favorite: false` as no tags at all, drops it, and answers 200. Sent that way, the mark
-    /// stays in the cloud and the heart comes back on the next read.
+    /// **Both ways go to `cloud/track-mark`**, which writes the mark and nothing else on any row.
+    /// `cloud/catalog/tags` cannot carry it: it reads a push that says only `favorite: false` as
+    /// no tags at all and drops it, and it does not write a track in linked storage at all. Sent
+    /// there, the heart comes back on the next read.
     public func setFavorite(rpmId: String, favorite: Bool, favoritedUtcTicks: Int64) async throws {
-        guard favorite else {
-            struct Body: Encodable { let favorite: Bool; let favoritedAt: Int64 }
-            struct Said: Decodable { let updatedAt: Int64? }
+        struct Body: Encodable { let favorite: Bool; let favoritedAt: Int64 }
+        struct Said: Decodable { let updatedAt: Int64? }
 
-            _ = try await transport.send(
-                "PUT", "cloud/track-mark/\(escaped(rpmId))",
-                body: Body(favorite: false, favoritedAt: 0), as: Said.self)
-            return
-        }
-
-        var tags = CloudTrackTags()
-        tags.favorite = true
-        tags.favoritedAt = favoritedUtcTicks
-        try await pushCatalog([CatalogPush(rpmId: rpmId, tags: tags)])
+        _ = try await transport.send(
+            "PUT", "cloud/track-mark/\(escaped(rpmId))",
+            body: Body(favorite: favorite, favoritedAt: favorite ? favoritedUtcTicks : 0),
+            as: Said.self)
     }
 
     // ── streaming ──
@@ -117,17 +116,33 @@ public struct RPMCloudClient: Sendable {
     ///
     /// The rate is an ``AudioLadder/AskedRate`` and not a number, so the original of a file this
     /// device cannot decode is never asked for. See ``AudioLadder/asked(_:for:found:)``.
+    ///
+    /// `life` is how long the address may be used, in seconds, as the cloud said, or nil when it
+    /// did not say. **A linked track's address is the provider's own link**, and it can be short
+    /// (a OneDrive link is sent with 50 minutes), so a cache must not keep one longer than this.
+    ///
+    /// A linked track the cloud will not give an address for throws ``LinkedRefusal``: the file is
+    /// gone, the storage was unlinked, or the provider refused rpm's sign-in. The reason is in the
+    /// answer's body, which every other route throws away.
     public func stream(
         _ shelf: CloudShelf, rpmId: String, rate: AudioLadder.AskedRate
-    ) async throws -> (url: URL, kilobits: Int, kind: StreamKind) {
-        let said = try await transport.get(
-            "cloud/stream/\(escaped(rpmId))?rate=\(rate.kilobits)" + shelf.query(first: false),
-            as: UrlResponse.self)
+    ) async throws -> (url: URL, kilobits: Int, kind: StreamKind, life: TimeInterval?) {
+        let (status, data) = try await transport.raw(
+            "GET", "cloud/stream/\(escaped(rpmId))?rate=\(rate.kilobits)" + shelf.query(first: false),
+            cache: .useProtocolCachePolicy)
+
+        if let refusal = LinkedRefusal.of(status: status, body: data) { throw refusal }
+        guard (200..<300).contains(status) else { throw Transport.failure(status: status) }
+
+        let said: UrlResponse
+        do { said = try RPMJSON.decoder.decode(UrlResponse.self, from: data) }
+        catch { throw RPMError.decoding(error) }
 
         guard let url = URL(string: said.url) else {
             throw RPMError.decoding(URLError(.badURL))
         }
-        return (url, said.kilobits ?? rate.kilobits, said.live == true ? .live : .stored)
+        let life = (said.expiresInSeconds ?? 0) > 0 ? TimeInterval(said.expiresInSeconds!) : nil
+        return (url, said.kilobits ?? rate.kilobits, said.live == true ? .live : .stored, life)
     }
 
     /// The opening seconds of each track, so a wall can sound like something

@@ -81,3 +81,34 @@ public final class FoundUndecodable: @unchecked Sendable {
         gate.withLock { found.contains(rpmId) }
     }
 }
+
+/// Why this device does not ask the cloud for a track at all. Only linked tracks have a reason:
+/// a track in rpm's own storage always has a copy made by the cloud that this device decodes.
+public enum NotPlayableHere: Sendable, Equatable {
+    /// The provider refused rpm's sign-in, as the last read of the library said. The person signs
+    /// in to the provider again in rpm on a computer or on the web.
+    case needsSignin(provider: String?)
+
+    /// The file is in a format this device does not decode (``PlaysHere``). A linked file has no
+    /// copy made by the cloud, so it does not play here.
+    case format
+}
+
+extension PlaysHere {
+    /// Why `track` is not asked for on this device, or nil when it may be. The row's state and the
+    /// file type decide, and `found` (what this device found it cannot decode) as well.
+    ///
+    /// **The one place this is asked**: by the player before it signs an address, by the downloads
+    /// before they ask for an album, and by the screens that dim a track. If one of them asked
+    /// its own question, a track could be dimmed and still be signed, or downloaded and never
+    /// played.
+    ///
+    /// A copy already on this device is not asked about here: it plays without the cloud, and
+    /// the player opens it before it asks this.
+    public static func refusal(of track: CloudTrack, found: FoundUndecodable) -> NotPlayableHere? {
+        guard track.isLinked else { return nil }
+        if track.state == .needsSignin { return .needsSignin(provider: track.provider) }
+        if found.contains(track.rpmId) || !decodes(track) { return .format }
+        return nil
+    }
+}

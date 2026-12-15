@@ -43,9 +43,9 @@ private struct OriginalOrCopy: StreamSource {
     let store: SilentStore
 
     func stream(_ shelf: CloudShelf, rpmId: String,
-                rate: AudioLadder.AskedRate) async throws -> (url: URL, kilobits: Int, kind: StreamKind) {
+                rate: AudioLadder.AskedRate) async throws -> (url: URL, kilobits: Int, kind: StreamKind, life: TimeInterval?) {
         let name = rate.isTheOriginal ? "\(rpmId)-original" : rpmId
-        return (store.address(of: name), rate.kilobits, .stored)
+        return (store.address(of: name), rate.kilobits, .stored, nil)
     }
 }
 

@@ -25,18 +25,37 @@ public struct CloudTrack: Codable, Hashable, Sendable, Identifiable {
     /// "never changed since it was uploaded".
     public let updatedAt: Int64
 
+    /// Where the audio is: rpm's own storage, or a file in the person's linked storage
+    /// (Dropbox, OneDrive, Google Drive) that rpm plays where it is.
+    public let source: TrackSource
+
+    /// For a linked track, the storage it is in: `dropbox`, `onedrive` or `googledrive`.
+    /// Nil for a track in rpm's own storage.
+    public let provider: String?
+
+    /// For a linked track, whether the file can be read. A track in rpm's own storage is
+    /// always ``LinkedState/available``.
+    public let state: LinkedState
+
     public var id: String { rpmId }
+
+    /// Whether the audio is a file in the person's linked storage. Such a track has no copy in
+    /// rpm's storage: no lower rates, no sidecar and no head clip. It is played from the
+    /// provider as it is.
+    public var isLinked: Bool { source == .linked }
 
     public init(
         rpmId: String, sha256: String = "", relativePath: String? = nil,
         originalSize: Int64 = 0, title: String? = nil, artist: String? = nil,
         album: String? = nil, addedAt: Int64 = 0, tags: CloudTrackTags? = nil,
-        updatedAt: Int64 = 0
+        updatedAt: Int64 = 0, source: TrackSource = .blob, provider: String? = nil,
+        state: LinkedState = .available
     ) {
         self.rpmId = rpmId; self.sha256 = sha256; self.relativePath = relativePath
         self.originalSize = originalSize; self.title = title; self.artist = artist
         self.album = album; self.addedAt = addedAt; self.tags = tags
-        self.updatedAt = updatedAt
+        self.updatedAt = updatedAt; self.source = source; self.provider = provider
+        self.state = state
     }
 
     // Written out and not synthesised because every field but the id has to
@@ -54,6 +73,14 @@ public struct CloudTrack: Codable, Hashable, Sendable, Identifiable {
         addedAt      = try c.decodeIfPresent(Int64.self, forKey: .addedAt) ?? 0
         tags         = try c.decodeIfPresent(CloudTrackTags.self, forKey: .tags)
         updatedAt    = try c.decodeIfPresent(Int64.self, forKey: .updatedAt) ?? 0
+
+        // A row from an API that does not send these is in rpm's own storage. A value this app
+        // does not know is read as the plain case, so the row stays in the library.
+        source   = (try? c.decodeIfPresent(String.self, forKey: .source))
+            .flatMap(TrackSource.init(rawValue:)) ?? .blob
+        provider = try? c.decodeIfPresent(String.self, forKey: .provider)
+        state    = (try? c.decodeIfPresent(String.self, forKey: .state))
+            .flatMap(LinkedState.init(rawValue:)) ?? .available
     }
 
     /// Track length, or zero when the row has no length yet. The player
