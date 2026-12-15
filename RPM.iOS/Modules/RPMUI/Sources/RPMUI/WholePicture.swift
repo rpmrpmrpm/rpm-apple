@@ -2,8 +2,8 @@ import CoreGraphics
 import Foundation
 
 /// A wide picture made into a card's photograph without losing its sides: the picture whole across
-/// the card's width, ``Ask/top`` points from the top, on a field of one colour that fills the rest
-/// of the card. The colour is the average of the picture's edge, where a banner picture has its
+/// the card's width from the card's top, under the status bar as a photograph on any other card is,
+/// on a field of one colour that fills the rest of the card. The colour is the average of the picture's edge, where a banner picture has its
 /// background, so the picture seems to go on into it. The picture's foot fades into the field, and
 /// the card's blur toward its foot then runs on from there.
 ///
@@ -15,10 +15,6 @@ enum WholePicture {
     struct Ask: Sendable {
         let width: Double
         let height: Double
-
-        /// How far below the card's top the picture starts: the status bar.
-        let top: Double
-
         let scale: Double
     }
 
@@ -44,9 +40,9 @@ enum WholePicture {
         context.setFillColor(field)
         context.fill(CGRect(x: 0, y: 0, width: width, height: height))
 
-        // Core Graphics counts from the bottom: the picture's top is `top` below the card's top.
+        // Core Graphics counts from the bottom: the picture's top is the card's top.
         let tall = Double(picture.height) * Double(width) / Double(picture.width)
-        let foot = Double(height) - ask.top * scale - tall
+        let foot = Double(height) - tall
         context.interpolationQuality = .high
         context.draw(picture, in: CGRect(x: 0, y: foot, width: Double(width), height: tall))
 

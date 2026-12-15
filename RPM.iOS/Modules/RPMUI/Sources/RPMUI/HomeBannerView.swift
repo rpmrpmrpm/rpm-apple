@@ -122,8 +122,8 @@ public struct HomeBannerView: View {
         /// Nil where it could not be read.
         public let load: @MainActor (Int) async -> CGImage?
 
-        /// Whether the picture is drawn whole across the card, under the status bar, on a field of
-        /// its own edge colour, instead of cut to fill the card (``WholePicture``). A station
+        /// Whether the picture is drawn whole across the card, from its top, on a field of its own
+        /// edge colour, instead of cut to fill the card (``WholePicture``). A station
         /// group's page asks for this for its banner: cut to fill a card this shape, a picture with
         /// the group's name written across it would lose the ends of the name.
         public let whole: Bool
@@ -1136,14 +1136,13 @@ struct HomeFeatureCard: View {
         // A station's card picture, where the admin chose one, in place of a photograph. It is
         // read at the card's size and fills the card from its middle.
         // A picture drawn whole (``HomeBannerView/StationPicture/whole``) is made into a card of
-        // its own, the picture across the width under the status bar.
+        // its own, the picture across the width from the card's top.
         if let stationPicture, width > 0 {
             var found = await stationPicture.load(
                 Self.stationPictureEdge(width: width, plate: plate, scale: displayScale))
             guard !Task.isCancelled else { return }
             if stationPicture.whole, let read = found {
-                let ask = WholePicture.Ask(width: width, height: plate, top: RPMSafeArea.top,
-                                           scale: displayScale)
+                let ask = WholePicture.Ask(width: width, height: plate, scale: displayScale)
                 found = await Task.detached(priority: .userInitiated) {
                     WholePicture.make(read, ask)
                 }.value

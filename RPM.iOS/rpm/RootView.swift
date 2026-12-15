@@ -670,7 +670,9 @@ struct RootView: View {
             .animation(.easeOut(duration: 0.3), value: people.count)
             // Set on the cover's own content, as on the Feed tab, so a mention on any page over the app opens.
             .environment(\.openMention, openMention)
-            // The profile pages lay themselves out for a phone on its side.
+            // The profile pages lay themselves out for a phone on its side, with the same margin at
+            // the top as the pages under the cover.
+            .pagesTopRoom()
             .environment(\.sideLayout, pagesSideways)
             // The same for the recommendations and the favourites: their covers, their taps, and the long-press
             // menus of the stations.
@@ -1163,6 +1165,9 @@ struct RootView: View {
         // clear of it. See ``SideLayout``.
         .tabRail(pagesSideways, showing: Binding(get: { tab }, set: { tab = $0 }),
                  onAgain: { backToFirstPage(of: $0) })
+        // On its side the phone keeps nothing clear at the top, so the pages and the rail keep a
+        // margin there of their own. Outside the rail, so the rail moves down with the pages.
+        .pagesTopRoom()
         // Which records can be played now, for every tile and row that is greyed. See
         // ``PlayableHere``.
         .environment(\.rpmPlayable, PlayableHere(isOnline: model.reading.isOnline,

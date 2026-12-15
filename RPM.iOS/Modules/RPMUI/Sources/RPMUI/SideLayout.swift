@@ -32,6 +32,14 @@ public enum SideLayout {
     /// How far the rail stands in from a plain edge of the screen, as the upright chrome does.
     static let edge: CGFloat = 16
 
+    /// What the pages keep clear at the top of a screen on its side where the phone keeps nothing
+    /// clear (``RPMSafeArea/addedTop``). The rail of tabs and the back key then start as far below
+    /// the top of the screen as the rail and the mini player end above its foot
+    /// (``RPMChrome/gapBelow``). The back key is 40 points, centred in its row.
+    @MainActor static var top: CGFloat {
+        RPMChrome.gapBelow - (RPMLayout.backRow - 40) / 2
+    }
+
     /// The widest the mini player is drawn on a phone on its side. A strip across the whole page
     /// would be hard to read.
     public static let miniMost: CGFloat = 560
@@ -106,6 +114,21 @@ extension View {
     public func sheetColumn() -> some View {
         frame(maxWidth: SideLayout.sheetColumn)
             .frame(maxWidth: .infinity)
+    }
+}
+
+// ── the room at the top ──
+
+extension View {
+    /// Adds ``RPMSafeArea/addedTop`` to the safe area of the pages. The views that keep the safe
+    /// area (the back key, the headings, the rail of tabs) then start as far down as the views
+    /// that ignore it and place themselves from ``RPMSafeArea/top``. A page's ground still runs to
+    /// the top of the screen.
+    ///
+    /// Apply it where the pages are shown: on the shell, outside the rail of tabs, and on every
+    /// cover that shows pages.
+    @MainActor public func pagesTopRoom() -> some View {
+        safeAreaPadding(.top, RPMSafeArea.addedTop)
     }
 }
 

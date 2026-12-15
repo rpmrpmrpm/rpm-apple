@@ -69,7 +69,7 @@ public struct RPMChrome: View {
 
     /// The distance from the bottom of the tab capsule to the bottom of the screen. It is 8 points
     /// on a phone with a home button, whose screen has square corners.
-    @MainActor private static var gapBelow: CGFloat {
+    @MainActor static var gapBelow: CGFloat {
         RPMSafeArea.bottom > 0 ? edge : 8
     }
 

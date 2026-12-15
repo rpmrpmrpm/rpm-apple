@@ -16,13 +16,27 @@ enum RPMSafeArea {
         keyWindow?.safeAreaInsets.bottom ?? 0
     }
 
-    /// What the phone keeps clear at the top: the strip where the clock, the signal and the
-    /// battery are drawn. It is read in the same way and for the same reason: the home banner
-    /// runs up behind it and needs to know how far that is from outside its own layout.
+    /// What the pages keep clear at the top: the strip where the clock, the signal and the
+    /// battery are drawn, and ``addedTop``. It is read in the same way and for the same reason:
+    /// the home banner runs up behind it and needs to know how far that is from outside its own
+    /// layout.
     ///
-    /// Zero on a phone with a home button, and zero before there is a window.
+    /// Zero before there is a window.
     @MainActor static var top: CGFloat {
-        keyWindow?.safeAreaInsets.top ?? 0
+        (keyWindow?.safeAreaInsets.top ?? 0) + addedTop
+    }
+
+    /// What the pages keep clear at the top beyond what the phone keeps clear: ``SideLayout/top``
+    /// on a screen on its side where the phone keeps nothing clear at the top, and zero
+    /// otherwise. An iPhone on its side hides the status bar, so without this the headings and
+    /// the rail of tabs would start at the top edge of the screen.
+    ///
+    /// The views that keep the safe area get it from ``SwiftUI/View/pagesTopRoom()``, and the
+    /// views that ignore the safe area get it from ``top``. Both read this one value.
+    @MainActor static var addedTop: CGFloat {
+        guard let window = keyWindow, window.safeAreaInsets.top <= 0,
+              SideLayout.applies(to: window.bounds.size) else { return 0 }
+        return SideLayout.top
     }
 
     /// What the phone keeps clear at its left edge: the sensor housing on a phone on its side, and
