@@ -8609,6 +8609,9 @@
 /* Import from another app: error when the Plex account has no server that answers. */
 "Migration_PlexNoServer" = "Von hier ist kein Plex-Server erreichbar.";
 
+/* Import from another app: text above the sign-in button of Plex and iBroadcast, where the button is the only thing on the page. {0} is the name of the app. */
+"Migration_SignInFirst" = "Melde dich unten bei deinem %1$@-Konto an, um den Import zu starten.";
+
 /* Import from another app: error after a refused sign-in. */
 "Migration_SignInFailed" = "Der Server hat Benutzername oder Passwort nicht angenommen.";
 
@@ -9434,12 +9437,6 @@
 /* Folder picker of a linked storage account: title. {0} is the provider name. */
 "Linked_FoldersTitle" = "Ordner in %1$@";
 
-/* Folder picker of a linked storage account: text under the title. A selected folder includes every folder inside it. */
-"Linked_FoldersIntro" = "rpm fügt die Musik aus den Ordnern hinzu, die du auswählst, und aus allen Ordnern darin.";
-
-/* Folder picker of a linked storage account: heading of the folders that hold music. */
-"Linked_Suggested" = "Ordner mit Musik";
-
 /* Folder picker of a linked storage account: heading of the folder tree. */
 "Linked_AllFolders" = "Alle Ordner";
 
@@ -9452,8 +9449,11 @@
 /* Folder picker of a linked storage account: shown beside a turning record while a folder is read. {0} is the folder's name, or the provider's name (OneDrive) for the whole drive. */
 "Linked_ReadingFolder" = "%1$@ wird gelesen";
 
-/* Folder picker of a linked storage account: at the bottom when a folder inside a selected folder is deselected and rpm cannot select all the others in its place. {0} is the name of the selected folder around it. */
+/* Folder picker of a linked storage account: at the bottom when a folder inside a selected folder is deselected and the rpm server is too old to leave a folder out. {0} is the name of the selected folder around it. */
 "Linked_CannotLeaveOut" = "rpm kann nicht nur diesen Ordner auslassen. Hebe die Auswahl von %1$@ auf und wähle dann die gewünschten Ordner aus.";
+
+/* Folder picker of a linked storage account: at the bottom when one more folder inside a selected folder is deselected than rpm can leave out. {0} is a number. */
+"Linked_LeaveOutLimit" = "Du kannst bis zu %1$@ Ordner auslassen.";
 
 /* Settings, linked storage card: under a turning record while the list of linked accounts is read. */
 "Linked_Loading" = "Dein verknüpfter Speicher wird geladen";
@@ -9476,20 +9476,14 @@
 /* Folder picker of a linked storage account: the total at the bottom when a ticked folder could not be counted. */
 "Linked_CountFailed" = "Die Titel konnten nicht gezählt werden.";
 
-/* Folder picker of a linked storage account: the total at the bottom when no folder is selected. */
-"Linked_ReadsAll" = "Kein Ordner ausgewählt. rpm liest alle Ordner.";
+/* Folder picker of a linked storage account: at the bottom when no folder is selected, in place of the total. */
+"Linked_ReadsNone" = "Kein Ordner ausgewählt, deshalb fügt rpm von hier keine Musik hinzu.";
 
 /* Folder picker of a linked storage account: the right pane when the chosen folder holds no audio files and no folders. */
 "Linked_FolderEmpty" = "Keine Musik in diesem Ordner.";
 
 /* Folder picker of a linked storage account: the right pane when the chosen folder could not be read. Shown with Linked_Retry. */
 "Linked_FolderFailed" = "Dieser Ordner konnte nicht gelesen werden.";
-
-/* Folder picker of a linked storage account: shown while the suggestions load (up to 10 seconds). */
-"Linked_Looking" = "Ordner mit Musik werden gesucht";
-
-/* Folder picker of a linked storage account: the suggestions came back empty. */
-"Linked_NoSuggestions" = "Keine Ordner mit Musik gefunden. Wähle sie unten aus.";
 
 /* Folder picker of a linked storage account: a folder list could not be read. */
 "Linked_FoldersFailed" = "Die Ordner konnten nicht geladen werden.";

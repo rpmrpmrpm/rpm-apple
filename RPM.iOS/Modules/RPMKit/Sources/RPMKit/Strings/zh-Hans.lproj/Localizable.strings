@@ -8609,6 +8609,9 @@
 /* Import from another app: error when the Plex account has no server that answers. */
 "Migration_PlexNoServer" = "从这里无法连接到任何 Plex 服务器。";
 
+/* Import from another app: text above the sign-in button of Plex and iBroadcast, where the button is the only thing on the page. {0} is the name of the app. */
+"Migration_SignInFirst" = "请在下方登录你的 %1$@ 账户以开始导入。";
+
 /* Import from another app: error after a refused sign-in. */
 "Migration_SignInFailed" = "服务器不接受此用户名或密码。";
 
@@ -9434,12 +9437,6 @@
 /* Folder picker of a linked storage account: title. {0} is the provider name. */
 "Linked_FoldersTitle" = "%1$@ 中的文件夹";
 
-/* Folder picker of a linked storage account: text under the title. A selected folder includes every folder inside it. */
-"Linked_FoldersIntro" = "rpm 会添加你选择的文件夹及其所有子文件夹中的音乐。";
-
-/* Folder picker of a linked storage account: heading of the folders that hold music. */
-"Linked_Suggested" = "包含音乐的文件夹";
-
 /* Folder picker of a linked storage account: heading of the folder tree. */
 "Linked_AllFolders" = "所有文件夹";
 
@@ -9452,8 +9449,11 @@
 /* Folder picker of a linked storage account: shown beside a turning record while a folder is read. {0} is the folder's name, or the provider's name (OneDrive) for the whole drive. */
 "Linked_ReadingFolder" = "正在读取 %1$@";
 
-/* Folder picker of a linked storage account: at the bottom when a folder inside a selected folder is deselected and rpm cannot select all the others in its place. {0} is the name of the selected folder around it. */
+/* Folder picker of a linked storage account: at the bottom when a folder inside a selected folder is deselected and the rpm server is too old to leave a folder out. {0} is the name of the selected folder around it. */
 "Linked_CannotLeaveOut" = "rpm 无法只排除这个文件夹。请取消选择 %1$@，再选择你想要的文件夹。";
+
+/* Folder picker of a linked storage account: at the bottom when one more folder inside a selected folder is deselected than rpm can leave out. {0} is a number. */
+"Linked_LeaveOutLimit" = "最多可以排除 %1$@ 个文件夹。";
 
 /* Settings, linked storage card: under a turning record while the list of linked accounts is read. */
 "Linked_Loading" = "正在加载你关联的存储";
@@ -9476,20 +9476,14 @@
 /* Folder picker of a linked storage account: the total at the bottom when a ticked folder could not be counted. */
 "Linked_CountFailed" = "无法统计曲目。";
 
-/* Folder picker of a linked storage account: the total at the bottom when no folder is selected. */
-"Linked_ReadsAll" = "未选择文件夹。rpm 会读取所有文件夹。";
+/* Folder picker of a linked storage account: at the bottom when no folder is selected, in place of the total. */
+"Linked_ReadsNone" = "未选择文件夹，rpm 不会从这里添加音乐。";
 
 /* Folder picker of a linked storage account: the right pane when the chosen folder holds no audio files and no folders. */
 "Linked_FolderEmpty" = "此文件夹中没有音乐。";
 
 /* Folder picker of a linked storage account: the right pane when the chosen folder could not be read. Shown with Linked_Retry. */
 "Linked_FolderFailed" = "无法读取此文件夹。";
-
-/* Folder picker of a linked storage account: shown while the suggestions load (up to 10 seconds). */
-"Linked_Looking" = "正在查找包含音乐的文件夹";
-
-/* Folder picker of a linked storage account: the suggestions came back empty. */
-"Linked_NoSuggestions" = "未找到包含音乐的文件夹。请在下方选择。";
 
 /* Folder picker of a linked storage account: a folder list could not be read. */
 "Linked_FoldersFailed" = "无法加载文件夹。";
