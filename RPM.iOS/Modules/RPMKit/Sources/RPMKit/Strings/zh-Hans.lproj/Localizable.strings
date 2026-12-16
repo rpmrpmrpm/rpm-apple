@@ -3998,16 +3998,16 @@
 /* Settings > Collection: hint under the import-action picker. */
 "Settings_ImportActionHint" = "导入队列加入收藏时，你的原始文件会怎样处理。更改只对之后添加的音乐生效。";
 
-/* Settings > Collection: import-action option, the default. */
+/* Settings > Collection: import-action option. The files are moved into the collection folder. */
 "Settings_ImportActionMove" = "移动到收藏文件夹中";
 
-/* Settings > Collection: import-action option for read-only sources. */
+/* Settings > Collection: import-action option, the default. Also the right choice for read-only sources. */
 "Settings_ImportActionCopy" = "复制一份，原始文件保持不动";
 
 /* Settings > Collection: import-action option. The files are added to the collection where they are and are never moved. */
 "Settings_ImportActionKeep" = "保留在当前位置";
 
-/* Settings > Collection: checkbox under 'Keep them in their current location'. On by default. */
+/* Settings > Collection: checkbox under 'Keep them in their current location'. Off by default. */
 "Settings_ImportActionKeepTags" = "将标签写入这些文件";
 
 /* Settings > Collection: hint under 'Write tags into these files'. */

@@ -3998,16 +3998,16 @@
 /* Settings > Collection: hint under the import-action picker. */
 "Settings_ImportActionHint" = "Ce qui arrive à vos fichiers d’origine quand la file d’importation est ajoutée à votre collection. Un changement ne s’applique qu’à la musique ajoutée ensuite.";
 
-/* Settings > Collection: import-action option, the default. */
+/* Settings > Collection: import-action option. The files are moved into the collection folder. */
 "Settings_ImportActionMove" = "Les déplacer dans le dossier de la collection";
 
-/* Settings > Collection: import-action option for read-only sources. */
+/* Settings > Collection: import-action option, the default. Also the right choice for read-only sources. */
 "Settings_ImportActionCopy" = "Les copier, en laissant les originaux à leur place";
 
 /* Settings > Collection: import-action option. The files are added to the collection where they are and are never moved. */
 "Settings_ImportActionKeep" = "Les garder à leur emplacement actuel";
 
-/* Settings > Collection: checkbox under 'Keep them in their current location'. On by default. */
+/* Settings > Collection: checkbox under 'Keep them in their current location'. Off by default. */
 "Settings_ImportActionKeepTags" = "Écrire les tags dans ces fichiers";
 
 /* Settings > Collection: hint under 'Write tags into these files'. */
