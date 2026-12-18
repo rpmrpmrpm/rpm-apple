@@ -8495,12 +8495,6 @@
 /* Web app setup, the phone step: the line under the heading, over the App Store and Google Play codes. */
 "Web_SetupPhonesBody" = "Installez l'app rpm sur votre iPhone ou votre téléphone Android et connectez-vous avec ce compte. La musique que vous envoyez ici s'écoute aussi là-bas.";
 
-/* Web app setup, the phone step: under the App Store button. */
-"Web_SetupPhonesIos" = "Pour iPhone";
-
-/* Web app setup, the phone step: under the Google Play button. */
-"Web_SetupPhonesAndroid" = "Pour Android";
-
 /* Web app setup, the phone step: under the QR code of the phone that is picked. Hidden on a phone screen, where only the store buttons show. */
 "Web_SetupPhonesScan" = "Scannez le code avec l'appareil photo de votre téléphone pour ouvrir la boutique d'applications.";
 
@@ -8509,6 +8503,12 @@
 
 /* Web app setup, the phone step on a computer: the switch that shows the Google Play code. */
 "Web_SetupPhonesPickAndroid" = "Android";
+
+/* Web app setup, the phone step: the small line over "App Store" on the store button, as on Apple's own badge. */
+"Web_SetupPhonesOnAppStore" = "Télécharger dans l'";
+
+/* Web app setup, the phone step: the small line over "Google Play" on the store button, as on Google's own badge. */
+"Web_SetupPhonesOnGooglePlay" = "Disponible sur";
 
 /* Add music window: the tile that imports a library from another music app. */
 "AddMusic_OtherApp" = "Depuis une autre app";
