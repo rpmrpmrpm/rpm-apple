@@ -8501,8 +8501,14 @@
 /* Web app setup, the phone step: under the Google Play button. */
 "Web_SetupPhonesAndroid" = "Pour Android";
 
-/* Web app setup, the phone step: under the two QR codes. Hidden on a phone screen, where only the store buttons show. */
-"Web_SetupPhonesScan" = "Scannez un code avec l'appareil photo de votre téléphone pour ouvrir la boutique d'applications.";
+/* Web app setup, the phone step: under the QR code of the phone that is picked. Hidden on a phone screen, where only the store buttons show. */
+"Web_SetupPhonesScan" = "Scannez le code avec l'appareil photo de votre téléphone pour ouvrir la boutique d'applications.";
+
+/* Web app setup, the phone step on a computer: the switch that shows the App Store code. */
+"Web_SetupPhonesPickIphone" = "iPhone";
+
+/* Web app setup, the phone step on a computer: the switch that shows the Google Play code. */
+"Web_SetupPhonesPickAndroid" = "Android";
 
 /* Add music window: the tile that imports a library from another music app. */
 "AddMusic_OtherApp" = "Depuis une autre app";

@@ -8501,8 +8501,14 @@
 /* Web app setup, the phone step: under the Google Play button. */
 "Web_SetupPhonesAndroid" = "适用于安卓";
 
-/* Web app setup, the phone step: under the two QR codes. Hidden on a phone screen, where only the store buttons show. */
+/* Web app setup, the phone step: under the QR code of the phone that is picked. Hidden on a phone screen, where only the store buttons show. */
 "Web_SetupPhonesScan" = "用手机相机扫描二维码，即可打开应用商店。";
+
+/* Web app setup, the phone step on a computer: the switch that shows the App Store code. */
+"Web_SetupPhonesPickIphone" = "iPhone";
+
+/* Web app setup, the phone step on a computer: the switch that shows the Google Play code. */
+"Web_SetupPhonesPickAndroid" = "安卓";
 
 /* Add music window: the tile that imports a library from another music app. */
 "AddMusic_OtherApp" = "从其他应用导入";
