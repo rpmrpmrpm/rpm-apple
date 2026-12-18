@@ -8207,6 +8207,15 @@
 /* Setup wizard step 5, under the Data table picture. */
 "Wizard_LayoutTableDesc" = "Every song in rows and columns, to sort and edit.";
 
+/* Setup wizard, the cloud step heading. The step after the import, shown only to a signed-in account: the sync mode and linked storage. */
+"Wizard_CloudTitle" = "Your music in the cloud";
+
+/* Setup wizard, the cloud step: the line under the heading, over the rpm cloud card and the Linked storage card. */
+"Wizard_CloudBody" = "Upload your music to rpm cloud to play it on your phone, your TV and in your browser. Music you keep in Dropbox or OneDrive can be linked, and rpm plays it from where it is. You can change this any time in Settings.";
+
+/* Setup wizard, the cloud step: the line under the rpm cloud storage heading, over the three sync choices (Cloud_ModeNone, Cloud_ModeSelected, Cloud_ModeAll). */
+"Wizard_CloudSyncHint" = "Choose which music rpm uploads from this computer.";
+
 /* Pegasus's Original room animation, one line under its name (setup wizard and Display settings). */
 "Wizard_RoomOriginalDesc" = "Soft lights that drift and pulse with the music.";
 
@@ -8479,6 +8488,21 @@
 
 /* Web app, Settings, Sound: under Streaming quality, what the choices do. */
 "Web_QualityDetail" = "The original is exactly as it was uploaded. A lower bitrate uses less data.";
+
+/* Web app setup, the phone step after the import: heading. */
+"Web_SetupPhonesTitle" = "Get rpm on your phone";
+
+/* Web app setup, the phone step: the line under the heading, over the App Store and Google Play codes. */
+"Web_SetupPhonesBody" = "Install the rpm app on your iPhone or Android phone and sign in with this account. The music you upload here plays there too.";
+
+/* Web app setup, the phone step: under the App Store button. */
+"Web_SetupPhonesIos" = "For iPhone";
+
+/* Web app setup, the phone step: under the Google Play button. */
+"Web_SetupPhonesAndroid" = "For Android";
+
+/* Web app setup, the phone step: under the two QR codes. Hidden on a phone screen, where only the store buttons show. */
+"Web_SetupPhonesScan" = "Scan a code with your phone's camera to open the store.";
 
 /* Add music window: the tile that imports a library from another music app. */
 "AddMusic_OtherApp" = "From another app";

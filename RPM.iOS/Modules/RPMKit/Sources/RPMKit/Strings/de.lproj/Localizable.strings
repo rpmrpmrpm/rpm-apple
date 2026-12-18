@@ -8207,6 +8207,15 @@
 /* Setup wizard step 5, under the Data table picture. */
 "Wizard_LayoutTableDesc" = "Alle Songs in Zeilen und Spalten, zum Sortieren und Bearbeiten.";
 
+/* Setup wizard, the cloud step heading. The step after the import, shown only to a signed-in account: the sync mode and linked storage. */
+"Wizard_CloudTitle" = "Deine Musik in der Cloud";
+
+/* Setup wizard, the cloud step: the line under the heading, over the rpm cloud card and the Linked storage card. */
+"Wizard_CloudBody" = "Lade deine Musik in die rpm-Cloud hoch, um sie auf deinem Handy, deinem Fernseher und im Browser zu hören. Musik, die du in Dropbox oder OneDrive hast, kannst du verknüpfen, und rpm spielt sie dort ab, wo sie liegt. Du kannst das jederzeit in den Einstellungen ändern.";
+
+/* Setup wizard, the cloud step: the line under the rpm cloud storage heading, over the three sync choices (Cloud_ModeNone, Cloud_ModeSelected, Cloud_ModeAll). */
+"Wizard_CloudSyncHint" = "Wähle, welche Musik rpm von diesem Computer hochlädt.";
+
 /* Pegasus's Original room animation, one line under its name (setup wizard and Display settings). */
 "Wizard_RoomOriginalDesc" = "Sanfte Lichter, die mit der Musik treiben und pulsieren.";
 
@@ -8479,6 +8488,21 @@
 
 /* Web app, Settings, Sound: under Streaming quality, what the choices do. */
 "Web_QualityDetail" = "Das Original ist genau so, wie es hochgeladen wurde. Eine niedrigere Bitrate braucht weniger Daten.";
+
+/* Web app setup, the phone step after the import: heading. */
+"Web_SetupPhonesTitle" = "Hol dir rpm aufs Handy";
+
+/* Web app setup, the phone step: the line under the heading, over the App Store and Google Play codes. */
+"Web_SetupPhonesBody" = "Installiere die rpm-App auf deinem iPhone oder Android-Handy und melde dich mit diesem Konto an. Die Musik, die du hier hochlädst, kannst du dort auch hören.";
+
+/* Web app setup, the phone step: under the App Store button. */
+"Web_SetupPhonesIos" = "Für iPhone";
+
+/* Web app setup, the phone step: under the Google Play button. */
+"Web_SetupPhonesAndroid" = "Für Android";
+
+/* Web app setup, the phone step: under the two QR codes. Hidden on a phone screen, where only the store buttons show. */
+"Web_SetupPhonesScan" = "Scanne einen Code mit der Kamera deines Handys, um den App-Store zu öffnen.";
 
 /* Add music window: the tile that imports a library from another music app. */
 "AddMusic_OtherApp" = "Aus einer anderen App";

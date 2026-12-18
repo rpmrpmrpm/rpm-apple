@@ -8207,6 +8207,15 @@
 /* Setup wizard step 5, under the Data table picture. */
 "Wizard_LayoutTableDesc" = "所有歌曲以行列呈现，便于排序和编辑。";
 
+/* Setup wizard, the cloud step heading. The step after the import, shown only to a signed-in account: the sync mode and linked storage. */
+"Wizard_CloudTitle" = "把音乐放到云端";
+
+/* Setup wizard, the cloud step: the line under the heading, over the rpm cloud card and the Linked storage card. */
+"Wizard_CloudBody" = "把音乐上传到 rpm 云端，就能在手机、电视和浏览器上播放。存放在 Dropbox 或 OneDrive 中的音乐可以关联，rpm 会直接从原处播放。你可以随时在设置中更改。";
+
+/* Setup wizard, the cloud step: the line under the rpm cloud storage heading, over the three sync choices (Cloud_ModeNone, Cloud_ModeSelected, Cloud_ModeAll). */
+"Wizard_CloudSyncHint" = "选择 rpm 从这台电脑上传哪些音乐。";
+
 /* Pegasus's Original room animation, one line under its name (setup wizard and Display settings). */
 "Wizard_RoomOriginalDesc" = "柔和的光随音乐飘动、律动。";
 
@@ -8479,6 +8488,21 @@
 
 /* Web app, Settings, Sound: under Streaming quality, what the choices do. */
 "Web_QualityDetail" = "原始文件与上传时完全相同。较低的比特率使用更少的数据。";
+
+/* Web app setup, the phone step after the import: heading. */
+"Web_SetupPhonesTitle" = "在手机上安装 rpm";
+
+/* Web app setup, the phone step: the line under the heading, over the App Store and Google Play codes. */
+"Web_SetupPhonesBody" = "在 iPhone 或安卓手机上安装 rpm 应用，并用这个账户登录。你在这里上传的音乐，在手机上也能播放。";
+
+/* Web app setup, the phone step: under the App Store button. */
+"Web_SetupPhonesIos" = "适用于 iPhone";
+
+/* Web app setup, the phone step: under the Google Play button. */
+"Web_SetupPhonesAndroid" = "适用于安卓";
+
+/* Web app setup, the phone step: under the two QR codes. Hidden on a phone screen, where only the store buttons show. */
+"Web_SetupPhonesScan" = "用手机相机扫描二维码，即可打开应用商店。";
 
 /* Add music window: the tile that imports a library from another music app. */
 "AddMusic_OtherApp" = "从其他应用导入";
