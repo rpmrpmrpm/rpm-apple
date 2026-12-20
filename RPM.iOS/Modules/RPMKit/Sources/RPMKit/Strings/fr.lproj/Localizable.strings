@@ -7334,6 +7334,21 @@
 /* Sign-in dialog error: Google or Apple sign-in was opened in the browser and not finished within 3 minutes. */
 "Login_BrowserTimedOut" = "La connexion n'a pas été terminée dans votre navigateur. Réessayez.";
 
+/* Web sign-in card: the line over the Create account button. */
+"Login_New" = "Nouveau sur rpm ?";
+
+/* Web sign-in and sign-up cards: the button in the password field that shows the password as text. */
+"Login_Show" = "Afficher";
+
+/* Web sign-in and sign-up cards: the same button while the password is shown; it hides it again. */
+"Login_Hide" = "Masquer";
+
+/* Web sign-in and sign-up cards: what a screen reader says for the Show button in the password field. */
+"Login_ShowPassword" = "Afficher le mot de passe";
+
+/* Web sign-in and sign-up cards: what a screen reader says for the Hide button in the password field. */
+"Login_HidePassword" = "Masquer le mot de passe";
+
 /* Cloud settings status line. {0} is the reason, one of the Fault_ sentences. */
 "Cloud_SyncStopped" = "Synchronisation interrompue. %1$@";
 
@@ -8374,6 +8389,51 @@
 
 /* Sign-up window: any other failure. */
 "SignUp_Failed" = "Impossible de créer le compte. Veuillez réessayer.";
+
+/* Web sign-up card: the line under the title. */
+"SignUp_Intro" = "Un seul compte pour rpm sur votre ordinateur, votre téléphone, votre TV et le web.";
+
+/* Web sign-up card: the divider between the Apple and Google buttons and the email form. */
+"SignUp_OrEmail" = "ou avec votre e-mail";
+
+/* Web sign-up card: one rule of the password checklist under the password field. It is ticked while the password meets it. */
+"SignUp_RuleLength" = "8 caractères ou plus";
+
+/* Web sign-up card: one rule of the password checklist. */
+"SignUp_RuleUpper" = "Une majuscule";
+
+/* Web sign-up card: one rule of the password checklist. */
+"SignUp_RuleLower" = "Une minuscule";
+
+/* Web sign-up card: one rule of the password checklist. */
+"SignUp_RuleNumber" = "Un chiffre";
+
+/* Web sign-up card: read by screen readers after a checklist rule the password meets. */
+"SignUp_RuleDone" = "(fait)";
+
+/* Web sign-up card: read by screen readers after a checklist rule the password does not meet yet. */
+"SignUp_RuleNotYet" = "(pas encore)";
+
+/* Web sign-up card, under the Create account button. {0} is the link Shell_Terms, {1} is the link Shell_Privacy. */
+"SignUp_Agree" = "En créant un compte, vous acceptez les %1$@ et la %2$@.";
+
+/* Web sign-up card, at the bottom, before the Sign in link. */
+"SignUp_HaveAccount" = "Vous avez déjà un compte ?";
+
+/* Web sign-up card, the code step: the heading. */
+"SignUp_CheckEmail" = "Consultez vos e-mails";
+
+/* Web sign-up card, the code step, under the heading. {0} is the email address, shown in bold. */
+"SignUp_CodeSentTo" = "Nous avons envoyé un code à 6 chiffres à %1$@.";
+
+/* Web sign-up card, the code step: the words before the Change email link. */
+"SignUp_WrongAddress" = "Mauvaise adresse ?";
+
+/* Web sign-up card, the code step: the link back to the form, with what was typed kept, to correct the address. */
+"SignUp_ChangeEmail" = "Modifier l'e-mail";
+
+/* Web sign-up card, the code step: the line over the Send a new code link. */
+"SignUp_NoEmail" = "Pas d'e-mail ? Regardez dans vos spams.";
 
 /* Setup wizard step 2: opens the sign-up window. */
 "Wizard_AccountSignUp" = "S'inscrire à rpm";
