@@ -38,6 +38,34 @@ public struct Loudness: Sendable, Equatable {
     public let truePeak: Double
 }
 
+/// One tag as FFmpeg reads it, with FFmpeg's name for the key ("title", "album_artist", "track").
+public struct Tag: Sendable, Equatable {
+    public let key: String
+    public let value: String
+}
+
+/// A picture inside an audio file, with its bytes unchanged.
+public struct Picture: Sendable, Equatable {
+    public let data: Data
+    /// "image/jpeg" or "image/png".
+    public let mime: String
+}
+
+/// The tags of a file: the container's, then the audio stream's.
+public struct FileTags: Sendable, Equatable {
+    public let entries: [Tag]
+    /// Seconds, or 0 when the file does not say.
+    public let duration: Double
+    /// nil when the file has no picture, or one in another format than JPEG or PNG.
+    public let picture: Picture?
+
+    /// The first value for key. Keys are compared without case, because each container writes them its
+    /// own way ("TITLE" in a FLAC file, "title" in an MP4 file).
+    public func first(_ key: String) -> String? {
+        entries.first { $0.key.caseInsensitiveCompare(key) == .orderedSame }?.value
+    }
+}
+
 /// A call the media module could not complete. code is FFmpeg's negative error number; message is what
 /// FFmpeg said.
 public struct MediaError: Error, Sendable, Equatable {

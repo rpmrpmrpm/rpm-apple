@@ -99,6 +99,23 @@ double rm_fingerprint_seconds(const RmFingerprint *fingerprint);
 
 void rm_fingerprint_close(RmFingerprint *fingerprint);
 
+// The tags of a file as FFmpeg reads them: the container's, then the audio stream's, with the keys as
+// FFmpeg names them. The picture is the attached picture's bytes, unchanged. Returns NULL with the words in
+// rpm_last_error().
+typedef struct RmTags RmTags;
+RmTags *rm_tags(const char *path);
+int rm_tags_count(const RmTags *tags);
+const char *rm_tags_key(const RmTags *tags, int index);
+const char *rm_tags_value(const RmTags *tags, int index);
+// The length in seconds, or 0 when the file does not say.
+double rm_tags_duration(const RmTags *tags);
+// NULL when the file has no picture.
+const unsigned char *rm_tags_picture(const RmTags *tags);
+int rm_tags_picture_size(const RmTags *tags);
+// "image/jpeg", "image/png", or NULL for any other picture format.
+const char *rm_tags_picture_mime(const RmTags *tags);
+void rm_tags_close(RmTags *tags);
+
 // How loud a whole file is, by ITU-R BS.1770, and its true peak, measured at 48 kHz as the desktop and
 // the browser measure it (native/rpm_loudness.c).
 typedef struct {

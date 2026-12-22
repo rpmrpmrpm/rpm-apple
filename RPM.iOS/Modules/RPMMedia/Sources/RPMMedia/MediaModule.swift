@@ -105,6 +105,23 @@ public final class MediaModule: Sendable {
         }
     }
 
+    /// The tags and the picture of file.
+    public func tags(of file: URL) async throws -> FileTags {
+        try await run {
+            let read = file.withUnsafeFileSystemRepresentation { path in rm_tags(path) }
+            guard let read else { throw Self.lastError(code: -1) }
+            defer { rm_tags_close(read) }
+            let entries = (0..<rm_tags_count(read)).map { index in
+                Tag(key: String(cString: rm_tags_key(read, index)), value: String(cString: rm_tags_value(read, index)))
+            }
+            var picture: Picture?
+            if let bytes = rm_tags_picture(read), let mime = rm_tags_picture_mime(read) {
+                picture = Picture(data: Data(bytes: bytes, count: Int(rm_tags_picture_size(read))), mime: String(cString: mime))
+            }
+            return FileTags(entries: entries, duration: rm_tags_duration(read), picture: picture)
+        }
+    }
+
     /// Opens file for decoding. Runs on the queue; the caller closes the decoder.
     private static func open(_ file: URL, sampleRate: Int) throws -> OpaquePointer {
         let decoder = file.withUnsafeFileSystemRepresentation { path in rm_open_path(path, Int32(sampleRate)) }

@@ -609,6 +609,114 @@ int rpm_canonical_trimmed(const char *in_path, const char *work_path, const char
     return ret;
 }
 
+// --- Tags ------------------------------------------------------------------------------------------
+
+struct RmTags {
+    char **keys;
+    char **values;
+    int count;
+    double duration;
+    unsigned char *picture;
+    int picture_size;
+    const char *picture_mime;
+};
+
+void rm_tags_close(RmTags *tags)
+{
+    if (!tags) return;
+    for (int i = 0; i < tags->count; i++) {
+        av_free(tags->keys[i]);
+        av_free(tags->values[i]);
+    }
+    av_free(tags->keys);
+    av_free(tags->values);
+    av_free(tags->picture);
+    av_free(tags);
+}
+
+// Appends every entry of metadata to tags. Returns 0, or AVERROR(ENOMEM).
+static int add_tags(RmTags *tags, const AVDictionary *metadata)
+{
+    const AVDictionaryEntry *entry = NULL;
+    while ((entry = av_dict_iterate(metadata, entry))) {
+        char **keys = av_realloc_array(tags->keys, tags->count + 1, sizeof(char *));
+        if (!keys) return AVERROR(ENOMEM);
+        tags->keys = keys;
+        char **values = av_realloc_array(tags->values, tags->count + 1, sizeof(char *));
+        if (!values) return AVERROR(ENOMEM);
+        tags->values = values;
+        tags->keys[tags->count] = av_strdup(entry->key);
+        tags->values[tags->count] = av_strdup(entry->value);
+        if (!tags->keys[tags->count] || !tags->values[tags->count]) {
+            av_free(tags->keys[tags->count]);
+            av_free(tags->values[tags->count]);
+            return AVERROR(ENOMEM);
+        }
+        tags->count++;
+    }
+    return 0;
+}
+
+RmTags *rm_tags(const char *path)
+{
+    clear_error();
+    av_log_set_callback(log_to_last_error);
+
+    AVFormatContext *in = NULL;
+    RmTags *tags = av_mallocz(sizeof(*tags));
+    int ret = tags ? 0 : AVERROR(ENOMEM);
+    if (ret < 0) goto fail;
+
+    ret = avformat_open_input(&in, path, NULL, NULL);
+    if (ret < 0) goto fail;
+    ret = avformat_find_stream_info(in, NULL);
+    if (ret < 0) goto fail;
+    int audio = av_find_best_stream(in, AVMEDIA_TYPE_AUDIO, -1, -1, NULL, 0);
+    if (audio < 0) {
+        add_error("The file holds no audio");
+        goto fail;
+    }
+
+    // The container's tags first, then the audio stream's: Ogg keeps its comments on the stream.
+    ret = add_tags(tags, in->metadata);
+    if (ret >= 0) ret = add_tags(tags, in->streams[audio]->metadata);
+    if (ret < 0) goto fail;
+    tags->duration = in->duration == AV_NOPTS_VALUE ? 0 : in->duration / (double)AV_TIME_BASE;
+
+    for (unsigned i = 0; i < in->nb_streams; i++) {
+        const AVStream *st = in->streams[i];
+        if (!(st->disposition & AV_DISPOSITION_ATTACHED_PIC) || st->attached_pic.size <= 0) continue;
+        tags->picture = av_memdup(st->attached_pic.data, st->attached_pic.size);
+        if (!tags->picture) {
+            ret = AVERROR(ENOMEM);
+            goto fail;
+        }
+        tags->picture_size = st->attached_pic.size;
+        tags->picture_mime = st->codecpar->codec_id == AV_CODEC_ID_MJPEG ? "image/jpeg"
+                           : st->codecpar->codec_id == AV_CODEC_ID_PNG ? "image/png"
+                           : NULL;
+        break;
+    }
+
+    avformat_close_input(&in);
+    return tags;
+
+fail:
+    if (ret < 0 && !last_error[0]) add_error(av_err2str(ret));
+    if (!last_error[0]) add_error("The file could not be opened");
+    avformat_close_input(&in);
+    rm_tags_close(tags);
+    return NULL;
+}
+
+int rm_tags_count(const RmTags *tags) { return tags->count; }
+const char *rm_tags_key(const RmTags *tags, int index) { return tags->keys[index]; }
+const char *rm_tags_value(const RmTags *tags, int index) { return tags->values[index]; }
+double rm_tags_duration(const RmTags *tags) { return tags->duration; }
+const unsigned char *rm_tags_picture(const RmTags *tags) { return tags->picture; }
+int rm_tags_picture_size(const RmTags *tags) { return tags->picture_size; }
+const char *rm_tags_picture_mime(const RmTags *tags) { return tags->picture_mime; }
+
 // --- Reading a track ---------------------------------------------------------------------------
 
 #ifdef __EMSCRIPTEN__
