@@ -100,8 +100,9 @@ double rm_fingerprint_seconds(const RmFingerprint *fingerprint);
 void rm_fingerprint_close(RmFingerprint *fingerprint);
 
 // The tags of a file as FFmpeg reads them: the container's, then the audio stream's, with the keys as
-// FFmpeg names them. The picture is the attached picture's bytes, unchanged. Returns NULL with the words in
-// rpm_last_error().
+// FFmpeg names them. Then, under the key RPM_ID, the rpm id the desktop app writes in a form FFmpeg does not
+// read: an ID3 UFID frame owned by "com.rpm.id" (MP3, WAV, AIFF) or the MP4 atom ----:com.rpm.id:id. The
+// picture is the attached picture's bytes, unchanged. Returns NULL with the words in rpm_last_error().
 typedef struct RmTags RmTags;
 RmTags *rm_tags(const char *path);
 int rm_tags_count(const RmTags *tags);

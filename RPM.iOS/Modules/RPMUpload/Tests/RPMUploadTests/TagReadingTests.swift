@@ -35,7 +35,7 @@ private let streamFields: Set<TagField> = [.durationSeconds, .channels, .sampleR
 
 @Test func eachTagFixtureReadsAsTheWebReadsIt() async throws {
     let expected = try TagFixtures.expected()
-    #expect(expected.count == 6)
+    #expect(expected.count == 10)
     for (name, want) in expected {
         let read = FileTagReader.tags(try await MediaModule.shared.tags(of: TagFixtures.folder.appendingPathComponent(name)))
         for field in TagField.allCases where !streamFields.contains(field) {

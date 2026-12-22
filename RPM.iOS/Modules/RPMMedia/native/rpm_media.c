@@ -25,6 +25,7 @@
 #include <libavcodec/avcodec.h>
 #include <libavformat/avformat.h>
 #include <libavutil/audio_fifo.h>
+#include <libavutil/avstring.h>
 #include <libavutil/avutil.h>
 #include <libavutil/channel_layout.h>
 #include <libavutil/intreadwrite.h>
@@ -659,27 +660,237 @@ void rm_tags_close(RmTags *tags)
     av_free(tags);
 }
 
+// Appends one entry to tags. Returns 0, or AVERROR(ENOMEM).
+static int add_tag(RmTags *tags, const char *key, const char *value)
+{
+    char **keys = av_realloc_array(tags->keys, tags->count + 1, sizeof(char *));
+    if (!keys) return AVERROR(ENOMEM);
+    tags->keys = keys;
+    char **values = av_realloc_array(tags->values, tags->count + 1, sizeof(char *));
+    if (!values) return AVERROR(ENOMEM);
+    tags->values = values;
+    tags->keys[tags->count] = av_strdup(key);
+    tags->values[tags->count] = av_strdup(value);
+    if (!tags->keys[tags->count] || !tags->values[tags->count]) {
+        av_free(tags->keys[tags->count]);
+        av_free(tags->values[tags->count]);
+        return AVERROR(ENOMEM);
+    }
+    tags->count++;
+    return 0;
+}
+
 // Appends every entry of metadata to tags. Returns 0, or AVERROR(ENOMEM).
 static int add_tags(RmTags *tags, const AVDictionary *metadata)
 {
     const AVDictionaryEntry *entry = NULL;
     while ((entry = av_dict_iterate(metadata, entry))) {
-        char **keys = av_realloc_array(tags->keys, tags->count + 1, sizeof(char *));
-        if (!keys) return AVERROR(ENOMEM);
-        tags->keys = keys;
-        char **values = av_realloc_array(tags->values, tags->count + 1, sizeof(char *));
-        if (!values) return AVERROR(ENOMEM);
-        tags->values = values;
-        tags->keys[tags->count] = av_strdup(entry->key);
-        tags->values[tags->count] = av_strdup(entry->value);
-        if (!tags->keys[tags->count] || !tags->values[tags->count]) {
-            av_free(tags->keys[tags->count]);
-            av_free(tags->values[tags->count]);
-            return AVERROR(ENOMEM);
-        }
-        tags->count++;
+        int ret = add_tag(tags, entry->key, entry->value);
+        if (ret < 0) return ret;
     }
     return 0;
+}
+
+// --- The rpm id that FFmpeg does not read ----------------------------------------------------------
+//
+// The desktop app writes an rpm id into each file. FFmpeg reads it under the key RPM_ID from a Vorbis
+// comment, an APE item, an ASF descriptor or an ID3 TXXX frame. FFmpeg does not read the two other forms
+// the desktop app writes:
+//   - an ID3 UFID frame with the owner "com.rpm.id": in the tag at the start of an MP3, and in the ID3
+//     chunk of a WAV or AIFF file;
+//   - the MP4 freeform atom ----:com.rpm.id:id. FFmpeg gives it as "id" and drops the "com.rpm.id" part.
+// The functions below read these two forms from the bytes of the file. The file may be damaged, so every
+// size is checked against the end of the part that holds it.
+
+#define RPM_ID_OWNER "com.rpm.id"
+// The most chunks, boxes or frames read in one list. More than a real file holds; a damaged file with
+// many tiny parts stops here.
+#define MAX_PARTS 1024
+
+// Reads exactly size bytes at offset. Returns 0, or -1 when the file has fewer bytes there.
+static int read_at(AVIOContext *pb, int64_t offset, void *buf, int size)
+{
+    if (avio_seek(pb, offset, SEEK_SET) < 0) return -1;
+    return avio_read(pb, buf, size) == size ? 0 : -1;
+}
+
+// A new string of the bytes, without spaces and zero bytes at either end. NULL when nothing is left.
+static char *trimmed_copy(const uint8_t *bytes, int64_t size)
+{
+    while (size > 0 && (!bytes[0] || av_isspace(bytes[0]))) bytes++, size--;
+    while (size > 0 && (!bytes[size - 1] || av_isspace(bytes[size - 1]))) size--;
+    return size > 0 ? av_strndup((const char *)bytes, size) : NULL;
+}
+
+static int64_t syncsafe(const uint8_t *b)
+{
+    return (int64_t)(b[0] & 0x7F) << 21 | (b[1] & 0x7F) << 14 | (b[2] & 0x7F) << 7 | (b[3] & 0x7F);
+}
+
+// The id in the UFID frame of an ID3v2.3 or 2.4 tag that starts at offset and has at most limit bytes.
+// NULL when the tag holds none.
+static char *id_in_id3(AVIOContext *pb, int64_t offset, int64_t limit)
+{
+    uint8_t header[10];
+    if (limit < 10 || read_at(pb, offset, header, 10) < 0) return NULL;
+    const int major = header[3], flags = header[5];
+    // Version 2.2 has names of three letters, and unsynchronisation of the whole tag changes the bytes of
+    // every frame. The desktop app writes neither.
+    if (memcmp(header, "ID3", 3) || (major != 3 && major != 4) || (flags & 0x80)) return NULL;
+    int64_t end = offset + 10 + syncsafe(header + 6);
+    if (end > offset + limit) end = offset + limit;
+    int64_t at = offset + 10;
+    if (flags & 0x40) {
+        // An extended header comes first. In version 2.3 its size does not count its own four bytes.
+        uint8_t size[4];
+        if (read_at(pb, at, size, 4) < 0) return NULL;
+        at += major == 4 ? syncsafe(size) : 4 + (int64_t)AV_RB32(size);
+    }
+    for (int part = 0; part < MAX_PARTS && at + 10 <= end; part++) {
+        uint8_t frame[10];
+        // A zero byte where a frame name starts is the padding after the last frame.
+        if (read_at(pb, at, frame, 10) < 0 || !frame[0]) return NULL;
+        const int64_t size = major == 4 ? syncsafe(frame + 4) : (int64_t)AV_RB32(frame + 4);
+        at += 10;
+        if (size > end - at) return NULL;
+        // Flags that add bytes in front of the data or change it: grouping, compression, encryption,
+        // unsynchronisation, a data length. The desktop app sets none of them on its frame.
+        const int changed = frame[9] & (major == 4 ? 0x4F : 0xE0);
+        const int64_t owner = sizeof(RPM_ID_OWNER); // with its zero byte
+        uint8_t body[512];
+        if (!memcmp(frame, "UFID", 4) && !changed && size > owner && size <= (int64_t)sizeof(body)
+            && read_at(pb, at, body, (int)size) == 0 && !memcmp(body, RPM_ID_OWNER, owner)) {
+            char *id = trimmed_copy(body + owner, size - owner);
+            if (id) return id;
+        }
+        at += size;
+    }
+    return NULL;
+}
+
+// The id in the ID3 chunk of a WAV file (RIFF, sizes in little-endian) or of an AIFF file (FORM, sizes in
+// big-endian). The chunks start after the 12 bytes of the file header.
+static char *id_in_chunks(AVIOContext *pb, int big_endian, int64_t file_size)
+{
+    int64_t at = 12;
+    for (int part = 0; part < MAX_PARTS && at + 8 <= file_size; part++) {
+        uint8_t chunk[8];
+        if (read_at(pb, at, chunk, 8) < 0) return NULL;
+        const int64_t size = big_endian ? AV_RB32(chunk + 4) : AV_RL32(chunk + 4);
+        if (!memcmp(chunk, "id3 ", 4) || !memcmp(chunk, "ID3 ", 4)) {
+            char *id = id_in_id3(pb, at + 8, FFMIN(size, file_size - at - 8));
+            if (id) return id;
+        }
+        at += 8 + size + (size & 1);
+    }
+    return NULL;
+}
+
+// Reads the header of the MP4 box at `at`, which must end by `end`: its kind, where its payload starts and
+// where the box ends. Returns 0, or -1 for a box that is cut short or larger than the space it is in.
+static int read_box(AVIOContext *pb, int64_t at, int64_t end, char kind[4], int64_t *payload, int64_t *box_end)
+{
+    uint8_t header[16];
+    if (end - at < 8 || read_at(pb, at, header, 8) < 0) return -1;
+    int64_t size = AV_RB32(header), header_size = 8;
+    if (size == 1) {
+        // A 64-bit size follows the kind.
+        if (end - at < 16 || read_at(pb, at + 8, header + 8, 8) < 0) return -1;
+        const uint64_t large = AV_RB64(header + 8);
+        if (large > (uint64_t)(end - at)) return -1;
+        size = (int64_t)large;
+        header_size = 16;
+    } else if (size == 0) {
+        // The box runs to the end of the space it is in.
+        size = end - at;
+    }
+    if (size < header_size || size > end - at) return -1;
+    memcpy(kind, header + 4, 4);
+    *payload = at + header_size;
+    *box_end = at + size;
+    return 0;
+}
+
+// Finds the box of the given kind among the boxes from start to end. Returns 0 and its payload, or -1.
+static int find_box(AVIOContext *pb, int64_t start, int64_t end, const char *kind, int64_t *payload,
+                    int64_t *payload_end)
+{
+    for (int part = 0; part < MAX_PARTS && start < end; part++) {
+        char found[4];
+        if (read_box(pb, start, end, found, payload, payload_end) < 0) return -1;
+        if (!memcmp(found, kind, 4)) return 0;
+        start = *payload_end;
+    }
+    return -1;
+}
+
+// The value of the freeform atom ----:com.rpm.id:id, from the mean, name and data boxes inside it. Mean and
+// name have four bytes of version and flags before the text; data has its type and a locale, four bytes
+// each. NULL for a freeform atom with another mean or name.
+static char *id_in_freeform(AVIOContext *pb, int64_t at, int64_t end)
+{
+    const int64_t owner = sizeof(RPM_ID_OWNER) - 1;
+    int mean = 0, name = 0;
+    for (int part = 0; part < 8 && at < end; part++) {
+        char kind[4];
+        int64_t payload, box_end;
+        if (read_box(pb, at, end, kind, &payload, &box_end) < 0) return NULL;
+        const int64_t size = box_end - payload;
+        uint8_t text[512];
+        if (size <= (int64_t)sizeof(text) && read_at(pb, payload, text, (int)size) == 0) {
+            if (!memcmp(kind, "mean", 4))
+                mean = size == 4 + owner && !memcmp(text + 4, RPM_ID_OWNER, owner);
+            else if (!memcmp(kind, "name", 4))
+                name = size == 6 && !memcmp(text + 4, "id", 2);
+            else if (!memcmp(kind, "data", 4) && mean && name && size > 8)
+                return trimmed_copy(text + 8, size - 8);
+        }
+        at = box_end;
+    }
+    return NULL;
+}
+
+// The id in moov/udta/meta/ilst of an MP4 file.
+static char *id_in_mp4(AVIOContext *pb, int64_t file_size)
+{
+    int64_t start, end;
+    if (find_box(pb, 0, file_size, "moov", &start, &end) < 0
+        || find_box(pb, start, end, "udta", &start, &end) < 0
+        || find_box(pb, start, end, "meta", &start, &end) < 0)
+        return NULL;
+    // An iTunes meta box has four bytes of version and flags, all zero, before its boxes. A QuickTime one
+    // starts with a box, whose size is never zero.
+    uint8_t version[4];
+    if (read_at(pb, start, version, 4) < 0) return NULL;
+    if (!AV_RB32(version)) start += 4;
+    if (find_box(pb, start, end, "ilst", &start, &end) < 0) return NULL;
+    for (int part = 0; part < MAX_PARTS && start < end; part++) {
+        char kind[4];
+        int64_t payload, box_end;
+        if (read_box(pb, start, end, kind, &payload, &box_end) < 0) return NULL;
+        if (!memcmp(kind, "----", 4)) {
+            char *id = id_in_freeform(pb, payload, box_end);
+            if (id) return id;
+        }
+        start = box_end;
+    }
+    return NULL;
+}
+
+// The rpm id in a form FFmpeg does not read, as a new string. NULL when the file holds none, and for a
+// stream that cannot seek.
+static char *stamped_rpm_id(AVIOContext *pb)
+{
+    if (!pb || !(pb->seekable & AVIO_SEEKABLE_NORMAL)) return NULL;
+    const int64_t size = avio_size(pb);
+    uint8_t head[12];
+    if (size < 12 || read_at(pb, 0, head, 12) < 0) return NULL;
+    if (!memcmp(head, "ID3", 3)) return id_in_id3(pb, 0, size);
+    if (!memcmp(head, "RIFF", 4) && !memcmp(head + 8, "WAVE", 4)) return id_in_chunks(pb, 0, size);
+    if (!memcmp(head, "FORM", 4) && (!memcmp(head + 8, "AIFF", 4) || !memcmp(head + 8, "AIFC", 4)))
+        return id_in_chunks(pb, 1, size);
+    if (!memcmp(head + 4, "ftyp", 4)) return id_in_mp4(pb, size);
+    return NULL;
 }
 
 RmTags *rm_tags(const char *path)
@@ -706,6 +917,13 @@ RmTags *rm_tags(const char *path)
     ret = add_tags(tags, in->metadata);
     if (ret >= 0) ret = add_tags(tags, in->streams[audio]->metadata);
     if (ret < 0) goto fail;
+    // Last, so an RPM_ID that FFmpeg read comes first.
+    char *stamped = stamped_rpm_id(in->pb);
+    if (stamped) {
+        ret = add_tag(tags, "RPM_ID", stamped);
+        av_free(stamped);
+        if (ret < 0) goto fail;
+    }
     tags->duration = in->duration == AV_NOPTS_VALUE ? 0 : in->duration / (double)AV_TIME_BASE;
 
     const AVCodecParameters *par = in->streams[audio]->codecpar;
