@@ -232,7 +232,8 @@ int rm_loudness(const char *path, RmLoudness *out)
     if (!decoder) return AVERROR_INVALIDDATA;
 
     float *samples = malloc(READ_FRAMES * CHANNELS * sizeof(float));
-    Meter *meter = malloc(sizeof(Meter));
+    // Zeroed, so the cleanup below can free meter->blocks even when meter_init never ran.
+    Meter *meter = calloc(1, sizeof(Meter));
     int ret = 0;
     if (!samples || !meter) {
         rpm_set_error("Out of memory");
