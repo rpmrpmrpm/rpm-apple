@@ -517,6 +517,11 @@ struct RootView: View {
             if welcomeDue {
                 Welcome(covers: covers,
                         pick: { welcomeSong() },
+                        songsOnWall: model.viewing.isOwn ? model.albums.reduce(0) { $0 + $1.tracks.count } : 0,
+                        upload: WelcomeUpload(music: model.phoneMusic, centre: model.uploads, quota: model.quota,
+                                              start: { await model.upload($0, playlists: $1) },
+                                              seen: { model.noteSeen($0) },
+                                              openSheet: { showingUpload = true }),
                         support: welcomeSupport,
                         onPlay: { album, at in
                             FirstRun.shared.finishWelcome()

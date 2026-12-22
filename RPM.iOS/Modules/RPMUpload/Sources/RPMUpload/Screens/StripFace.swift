@@ -119,7 +119,7 @@ public struct StripFace: Equatable, Sendable {
     }
 
     /// "Dancing Queen, ABBA", or what of it is known.
-    private static func nowLine(_ current: UploadSnapshot.Current) -> String {
+    fileprivate static func nowLine(_ current: UploadSnapshot.Current) -> String {
         [current.title, current.artist].compactMap { $0?.isEmpty == false ? $0 : nil }.joined(separator: ", ")
     }
 }
@@ -130,5 +130,17 @@ public enum WelcomeWait {
     /// song is picked when any track lands. Nil while no track is in progress.
     public static func fraction(_ s: UploadSnapshot) -> Double? {
         s.current?.fraction
+    }
+
+    /// A song of the person's is on its way, so the last step waits for it: a pick has tracks, and has
+    /// not ended with none of them in rpm cloud. A pick that ended with tracks in brings its song when
+    /// the wall is read again at its end.
+    public static func songComing(_ s: UploadSnapshot) -> Bool {
+        s.total > 0 && !(s.phase == .finished && s.uploaded + s.known == 0)
+    }
+
+    /// "Dancing Queen, ABBA" under the ring: the track in progress. Nil while none is.
+    public static func trackLine(_ s: UploadSnapshot) -> String? {
+        s.current.map(StripFace.nowLine)
     }
 }

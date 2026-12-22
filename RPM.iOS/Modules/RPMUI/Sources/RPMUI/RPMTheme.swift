@@ -962,6 +962,9 @@ public enum Glyph {
     /// A computer, beside the line that points to rpm on a computer.
     public static let desktop = "\u{f108}"
 
+    /// A clock, beside the line that says the upload goes on in the background.
+    public static let clock = "\u{f017}"
+
     /// The download key on an album page, and the other two glyphs for its three states.
     public static let download = "\u{f019}"
     public static let downloaded = "\u{f058}"

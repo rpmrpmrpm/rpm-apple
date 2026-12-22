@@ -261,7 +261,7 @@ public struct AddMusicSheet: View {
     }
 
     /// Audio files and folders, with the extensions rpm can read that the system does not call audio.
-    private static let fileTypes: [UTType] = {
+    static let fileTypes: [UTType] = {
         var types: [UTType] = [.audio, .folder]
         for ext in FilePick.audioExtensions.sorted() {
             guard let type = UTType(filenameExtension: String(ext.dropFirst())), !types.contains(type) else { continue }

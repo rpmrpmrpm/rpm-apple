@@ -141,3 +141,27 @@ private func count(_ through: Int, _ total: Int) -> String {
     #expect(WelcomeWait.fraction(snapshot(.uploading, total: 2, uploaded: 0, known: 0, failed: 1, current: second)) == 0.4)
     #expect(WelcomeWait.fraction(snapshot(.checking, total: 2, uploaded: 0, known: 0)) == nil)
 }
+
+@Test func aSongIsOnItsWayWhileThePickRuns() {
+    #expect(WelcomeWait.songComing(snapshot(.uploading, total: 3, uploaded: 0, known: 0)))
+    #expect(WelcomeWait.songComing(snapshot(.storageFull, total: 3, uploaded: 0, known: 0)))
+}
+
+@Test func noPickBringsNoSong() {
+    #expect(!WelcomeWait.songComing(.idle))
+}
+
+@Test func aPickThatEndedWithNoTrackInBringsNoSong() {
+    #expect(!WelcomeWait.songComing(snapshot(.finished, total: 3, uploaded: 0, known: 0, failed: 3)))
+}
+
+@Test func aPickThatEndedWithTracksInStillBringsASong() {
+    // The wall is read again at the end of a pick, and the song is picked from it then.
+    #expect(WelcomeWait.songComing(snapshot(.finished, total: 3, uploaded: 2, known: 0, failed: 1)))
+    #expect(WelcomeWait.songComing(snapshot(.finished, total: 3, uploaded: 0, known: 1, failed: 2)))
+}
+
+@Test func theWaitingLineNamesTheTrackInProgress() {
+    #expect(WelcomeWait.trackLine(snapshot(.uploading, current: song)) == "Dancing Queen, ABBA")
+    #expect(WelcomeWait.trackLine(snapshot(.checking)) == nil)
+}
