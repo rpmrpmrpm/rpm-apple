@@ -221,8 +221,8 @@ struct PlayerRecoveryTests {
     }
 
     /// **A trial that fails keeps the place.** Each trial is a start, and a start begins at the top
-    /// of its record; only a start that worked moves on to the place. After two trials that failed,
-    /// the third still carries on from where the record stopped.
+    /// of its record; only a start that worked moves on to the place. After three tries and a trial
+    /// that failed, the last trial still carries on from where the record stopped.
     @Test func aTrialThatFailsKeepsThePlace() async throws {
         let store = SilentStore()
         try await store.start()
@@ -231,14 +231,14 @@ struct PlayerRecoveryTests {
 
         let rpm = player(store, reach: NetworkReach(probe: OutsideSwitch(answering: true)))
         var counts: [Int] = []
-        rpm.trialAfter = { counts.append($0); return .milliseconds(200) }
+        rpm.trialAfter = { counts.append($0); return .milliseconds(500) }
         defer { rpm.stop() }
 
         await rpm.play([track("t0"), track("t1")], from: 0, because: .somebodyAskedForIt)
         try await until("the record to play") { rpm.isPlaying }
         store.refuses("t0", with: 503)
 
-        try await until("two trials that failed", within: .seconds(12)) { counts.count >= 3 }
+        try await until("a trial that failed", within: .seconds(12)) { counts.count >= 2 && !rpm.isBusy }
         #expect(rpm.position.seconds > 1.5, "the place shown while waiting is not the record's place")
         store.servesAgain("t0")
 
@@ -247,48 +247,64 @@ struct PlayerRecoveryTests {
         #expect(rpm.position.seconds > 1.5, "a trial that failed lost the place")
     }
 
-    /// Each trial while rpm is down waits longer than the one before: the player counts the trials
-    /// and passes the count to ``Recovery/trialWait(after:share:)``.
-    @Test func rpmTrialsAreCounted() async throws {
+    /// **rpm is tried twice more, then the record stops with a sentence.** About thirty seconds in
+    /// all, not minutes: a start, three tries, two trials, and then "Playback failed. Please try
+    /// again later." The record keeps its place and the next record is not started.
+    @Test func rpmIsTriedTwiceMoreAndThenTheRecordStops() async throws {
         let store = SilentStore()
         try await store.start()
         defer { store.stop() }
 
         let rpm = player(store, reach: NetworkReach(probe: OutsideSwitch(answering: true)))
-        var counts: [Int] = []
-        rpm.trialAfter = { counts.append($0); return .milliseconds(100) }
+        var waits: [Int] = []
+        rpm.trialAfter = { waits.append($0); return .milliseconds(100) }
         defer { rpm.stop() }
+        let asked = { store.asked.filter { $0 == "t0" }.count }
 
         store.refuses("t0", with: 503)
-        await rpm.play([track("t0")], from: 0, because: .somebodyAskedForIt)
+        await rpm.play([track("t0"), track("t1")], from: 0, because: .somebodyAskedForIt)
 
-        try await until("three trials", within: .seconds(10)) { counts.count >= 3 }
-        #expect(Array(counts.prefix(3)) == [0, 1, 2])
+        try await until("the record to stop", within: .seconds(10)) { rpm.failure == .stoppedTrying }
+        #expect(rpm.trouble == PlaybackFailure.stoppedTrying.said)
+        #expect(waits == [0, 1])
+        #expect(asked() == 6, "a start, three tries and two trials")
+        #expect(rpm.index == 0, "it went on to the next record")
+        #expect(!store.asked.contains("t1"))
+        try await until("the silence to stop") { !rpm.silenceWhileWaiting }
+
+        try await Task.sleep(for: .milliseconds(500))
+        #expect(asked() == 6, "rpm was asked again after the record stopped")
+
+        // Play tries again.
+        store.servesAgain("t0")
+        rpm.resume()
+        try await until("the record to play again", within: .seconds(5)) { rpm.isPlaying }
+        #expect(rpm.index == 0)
     }
 
-    /// **The wait for rpm ends ten minutes after it began**, although every trial fails and sets the
-    /// failure again. The record then stands with a sentence that does not say it is retrying.
-    @Test func theWaitForRpmEndsAfterItsTimeAlthoughEachTrialFails() async throws {
+    /// **A wait ends at its time, counted from when it began**, although every try fails and sets
+    /// the failure again. The record then stands with a sentence that does not say it is retrying.
+    @Test func aWaitEndsAtItsTimeAlthoughEachTryFails() async throws {
         let store = SilentStore()
         try await store.start()
         defer { store.stop() }
 
         let rpm = player(store, reach: NetworkReach(probe: OutsideSwitch(answering: true)))
         rpm.trialAfter = { _ in .milliseconds(100) }
-        // Three tries first, at 0, 1 and 2 seconds, then trials until the time is up.
-        rpm.stillWaiting = 4.5
+        // The tries come at 0, 1 and 2 seconds; the time is up before the third.
+        rpm.stillWaiting = 1.8
         defer { rpm.stop() }
         let asked = { store.asked.filter { $0 == "t0" }.count }
 
         store.refuses("t0", with: 503)
         await rpm.play([track("t0")], from: 0, because: .somebodyAskedForIt)
 
-        try await until("the wait to end", within: .seconds(10)) { !rpm.silenceWhileWaiting }
+        try await until("the wait to end", within: .seconds(6)) { !rpm.silenceWhileWaiting }
         let after = asked()
-        try await Task.sleep(for: .milliseconds(800))
-        #expect(asked() == after, "a trial was made after the wait ended")
-        #expect(after > 4, "no trial was made")
-        #expect(rpm.failure == .store)
+        try await Task.sleep(for: .seconds(1.5))
+        #expect(asked() == after, "a try was made after the wait ended")
+        #expect(after == 3, "a start and two tries")
+        #expect(rpm.failure == .stoppedTrying)
         #expect(!rpm.isPlaying)
     }
 
@@ -325,7 +341,7 @@ struct PlayerRecoveryTests {
                          levelsClassical: false, classical: { _ in false }, cover: { _ in nil })
         rpm.measureAfter = { _ in .milliseconds(30) }
         var trials = 0
-        rpm.trialAfter = { _ in trials += 1; return .milliseconds(200) }
+        rpm.trialAfter = { _ in trials += 1; return .milliseconds(500) }
         defer { rpm.stop() }
 
         await rpm.play([track("t0")], from: 0, because: .somebodyAskedForIt)

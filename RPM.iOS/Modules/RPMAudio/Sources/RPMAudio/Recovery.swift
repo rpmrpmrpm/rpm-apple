@@ -16,8 +16,8 @@ import Foundation
 ///   host outside rpm answered (see `OutsideProbe`). The second is needed because the path stays
 ///   up on weak mobile reception, where nothing gets through.
 /// - When the network works and the tries are used up, rpm is the fault. The record is kept and
-///   tried again after waits that double each time, with jitter (``trialWait(after:share:)``), as
-///   a circuit breaker does: one trial request at a time tells whether rpm is back.
+///   tried ``rpmTrials`` more times, ``trialWait`` apart, and then stops with a sentence. It is not
+///   skipped: the next record would fail the same way.
 public enum Recovery {
 
     public enum Step: Equatable, Sendable {
@@ -26,7 +26,7 @@ public enum Recovery {
         /// The network works. Open the record again after this wait.
         case tryAgain(after: Duration)
         /// The network works and the tries are used up: rpm is the fault. Keep the record and try
-        /// it again when the next trial is due (``trialWait(after:share:)``).
+        /// it again when the next trial is due (``trialWait``), up to ``rpmTrials`` times.
         case waitForRpm
         /// Another go would fail the same way.
         case giveUp
@@ -45,22 +45,11 @@ public enum Recovery {
         return .tryAgain(after: wait(after: tries))
     }
 
-    /// The first wait before a trial while rpm is the fault, and the longest.
-    static let firstTrial: Double = 10
-    static let longestTrial: Double = 120
-
-    /// The wait before trial number `trials` (counted from 0) while rpm is the fault: 10 seconds,
-    /// doubled for each trial up to 120, of which a random part of the second half is left out.
-    /// This is "equal jitter" from Marc Brooker's "Exponential Backoff And Jitter" (AWS): it
-    /// spreads the trials of many phones that failed at the same moment, so rpm coming back is not
-    /// met by all of them at once.
-    ///
-    /// - Parameter share: a random number from 0 to 1. Passed in, so the rule can be tested.
-    public static func trialWait(after trials: Int, share: Double) -> Duration {
-        let doubled = firstTrial * pow(2, Double(min(max(trials, 0), 16)))
-        let ceiling = min(longestTrial, doubled)
-        return .seconds(ceiling / 2 + min(max(share, 0), 1) * ceiling / 2)
-    }
+    /// How many times a record is tried while rpm is the fault, after the tries, and how long
+    /// before each. With the tries at 0, 1 and 2 seconds, the record stops after about thirty
+    /// seconds: long enough for a short fault at rpm, short enough that nobody sits in silence.
+    public static let rpmTrials = 2
+    public static let trialWait: Duration = .seconds(10)
 
     /// What to do about a stored stream whose connection broke while the record plays
     /// (`TrackFeed.broken`).

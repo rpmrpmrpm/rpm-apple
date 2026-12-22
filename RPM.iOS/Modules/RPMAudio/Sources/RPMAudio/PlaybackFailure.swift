@@ -33,6 +33,9 @@ public enum PlaybackFailure: Sendable, Equatable {
     /// This is rpm failing right now and not an answer about the track, so waiting can fix it.
     case serverFault
 
+    /// The player tried the track for a while and stopped trying. Play tries again.
+    case stoppedTrying
+
     /// The request was accepted but no data ever arrived.
     case unreachable
 
@@ -136,8 +139,8 @@ public enum PlaybackFailure: Sendable, Equatable {
     public var passesOver: Bool {
         switch self {
         case .linkedGone, .linkedNeedsSignin, .linkedNotHere: return true
-        case .none, .offline, .timeout, .signedIn, .store, .serverFault, .unreachable, .dropped,
-             .notPlayable, .unknown: return false
+        case .none, .offline, .timeout, .signedIn, .store, .serverFault, .stoppedTrying,
+             .unreachable, .dropped, .notPlayable, .unknown: return false
         }
     }
 
@@ -161,8 +164,8 @@ public enum PlaybackFailure: Sendable, Equatable {
     public var blamesTheNetwork: Bool {
         switch self {
         case .offline, .timeout, .unreachable, .dropped: return true
-        case .none, .signedIn, .store, .serverFault, .notPlayable, .linkedGone, .linkedNeedsSignin,
-             .linkedNotHere, .unknown: return false
+        case .none, .signedIn, .store, .serverFault, .stoppedTrying, .notPlayable, .linkedGone,
+             .linkedNeedsSignin, .linkedNotHere, .unknown: return false
         }
     }
 
@@ -175,8 +178,8 @@ public enum PlaybackFailure: Sendable, Equatable {
     public var waitingCanFix: Bool {
         switch self {
         case .offline, .timeout, .unreachable, .dropped, .serverFault: return true
-        case .none, .signedIn, .store, .notPlayable, .linkedGone, .linkedNeedsSignin,
-             .linkedNotHere, .unknown: return false
+        case .none, .signedIn, .store, .stoppedTrying, .notPlayable, .linkedGone,
+             .linkedNeedsSignin, .linkedNotHere, .unknown: return false
         }
     }
 
@@ -198,6 +201,7 @@ public enum PlaybackFailure: Sendable, Equatable {
             return Loc.get("Linked_PlayNeedsSigninElsewhere", LinkedProvider.name(provider))
         case .linkedNotHere: return Loc.get("Linked_PlayNotHere")
         case .store, .unknown: return Loc.get("Rpm_Playback_Failed")
+        case .stoppedTrying: return Loc.get("Rpm_Playback_TryLater")
         }
     }
 }

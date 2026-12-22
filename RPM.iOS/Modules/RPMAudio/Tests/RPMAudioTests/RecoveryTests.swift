@@ -51,26 +51,17 @@ struct RecoveryTests {
     }
 
     /// The outside answers and the store keeps failing after three tries: rpm is the fault. The
-    /// record waits for rpm, with trials far apart (``Recovery/trialWait(after:share:)``), and
-    /// is not given up or skipped.
+    /// record is tried twice more, ten seconds apart, and is not skipped.
     @Test func aServerFaultWaitsForRpmAfterThreeTries() {
         let step = Recovery.step(networkCanFix: true, pathOnline: true, outsideAnswered: true, tries: 4)
         #expect(step == .waitForRpm)
     }
 
-    /// A trial while waiting for rpm waits twice as long each time, from 10 seconds up to 120,
-    /// and a random half of each wait is left out ("equal jitter"), so phones that failed at the
-    /// same moment do not all ask again at the same moment.
-    @Test func rpmTrialsWaitTwiceAsLongEachTimeWithJitter() {
-        #expect(Recovery.trialWait(after: 0, share: 0) == .seconds(5))
-        #expect(Recovery.trialWait(after: 0, share: 1) == .seconds(10))
-        #expect(Recovery.trialWait(after: 1, share: 1) == .seconds(20))
-        #expect(Recovery.trialWait(after: 2, share: 1) == .seconds(40))
-        #expect(Recovery.trialWait(after: 3, share: 1) == .seconds(80))
-        #expect(Recovery.trialWait(after: 4, share: 1) == .seconds(120))
-        #expect(Recovery.trialWait(after: 4, share: 0) == .seconds(60))
-        #expect(Recovery.trialWait(after: 60, share: 1) == .seconds(120))
-        #expect(Recovery.trialWait(after: 2, share: 0.5) == .seconds(30))
+    /// About thirty seconds in all: three tries at 0, 1 and 2 seconds, then two trials ten seconds
+    /// apart. Then the record stops with "Playback failed. Please try again later."
+    @Test func rpmIsTriedTwiceMoreTenSecondsApart() {
+        #expect(Recovery.rpmTrials == 2)
+        #expect(Recovery.trialWait == .seconds(10))
     }
 
     // ── a connection that broke while the record plays ──

@@ -1966,6 +1966,9 @@
 "Rpm_Album_Unordered" = "曲目顺序尚不可用。";
 "Rpm_Playback_Failed" = "播放失败。";
 
+/* Now playing status on the phone: the player tried the track for a while (rpm or the network kept failing) and stopped trying. Play tries again. */
+"Rpm_Playback_TryLater" = "播放失败。请稍后再试。";
+
 /* Now playing status: the track was accepted but nothing behind the head clip ever arrived. */
 "Rpm_Playback_Unreachable" = "曲目不可用，正在重试。";
 

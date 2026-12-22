@@ -372,7 +372,7 @@ public final class Player {
 
     /// The wait before trial number `n` (from 0) while rpm is the fault. Internal so a test can
     /// shorten it.
-    var trialAfter: (Int) -> Duration = { Recovery.trialWait(after: $0, share: .random(in: 0...1)) }
+    var trialAfter: (Int) -> Duration = { _ in Recovery.trialWait }
 
     /// What the record is being levelled by, for anything that wants to report it.
     public private(set) var levelling: NormalizeDecision = .none
@@ -1389,7 +1389,7 @@ public final class Player {
         // retrying is not true any more. Ended any other way, the record plays, or the person
         // paused or chose something else, and the sentence is theirs.
         if standsStill, !waits, [.unreachable, .dropped, .serverFault].contains(failure) {
-            failure = .store
+            failure = .stoppedTrying
             trouble = failure.said
         }
     }
@@ -1446,25 +1446,39 @@ public final class Player {
             await pickUpWhereItStopped()
 
         case .waitForRpm:
-            // **One trial at a time, far apart** (``Recovery/trialWait(after:share:)``). The first
-            // time rpm is the fault, the first trial is only given its time.
+            // **A few trials, then a sentence** (``Recovery/rpmTrials``, ``Recovery/trialWait``).
+            // The first time rpm is the fault, the first trial is only given its time.
             guard let due = wait?.nextTrial else {
                 wait?.nextTrial = .now.advanced(by: trialAfter(0))
                 return
             }
             guard due <= .now, let made = wait.map({ $0.trials + 1 }) else { return }
+            guard made <= Recovery.rpmTrials else { stopTrying(); return }
+
             wait?.trials = made
-            wait?.nextTrial = .now.advanced(by: trialAfter(made))
-            Self.log.notice("waiting for rpm: trial \(made)")
+            if made < Recovery.rpmTrials { wait?.nextTrial = .now.advanced(by: trialAfter(made)) }
+            Self.log.notice("rpm is the fault: trial \(made) of \(Recovery.rpmTrials)")
             await pickUpWhereItStopped()
 
-            // Apple's pages answered just before this trial, so a connection that failed is rpm's
-            // and not the phone's: "No internet connection." would not be true.
-            if waits, standsStill, current?.rpmId == rpmId, failure.blamesTheNetwork {
+            guard waits, standsStill, current?.rpmId == rpmId else { return }
+            if made == Recovery.rpmTrials {
+                stopTrying()
+            } else if failure.blamesTheNetwork {
+                // Apple's pages answered just before this trial, so a connection that failed is
+                // rpm's and not the phone's: "No internet connection." would not be true.
                 failure = .serverFault
                 trouble = failure.said
             }
         }
+    }
+
+    /// The record stops trying, at its place, with a sentence that asks to try again later. The
+    /// failure is one that waiting cannot fix, so the wait and its silence end; Play tries again
+    /// (``reopensWhatStopped()``).
+    private func stopTrying() {
+        failure = .stoppedTrying
+        trouble = failure.said
+        Self.log.notice("rpm is the fault: stopped trying")
     }
 
     /// The first position from `from` that can be played now: any of them while the
@@ -1713,7 +1727,10 @@ public final class Player {
     /// stood. Offline, that finds the next record on the phone, or reports that the phone
     /// is offline.
     private func reopensWhatStopped() -> Bool {
-        guard standsStill else { return false }
+        // Also a record that stopped trying: its sentence asks to try again, and Play is that.
+        let stoppedTrying = !starting && holding == .nothing && current != nil
+            && failure == .stoppedTrying
+        guard standsStill || stoppedTrying else { return false }
 
         // Somebody pressed Play: a failure from here is a new wait, with its own time and tries.
         wait = nil

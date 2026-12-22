@@ -55,6 +55,12 @@ struct PlaybackFailureTests {
         #expect(PlaybackFailure.serverFault.waitingCanFix)
     }
 
+    /// The player stopped trying. Nothing is tried again until the person presses Play.
+    @Test func aPlayerThatStoppedTryingWaitsForNothing() {
+        #expect(!PlaybackFailure.stoppedTrying.waitingCanFix)
+        #expect(!PlaybackFailure.stoppedTrying.passesOver)
+    }
+
     /// Without unwrapping, these would be read as `.unknown`. The client wraps the error thrown by
     /// the session, so the network error is one level down.
     @Test func aWrappedNetworkErrorIsStillANetworkError() {
@@ -76,7 +82,8 @@ struct PlaybackFailureTests {
 
     /// Every failure that is shown has a message. An empty error line is worse than no line.
     @Test(arguments: [PlaybackFailure.offline, .timeout, .signedIn, .store,
-                      .unreachable, .dropped, .notPlayable, .unknown, .serverFault])
+                      .unreachable, .dropped, .notPlayable, .unknown, .serverFault,
+                      .stoppedTrying])
     func everyFailureWorthSayingHasASentence(failure: PlaybackFailure) {
         #expect(failure.said?.isEmpty == false)
     }
@@ -84,7 +91,8 @@ struct PlaybackFailureTests {
     /// Messages must not contain em or en dashes. Such a dash is easy to add by copying text from
     /// a comment.
     @Test(arguments: [PlaybackFailure.offline, .timeout, .signedIn, .store,
-                      .unreachable, .dropped, .notPlayable, .unknown, .serverFault])
+                      .unreachable, .dropped, .notPlayable, .unknown, .serverFault,
+                      .stoppedTrying])
     func noSentenceCarriesADash(failure: PlaybackFailure) {
         let said = failure.said ?? ""
         #expect(!said.contains("—"))
