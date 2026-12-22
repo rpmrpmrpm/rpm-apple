@@ -7,6 +7,12 @@ public struct CanonicalCopy: Sendable, Equatable {
     /// Lower-case hex.
     public let sha256: String
     public let size: Int64
+
+    public init(url: URL, sha256: String, size: Int64) {
+        self.url = url
+        self.sha256 = sha256
+        self.size = size
+    }
 }
 
 /// The encoder delay and padding of an MP3, in samples, as AVFoundation reports them for the frames it
