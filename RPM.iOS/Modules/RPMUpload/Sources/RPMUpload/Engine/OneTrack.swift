@@ -86,10 +86,6 @@ extension UploadEngine {
         let ext = made.extension
         sizeInProgress = canonical.size
 
-        if let quota, !quota.unlimited, quota.usedBytes + canonical.size > quota.quotaBytes {
-            throw StorageFull(needed: canonical.size)
-        }
-
         let tags = prepared.tags
         current = UploadSnapshot.Current(trackId: id, title: Self.filled(tags.text(.title)) ?? current?.title,
                                          artist: Self.filled(tags.text(.artist)) ?? current?.artist,
@@ -114,6 +110,11 @@ extension UploadEngine {
                 holdings.add(rpmId: known, sha256: canonical.sha256, copy: copy, song: nil)
             }
             return
+        }
+
+        // After the check above: a track the account holds takes no room, so a full account still finds it.
+        if let quota, !quota.unlimited, quota.usedBytes + canonical.size > quota.quotaBytes {
+            throw StorageFull(needed: canonical.size)
         }
 
         // Kept before init, so a track stopped between init and complete is sent again under the same id.

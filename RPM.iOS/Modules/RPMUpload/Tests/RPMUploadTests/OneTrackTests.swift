@@ -268,6 +268,21 @@ private func arrival(_ rig: Rig, _ id: UInt64 = 1, track: Int = 1) -> QueuedTrac
     #expect(rig.stored().neededBytes == 3)
 }
 
+@Test func aFullAccountStillFindsATrackItHolds() async throws {
+    let rig = Rig()
+    rig.queue([arrival(rig)])
+    rig.cloud.on.change {
+        $0.ownTracks = { [stored("there")] }
+        $0.quota = { .used(100, of: 100) }
+    }
+
+    await rig.run()
+
+    #expect(done(state(rig))?.rpmId == "there")
+    #expect(done(state(rig))?.known == true)
+    #expect(rig.stored().neededBytes == nil)
+}
+
 @Test func treatsAnUnlimitedAccountAsHavingRoom() async throws {
     let rig = Rig()
     rig.queue([arrival(rig)])
