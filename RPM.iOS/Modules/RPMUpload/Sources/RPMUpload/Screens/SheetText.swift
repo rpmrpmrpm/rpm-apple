@@ -16,6 +16,13 @@ public enum SheetText {
         return Loc.get("Upload_SizeLeft", done, total, time(secondsLeft))
     }
 
+    /// The storage that a full store shows: the upload's quota, else the account's. The upload's is
+    /// never older than the account's, because the app passes every quota it reads to the upload, and
+    /// the upload also reads the quota itself when the store is full.
+    public static func storeQuota(_ s: UploadSnapshot, account: CloudQuota?) -> CloudQuota? {
+        s.quota ?? account
+    }
+
     /// A time left in whole minutes, rounded up, at least one: "35 minutes", "3 hours, 10 minutes".
     public static func time(_ seconds: Double) -> String {
         let minutes = max(1, Int((seconds / 60).rounded(.up)))

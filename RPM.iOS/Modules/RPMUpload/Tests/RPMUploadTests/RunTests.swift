@@ -99,6 +99,24 @@ private func isBlob(_ address: URL) -> Bool { address.lastPathComponent == "blob
     #expect(await engine.snapshot().phase == .finished)
 }
 
+@Test func aQuotaReadThatFailsKeepsTheQuotaTheUploadKnew() async throws {
+    let rig = Rig()
+    rig.queue([song(rig, 1)])
+    let engine = rig.engine()
+    await engine.quotaChanged(.used(5, of: 100))
+    rig.cloud.on.change { $0.quota = { throw RPMError.status(503) } }
+    // The run reads the quota before its first track. The track starts after that read.
+    let shownDuringTrack = Locked<CloudQuota?>(nil)
+    rig.cloud.on.change { $0.beginUpload = { _ in
+        shownDuringTrack.value = await engine.snapshot().quota
+        return .upload()
+    } }
+
+    await rig.run(engine)
+
+    #expect(shownDuringTrack.value == .used(5, of: 100))
+}
+
 // ── pause, stop and sign-out ──
 
 @Test func pauseCancelsTheBlobPutAndKeepsTheTrackWaiting() async throws {

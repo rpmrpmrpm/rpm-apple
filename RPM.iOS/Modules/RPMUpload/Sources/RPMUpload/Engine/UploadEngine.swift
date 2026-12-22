@@ -473,9 +473,12 @@ public actor UploadEngine {
         holdDoneTracks()
         coversDone = []
         try await checkpoint(betweenTracks: false)
-        quota = try? await cloud.quota()
+        // A read that fails keeps the quota known before it. The run then goes on as if there is
+        // room: the server refuses the track if the store is still full.
+        let read = try? await cloud.quota()
+        if let read { quota = read }
         if let needed = queue.neededBytes {
-            if let quota, !Self.hasRoom(quota, for: needed) { throw StorageFull(needed: needed) }
+            if let read, !Self.hasRoom(read, for: needed) { throw StorageFull(needed: needed) }
             queue.neededBytes = nil
             store.save(queue)
         }

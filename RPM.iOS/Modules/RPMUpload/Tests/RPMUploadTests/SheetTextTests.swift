@@ -66,3 +66,15 @@ private func failed(_ n: Int, _ reason: String, permanent: Bool) -> [UploadSnaps
     #expect(groups.first?.titles == [])
     #expect(groups.first?.title == Loc.get("Upload_ReasonCount", Loc.get("Cloud_FailUnknown"), "1"))
 }
+
+@Test func aFullStoreShowsTheUploadsQuotaBeforeTheAccounts() {
+    let account = CloudQuota.used(400, of: 100_000)
+    let upload = CloudQuota.used(100_000, of: 100_000)
+    var s = snapshot(sent: 0, left: 0)
+
+    #expect(SheetText.storeQuota(s, account: account) == account)
+    s = UploadSnapshot(phase: .storageFull, total: 10, uploaded: 4, known: 0, failed: [], current: nil, sentBytes: 0,
+                       bytesLeft: 0, quota: upload, continuing: false, overMobileData: false, source: .library)
+    #expect(SheetText.storeQuota(s, account: account) == upload)
+    #expect(SheetText.storeQuota(s, account: nil) == upload)
+}

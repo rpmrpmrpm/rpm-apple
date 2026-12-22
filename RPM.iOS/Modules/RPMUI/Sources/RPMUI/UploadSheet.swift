@@ -23,8 +23,8 @@ public struct UploadSheet: View {
     @State private var held: UploadSnapshot?
 
     /// - Parameters:
-    ///   - quota: the account's storage, for the full store. The snapshot's quota is used while this
-    ///     is nil.
+    ///   - quota: the account's storage, for the full store while the upload has no quota of its own.
+    ///     See ``SheetText/storeQuota(_:account:)``.
     ///   - getStorage: opens the supporter sheet. The sheet closes first.
     ///   - choose: opens the picker, to choose what to upload when the store is full. Nil hides the key.
     ///   - showCollection: shows the collection. The sheet closes first.
@@ -198,7 +198,7 @@ public struct UploadSheet: View {
     // ── a full store ──
 
     private var storageFull: some View {
-        let quota = quota ?? s.quota
+        let quota = SheetText.storeQuota(s, account: quota)
         let waiting = max(0, s.total - s.uploaded - s.known - s.failed.count)
 
         return VStack(alignment: .leading, spacing: 0) {
