@@ -1,0 +1,555 @@
+import Foundation
+import Testing
+import RPMKit
+import RPMMedia
+@testable import RPMUpload
+
+// The run around the tracks: the listing, storage full, pause and stop, the network and the permit,
+// sign-out, play counts, fingerprint reports, playlists and the snapshots the screens read.
+
+private func state(_ rig: Rig, _ id: String) -> TrackState? {
+    rig.stored().tracks.first { $0.id == id }?.state
+}
+
+private func done(_ state: TrackState?) -> DoneTrack? {
+    if case .done(let track) = state { return track }
+    return nil
+}
+
+/// A song with audio of its own, on the record named, so no two songs are the same track.
+private func song(_ rig: Rig, _ id: UInt64, album: String = "Arrival", track: Int? = nil, plays: Int = 0,
+                  lastPlayedAt: Int64 = 0) -> QueuedTrack {
+    let number = track ?? Int(id)
+    var queued = libraryTrack(id, title: "Song \(id)", album: album, track: number, plays: plays)
+    queued.facts?.lastPlayedAt = lastPlayedAt
+    rig.reader.set(queued.id) { $0.tags = onArrival(number, album: album, title: "Song \(id)") }
+    rig.media.copies.change { $0[queued.name] = (Data([UInt8(id)]), String(repeating: String(id % 10), count: 64)) }
+    return queued
+}
+
+/// A song this queue finished earlier under the given rpm id.
+private func finished(_ rig: Rig, _ id: UInt64, rpmId: String) -> QueuedTrack {
+    var queued = song(rig, id)
+    queued.rpmId = rpmId
+    queued.state = .done(DoneTrack(rpmId: rpmId, sha256: String(repeating: "f", count: 64), known: false,
+                                   copy: StoredCopy(rpmId: rpmId, release: "abba|arrival", track: Int(id), disc: 0),
+                                   song: nil, playsSent: true))
+    return queued
+}
+
+private func isBlob(_ address: URL) -> Bool { address.lastPathComponent == "blob" }
+
+// ── the listing and the quota ──
+
+@Test func waitsAndAsksAgainWhenTheListingCannotBeRead() async throws {
+    let rig = Rig()
+    rig.queue([song(rig, 1)])
+    let engine = rig.engine()
+    let asks = Locked(0)
+    let phases = Locked<[UploadSnapshot.Phase]>([])
+    rig.cloud.on.change {
+        $0.ownTracks = {
+            let ask = asks.change { $0 += 1; return $0 }
+            if ask > 1 {
+                let phase = await engine.snapshot().phase
+                phases.change { $0.append(phase) }
+            }
+            if ask <= 2 { throw RPMError.status(503) }
+            return []
+        }
+    }
+
+    await rig.run(engine)
+
+    #expect(Array(rig.log.all.prefix(3)) == ["ownTracks", "ownTracks", "ownTracks"])
+    #expect(phases.value == [.waiting(.listing), .waiting(.listing)])
+    #expect(rig.sleeps.value == [.seconds(5), .seconds(10)])
+    #expect(done(state(rig, "library:1")) != nil)
+}
+
+@Test func stopsTheRunWhenStorageIsFullAndLeavesTheRestWaiting() async throws {
+    let rig = Rig()
+    rig.queue([song(rig, 1), song(rig, 2)])
+    rig.cloud.on.change { $0.quota = { .used(100, of: 100) } }
+
+    let engine = await rig.run()
+
+    #expect(await engine.snapshot().phase == .storageFull)
+    #expect(rig.stored().tracks.allSatisfy { $0.state == .waiting })
+    #expect(rig.stored().neededBytes == 1)
+    #expect(rig.cloud.inits.value.isEmpty)
+}
+
+@Test func continuesByItselfWhenAQuotaAnswerHasRoom() async throws {
+    let rig = Rig()
+    rig.queue([song(rig, 1), song(rig, 2)])
+    rig.cloud.on.change { $0.quota = { .used(100, of: 100) } }
+    let engine = await rig.run()
+
+    await engine.quotaChanged(.used(100, of: 100))
+    await engine.settled()
+    #expect(await engine.snapshot().phase == .storageFull)
+
+    rig.cloud.on.change { $0.quota = { .room } }
+    await engine.quotaChanged(.room)
+    await engine.settled()
+
+    #expect(rig.stored().tracks.allSatisfy { done($0.state) != nil })
+    #expect(rig.stored().neededBytes == nil)
+    #expect(await engine.snapshot().phase == .finished)
+}
+
+// ── pause, stop and sign-out ──
+
+@Test func pauseCancelsTheBlobPutAndKeepsTheTrackWaiting() async throws {
+    let rig = Rig()
+    rig.queue([song(rig, 1)])
+    let engine = rig.engine()
+    let paused = Locked(false)
+    rig.transfers.handler.value = { address in
+        guard isBlob(address), !paused.value else { return }
+        paused.value = true
+        await engine.pause()
+        try Task.checkCancellation()
+    }
+
+    await rig.run(engine)
+
+    #expect(await engine.snapshot().phase == .paused(.person))
+    #expect(state(rig, "library:1") == .waiting)
+    #expect(rig.cloud.completes.value.isEmpty)
+    #expect(rig.stored().pausedByPerson)
+
+    await engine.resume()
+    await engine.settled()
+
+    #expect(done(state(rig, "library:1")) != nil)
+    #expect(rig.cloud.inits.value.count == 2)
+    #expect(rig.log.all.filter { $0 == "PUT https://s/blob sum" }.count == 1)
+    #expect(!rig.stored().pausedByPerson)
+}
+
+@Test func aCompleteThatAnsweredIsKeptWhenPauseArrivesDuringIt() async throws {
+    let rig = Rig()
+    rig.queue([song(rig, 1), song(rig, 2)])
+    let engine = rig.engine()
+    rig.cloud.on.change {
+        $0.completeUpload = { _ in
+            await engine.pause()
+            return .room
+        }
+    }
+
+    await rig.run(engine)
+
+    #expect(done(state(rig, "library:1")) != nil)
+    #expect(state(rig, "library:2") == .waiting)
+    #expect(rig.cloud.inits.value.count == 1)
+    #expect(await engine.snapshot().phase == .paused(.person))
+}
+
+@Test func aResumeWhileThePausedRunEndsStartsItAgain() async throws {
+    let rig = Rig()
+    rig.queue([song(rig, 1, plays: 4), song(rig, 2)])
+    let engine = rig.engine()
+    let paused = Locked(false)
+    rig.transfers.handler.value = { address in
+        guard isBlob(address), rig.cloud.completes.value.count == 1, !paused.value else { return }
+        paused.value = true
+        await engine.pause()
+        try Task.checkCancellation()
+    }
+    // The paused run sends the play counts on its way out; the person resumes during that call.
+    rig.cloud.on.change { $0.sendPlays = { await engine.resume() } }
+
+    await rig.run(engine)
+
+    #expect(rig.stored().tracks.allSatisfy { done($0.state) != nil })
+    #expect(await engine.snapshot().phase == .finished)
+}
+
+@Test func aSystemPauseResumesByItselfInTheForeground() async throws {
+    let rig = Rig()
+    rig.queue([song(rig, 1)])
+    let engine = rig.engine()
+    let paused = Locked(false)
+    rig.transfers.handler.value = { address in
+        guard isBlob(address), !paused.value else { return }
+        paused.value = true
+        await engine.systemPause()
+        try Task.checkCancellation()
+    }
+
+    await rig.run(engine)
+    #expect(await engine.snapshot().phase == .paused(.system))
+    #expect(!rig.stored().pausedByPerson)
+
+    await engine.setPermit(false)
+    await engine.setPermit(true)
+    await engine.settled()
+
+    #expect(done(state(rig, "library:1")) != nil)
+}
+
+@Test func stopDropsWhatHasNotStartedAndKeepsWhatIsInTheCloud() async throws {
+    let rig = Rig()
+    rig.queue([song(rig, 1), song(rig, 2), song(rig, 3)])
+    let engine = rig.engine()
+    let blobs = Locked(0)
+    rig.transfers.handler.value = { address in
+        guard isBlob(address), blobs.change({ $0 += 1; return $0 }) == 2 else { return }
+        await engine.stop()
+        try Task.checkCancellation()
+    }
+
+    await rig.run(engine)
+
+    #expect(rig.stored().tracks.map(\.id) == ["library:1"])
+    #expect(done(state(rig, "library:1")) != nil)
+    #expect(rig.cloud.completes.value.count == 1)
+    #expect(rig.log.all.filter { $0 == "PUT https://s/blob sum" }.count == 1)
+    #expect(await engine.snapshot().phase == .finished)
+}
+
+@Test func endWaitsForTheRunAndNothingIsSentAfterIt() async throws {
+    let rig = Rig()
+    rig.queue([song(rig, 1), song(rig, 2)])
+    let engine = rig.engine()
+    let ending = Locked<Task<Void, Never>?>(nil)
+    rig.transfers.handler.value = { address in
+        guard isBlob(address), ending.value == nil else { return }
+        ending.value = Task { await engine.end() }
+        try await Task.sleep(for: .seconds(30))
+    }
+    await engine.setPermit(true)
+    await engine.start()
+
+    await (try await value { ending.value }).value
+    let sent = rig.log.all.count
+    await engine.start()
+    await engine.resume()
+    await engine.tryAgain()
+    await engine.add([song(rig, 3)], playlists: [])
+    try await Task.sleep(for: .milliseconds(50))
+
+    #expect(rig.log.all.count == sent)
+    #expect(!rig.log.all.contains("PUT https://s/blob sum"))
+    #expect(rig.cloud.completes.value.isEmpty)
+    #expect(rig.stored().tracks.map(\.id) == ["library:1", "library:2"])
+    #expect(rig.stored().tracks.allSatisfy { $0.state == .waiting })
+}
+
+@Test func aTrackStoppedBetweenInitAndCompleteKeepsItsIdOnTheNextRun() async throws {
+    let rig = Rig()
+    rig.queue([song(rig, 1)])
+    let first = rig.engine()
+    let ending = Locked<Task<Void, Never>?>(nil)
+    rig.cloud.on.change {
+        $0.completeUpload = { _ in
+            ending.value = Task { await first.end() }
+            while !(await first.hasEnded) { await Task.yield() }
+            throw URLError(.networkConnectionLost)
+        }
+    }
+    await first.setPermit(true)
+    await first.start()
+    await (try await value { ending.value }).value
+
+    let firstId = try #require(rig.cloud.inits.value.first?.rpmId)
+    #expect(rig.stored().tracks[0].rpmId == firstId)
+    #expect(state(rig, "library:1") == .waiting)
+
+    rig.cloud.on.change {
+        $0.completeUpload = { _ in .room }
+        $0.beginUpload = { _ in .challenge(nonce: Data([1]), ranges: [ByteRange(offset: 0, length: 1)]) }
+    }
+    await rig.run()
+
+    #expect(rig.cloud.inits.value.count == 2)
+    #expect(rig.cloud.inits.value[1].rpmId == firstId)
+    #expect(done(state(rig, "library:1"))?.rpmId == firstId)
+}
+
+// ── the network and the permit ──
+
+private let mobileData = Reach(isOnline: true, costsData: true, isConstrained: false)
+
+@Test func waitsForWiFiWhenMobileDataIsOff() async throws {
+    let rig = Rig()
+    rig.queue([song(rig, 1)])
+    rig.network.set(mobileData)
+    let engine = rig.engine()
+    await engine.setPermit(true)
+    await engine.start()
+
+    try await until(engine) { $0.phase == .waiting(.wifi) }
+    #expect(rig.cloud.inits.value.isEmpty)
+
+    rig.network.set(.freely)
+    await engine.settled()
+
+    #expect(done(state(rig, "library:1")) != nil)
+    #expect(rig.transfers.mobile.value.allSatisfy { !$0 })
+}
+
+@Test func goesOnMobileDataWhenTheSwitchIsOn() async throws {
+    let rig = Rig()
+    rig.queue([song(rig, 1)])
+    rig.network.set(mobileData)
+    let engine = rig.engine()
+    await engine.setPermit(true)
+    await engine.start()
+    try await until(engine) { $0.phase == .waiting(.wifi) }
+
+    await engine.setOverMobileData(true)
+    await engine.settled()
+
+    #expect(done(state(rig, "library:1")) != nil)
+    #expect(!rig.transfers.mobile.value.isEmpty)
+    #expect(rig.transfers.mobile.value.allSatisfy { $0 })
+    #expect(rig.stored().overMobileData)
+}
+
+@Test func doesNotSpendATryWhileOffline() async throws {
+    let rig = Rig()
+    rig.queue([song(rig, 1)])
+    let engine = rig.engine()
+    let drops = Locked(0)
+    rig.transfers.handler.value = { address in
+        guard isBlob(address), drops.value < 3 else { return }
+        drops.change { $0 += 1 }
+        rig.network.set(.away)
+        throw TransferError.interrupted("The network connection was lost.")
+    }
+    await engine.setPermit(true)
+    await engine.start()
+
+    for drop in 1...3 {
+        try await until(engine) { $0.phase == .waiting(.network) && drops.value == drop }
+        rig.network.set(.freely)
+    }
+    await engine.settled()
+
+    #expect(done(state(rig, "library:1")) != nil)
+    #expect(rig.reader.prepares.value.count == 4)
+}
+
+@Test func finishesTheCurrentTrackWithoutAPermitButStartsNoOther() async throws {
+    let rig = Rig()
+    rig.queue([song(rig, 1), song(rig, 2)])
+    let engine = rig.engine()
+    rig.cloud.on.change {
+        $0.beginUpload = { _ in
+            await engine.setPermit(false)
+            return .upload()
+        }
+    }
+    await engine.setPermit(true)
+    await engine.start()
+
+    try await until(engine) { $0.phase == .waiting(.foreground) }
+    #expect(done(state(rig, "library:1")) != nil)
+    #expect(rig.log.all.contains("renditionStored 128"))
+    #expect(state(rig, "library:2") == .waiting)
+    #expect(rig.cloud.inits.value.count == 1)
+
+    await engine.setPermit(true)
+    await engine.settled()
+    #expect(done(state(rig, "library:2")) != nil)
+}
+
+// ── what goes along with the tracks ──
+
+@Test func sendsPlaysAsTotalsUnderTheMusicAppDeviceAfterEachAlbum() async throws {
+    let rig = Rig()
+    rig.queue([song(rig, 1, plays: 5), song(rig, 2, plays: 2), song(rig, 3, album: "Voulez-Vous", track: 1, plays: 7)])
+
+    await rig.run()
+
+    let sent = rig.cloud.plays.value
+    #expect(sent.map(\.deviceId) == ["import:music-app:library", "import:music-app:library"])
+    #expect(sent.first?.rows == [TrackPlaysEntry(rpmId: "new-id-1", plays: 5, lastPlayedAt: 0),
+                                 TrackPlaysEntry(rpmId: "new-id-2", plays: 2, lastPlayedAt: 0)])
+    #expect(sent.last?.rows == [TrackPlaysEntry(rpmId: "new-id-3", plays: 7, lastPlayedAt: 0)])
+    let log = rig.log.all
+    let thirdInit = log.indices.filter { log[$0] == "beginUpload" }[2]
+    #expect(try #require(log.firstIndex(of: "sendPlays 2")) < thirdInit)
+    #expect(rig.stored().tracks.allSatisfy { done($0.state)?.playsSent == true })
+}
+
+@Test func leavesOutALastPlayedDateInTheFuture() async throws {
+    let rig = Rig()
+    let now = Int64(rig.clock.date.value.timeIntervalSince1970)
+    rig.queue([song(rig, 1, plays: 3, lastPlayedAt: now + 3600), song(rig, 2, lastPlayedAt: now - 60)])
+
+    await rig.run()
+
+    #expect(rig.cloud.plays.value.flatMap(\.rows) == [TrackPlaysEntry(rpmId: "new-id-1", plays: 3, lastPlayedAt: 0),
+                                                      TrackPlaysEntry(rpmId: "new-id-2", plays: 0, lastPlayedAt: now - 60)])
+}
+
+@Test func sendsTheReportsEightToARequestAndTheRestWhenTheRunEnds() async throws {
+    let rig = Rig()
+    rig.queue((1...10).map { song(rig, UInt64($0)) })
+    rig.media.print.value = Fingerprint(text: "x", raw: Array(repeating: 1, count: 420), seconds: 200)
+
+    await rig.run()
+
+    #expect(rig.cloud.reports.value.map(\.count) == [8, 2])
+}
+
+@Test func createsEachPlaylistAfterItsTracksWithTheTracksThatMadeIt() async throws {
+    let rig = Rig()
+    let (one, two, three) = (song(rig, 1), song(rig, 2), song(rig, 3))
+    rig.reader.set(two.id) { $0.failure = MediaError(code: -1, message: "Invalid data found when processing input") }
+    rig.queue([one, two, three], playlists: [
+        QueuedPlaylist(sourceId: "p1", name: "Road", folder: [], members: [one.id, two.id, one.id], playlistId: nil,
+                       entries: []),
+        QueuedPlaylist(sourceId: "p2", name: "Kitchen", folder: ["Home"], members: [three.id], playlistId: nil,
+                       entries: []),
+        QueuedPlaylist(sourceId: "p3", name: "Party", folder: [], members: [three.id, one.id], playlistId: nil,
+                       entries: []),
+    ])
+    rig.cloud.on.change {
+        $0.ownPlaylists = { [
+            CloudPlaylist(playlistId: "twin", name: "kitchen (this phone)", trackIds: ["new-id-2"], folder: ["Home"],
+                          updatedAt: 3),
+            CloudPlaylist(playlistId: "mine", name: "Party", trackIds: ["x"], folder: [], updatedAt: 4),
+        ] }
+    }
+
+    await rig.run()
+
+    let puts = rig.cloud.playlistsPut.value
+    #expect(puts.map(\.playlist.name) == ["Road", "Party (this phone)"])
+    #expect(puts.map(\.playlist.trackIds) == [["new-id-1", "new-id-1"], ["new-id-2", "new-id-1"]])
+    #expect(puts.map(\.ifUnchangedSince) == [0, 0])
+    let playlists = rig.stored().playlists
+    #expect(playlists.map(\.playlistId) == [puts[0].playlist.playlistId, "twin", puts[1].playlist.playlistId])
+    #expect(playlists.map(\.entries) == [["new-id-1", "new-id-1"], ["new-id-2"], ["new-id-2", "new-id-1"]])
+    let log = rig.log.all
+    #expect(try #require(log.lastIndex(of: "completeUpload")) < (try #require(log.firstIndex(of: "putPlaylist Road"))))
+}
+
+@Test func fillsInAPlaylistItMadeWhileNobodyChangedIt() async throws {
+    let rig = Rig()
+    let (first, second) = (finished(rig, 1, rpmId: "r1"), song(rig, 2))
+    rig.queue([first, second], playlists: [
+        QueuedPlaylist(sourceId: "p1", name: "Road", folder: [], members: [second.id, first.id], playlistId: "pl-1",
+                       entries: ["r1"]),
+    ])
+    rig.cloud.on.change {
+        $0.ownPlaylists = { [CloudPlaylist(playlistId: "pl-1", name: "Road trip", trackIds: ["r1"], folder: ["Cars"],
+                                           updatedAt: 5)] }
+    }
+
+    await rig.run()
+
+    let puts = rig.cloud.playlistsPut.value
+    #expect(puts.count == 1)
+    #expect(puts.first?.playlist.trackIds == ["new-id-1", "r1"])
+    #expect(puts.first?.playlist.name == "Road trip")
+    #expect(puts.first?.playlist.folderChain == ["Cars"])
+    #expect(puts.first?.ifUnchangedSince == 5)
+    #expect(rig.stored().playlists.first?.entries == ["new-id-1", "r1"])
+}
+
+@Test func appendsToAPlaylistThePersonChanged() async throws {
+    let rig = Rig()
+    let (first, second) = (finished(rig, 1, rpmId: "r1"), song(rig, 2))
+    rig.queue([first, second], playlists: [
+        QueuedPlaylist(sourceId: "p1", name: "Road", folder: [], members: [second.id, first.id], playlistId: "pl-1",
+                       entries: ["r1"]),
+    ])
+    rig.cloud.on.change {
+        $0.ownPlaylists = { [CloudPlaylist(playlistId: "pl-1", name: "Road", trackIds: ["r1", "x"], updatedAt: 5)] }
+    }
+
+    await rig.run()
+
+    #expect(rig.cloud.playlistsPut.value.map(\.playlist.trackIds) == [["r1", "x", "new-id-1"]])
+    #expect(rig.stored().playlists.first?.entries == ["r1", "new-id-1"])
+}
+
+@Test func writesAPlaylistAgainOverAChangeMadeMeanwhile() async throws {
+    let rig = Rig()
+    let (first, second) = (finished(rig, 1, rpmId: "r1"), song(rig, 2))
+    rig.queue([first, second], playlists: [
+        QueuedPlaylist(sourceId: "p1", name: "Road", folder: [], members: [second.id, first.id], playlistId: "pl-1",
+                       entries: ["r1"]),
+    ])
+    let writes = Locked(0)
+    rig.cloud.on.change {
+        $0.ownPlaylists = { [CloudPlaylist(playlistId: "pl-1", name: "Road", trackIds: ["r1"], updatedAt: 5)] }
+        $0.putPlaylist = { _, _ in
+            guard writes.change({ $0 += 1; return $0 }) > 1 else {
+                throw PlaylistConflict(stored: CloudPlaylist(playlistId: "pl-1", name: "Road", trackIds: ["r1", "y"],
+                                                             updatedAt: 9), name: "Road")
+            }
+            return 10
+        }
+    }
+
+    await rig.run()
+
+    let puts = rig.cloud.playlistsPut.value
+    #expect(puts.map(\.playlist.trackIds) == [["new-id-1", "r1"], ["r1", "y", "new-id-1"]])
+    #expect(puts.map(\.ifUnchangedSince) == [5, 9])
+    #expect(rig.stored().playlists.first?.entries == ["r1", "new-id-1"])
+}
+
+// ── the person's controls and the snapshots ──
+
+@Test func tryAgainRequeuesOnlyFailuresThatMayPass() async throws {
+    let rig = Rig()
+    var mayPass = song(rig, 1)
+    mayPass.state = .failed(reason: "Cloud_FailUnknown", permanent: false)
+    var never = song(rig, 2)
+    never.state = .failed(reason: "Cloud_FailUnreadable", permanent: true)
+    rig.queue([mayPass, never])
+
+    let engine = await rig.run()
+    #expect(rig.cloud.inits.value.isEmpty)
+    #expect(await engine.snapshot().phase == .finished)
+
+    await engine.tryAgain()
+    await engine.settled()
+
+    #expect(done(state(rig, mayPass.id)) != nil)
+    #expect(state(rig, never.id) == .failed(reason: "Cloud_FailUnreadable", permanent: true))
+}
+
+@Test func addArrangesTheTracksAndStartsTheRun() async throws {
+    let rig = Rig()
+    let engine = rig.engine()
+    await engine.setPermit(true)
+    let (quiet, loved) = (song(rig, 1), song(rig, 2, plays: 9))
+
+    await engine.add([quiet, loved, quiet], playlists: [])
+    await engine.settled()
+
+    #expect(rig.stored().tracks.map(\.id) == [loved.id, quiet.id])
+    #expect(rig.stored().tracks.allSatisfy { done($0.state) != nil })
+    #expect(await engine.snapshot().continuing == false)
+}
+
+@Test func aScreenThatAppearsLaterReadsTheCurrentSnapshot() async throws {
+    let rig = Rig()
+    rig.queue([song(rig, 1), song(rig, 2)])
+    let engine = await rig.run()
+
+    let now = await engine.snapshot()
+    #expect(now.phase == .finished)
+    #expect(now.total == 2)
+    #expect(now.uploaded == 2)
+    #expect(now.known == 0)
+    #expect(now.failed.isEmpty)
+    #expect(now.current == nil)
+    #expect(now.sentBytes == 2)
+    #expect(now.bytesLeft == 0)
+    #expect(now.quota == .room)
+    #expect(now.continuing)
+
+    var later = engine.snapshots.makeAsyncIterator()
+    #expect(await later.next() == now)
+}

@@ -1,5 +1,6 @@
 import CryptoKit
 import Foundation
+import os
 import RPMKit
 import RPMMedia
 
@@ -29,22 +30,26 @@ extension UploadEngine {
     static let addressAsks = 3
 
     /// Uploads one track, with up to three tries. A failure the same bytes would meet again fails the track
-    /// at once. A failure while the phone is offline uses no try: the track waits for the network.
-    /// Throws `StorageFull` or `CancellationError`; every other failure is written to the track.
+    /// at once. A failure while the network does not allow uploads uses no try: the next checkpoint waits.
+    /// Throws `StorageFull` or `Halted`; every other failure is written to the track.
     func uploadWithTries(_ id: String) async throws {
         var attempt = 1
         while true {
+            try haltIfWanted()
             do {
                 try await uploadOne(id)
                 return
+            } catch let halted as Halted {
+                throw halted
             } catch is CancellationError {
-                throw CancellationError()
+                // Only a halt cancels a PUT. One taken back before the run saw it costs no try.
+                try haltIfWanted()
             } catch let full as StorageFull {
                 throw full
             } catch let failure where Self.meansStorageFull(failure) {
                 throw StorageFull(needed: sizeInProgress ?? 0)
-            } catch let failure where Self.isNetwork(failure) && !network.now.isOnline {
-                try await waitForNetwork()
+            } catch let failure where Self.isNetwork(failure) && blocker(betweenTracks: false) != nil {
+                // Says nothing about the track.
             } catch {
                 let (key, permanent) = Failure.classify(Self.words(of: error))
                 if permanent || attempt >= Self.tries {
@@ -54,14 +59,6 @@ extension UploadEngine {
                 attempt += 1
             }
         }
-    }
-
-    /// Returns when the phone is online again.
-    func waitForNetwork() async throws {
-        let changes = network.changes
-        if network.now.isOnline { return }
-        for await reach in changes where reach.isOnline { return }
-        throw CancellationError()
     }
 
     private func uploadOne(_ id: String) async throws {
@@ -88,6 +85,9 @@ extension UploadEngine {
         }
 
         let tags = prepared.tags
+        current = UploadSnapshot.Current(trackId: id, title: Self.filled(tags.text(.title)) ?? current?.title,
+                                         artist: Self.filled(tags.text(.artist)) ?? current?.artist,
+                                         stage: .preparing, fraction: 0)
         let release = Release.of(albumArtist: tags.text(.albumArtist), artist: tags.text(.artist), album: tags.text(.album))
         let position = (track: max(0, tags.whole(.trackNumber)), disc: max(0, tags.whole(.discNumber)))
         let song = Self.songKey(tags)
@@ -100,7 +100,7 @@ extension UploadEngine {
                                                ownId: queued.rpmId ?? tags.text(.rpmId))
             ?? holdings.sameSong(title: tags.text(.title), artist: tags.text(.artist), album: tags.text(.album),
                                  duration: tags.real(.durationSeconds)),
-            try await cloud.verify([known])[known] == true {
+            try await verified(known) {
             let copy = StoredCopy(rpmId: known, release: release, track: position.track, disc: position.disc)
             change(id) { $0.state = .done(DoneTrack(rpmId: known, sha256: canonical.sha256, known: true, copy: copy,
                                                     song: song, playsSent: false)) }
@@ -122,6 +122,7 @@ extension UploadEngine {
                                  artist: tags.text(.artist), album: tags.text(.album), relativePath: path)
         try await send(request, sidecar: sidecar, canonical: canonical)
 
+        try await checkpoint(betweenTracks: false)
         let nowSeconds = Int64(now().timeIntervalSince1970)
         let fromLibrary = queued.facts?.addedAt ?? 0
         let addedAt = fromLibrary > 0 && fromLibrary <= nowSeconds ? fromLibrary : nowSeconds
@@ -141,6 +142,11 @@ extension UploadEngine {
         await sendRenditions(of: canonical.url, rpmId: rpmId, folder: folder)
         await sendLoudness(of: canonical.url, rpmId: rpmId)
         await addReport(of: canonical.url, tags: tags)
+    }
+
+    private func verified(_ rpmId: String) async throws -> Bool {
+        try await checkpoint(betweenTracks: false)
+        return try await cloud.verify([rpmId])[rpmId] == true
     }
 
     /// The canonical copy. For MP3 frames both copies are made, without and with the encoder trims, and
@@ -165,14 +171,14 @@ extension UploadEngine {
     private func send(_ request: UploadInit, sidecar: URL, canonical: CanonicalCopy) async throws {
         for _ in 0..<Self.addressAsks {
             // Counted from the moment init is sent, which is no later than the moment the server signs.
+            try await checkpoint(betweenTracks: false)
             let asked = now()
             let slot = try await cloud.beginUpload(request)
             let usableUntil = asked.addingTimeInterval(TimeInterval(slot.expiresInSeconds) - Self.addressMargin)
             let usable = { [now] in now() < usableUntil }
 
             guard usable() else { continue }
-            try await transfers.put(sidecar, to: slot.sidecarUrl, contentType: "application/json", checksum: nil,
-                                    overMobileData: queue.overMobileData) { _ in }
+            try await transfer(sidecar, to: slot.sidecarUrl, contentType: "application/json", checksum: nil)
 
             switch slot.status {
             case .challenge:
@@ -180,6 +186,7 @@ extension UploadEngine {
                       let nonce = Data(base64Encoded: nonceText), let ranges = slot.ranges
                 else { throw IncompleteAnswer(description: "The upload challenge arrived incomplete.") }
                 let answers = try Challenge.answers(file: canonical.url, nonce: nonce, ranges: ranges)
+                try await checkpoint(betweenTracks: false)
                 try await cloud.prove(challengeId: challengeId, answers: answers)
                 return
             case .upload:
@@ -187,15 +194,47 @@ extension UploadEngine {
                     throw IncompleteAnswer(description: "The upload answer has no address for the audio.")
                 }
                 guard usable() else { continue }
-                try await transfers.put(canonical.url, to: blob, contentType: "application/octet-stream",
-                                        checksum: slot.checksumSha256, overMobileData: queue.overMobileData) { _ in }
+                try await sendAudio(canonical, to: blob, checksum: slot.checksumSha256)
                 return
             }
         }
         throw IncompleteAnswer(description: "The upload addresses expired before they could be used.")
     }
 
-    // ── best effort: none of these fails a track that is in the cloud ──
+    /// The blob PUT, with its progress in the snapshot.
+    private func sendAudio(_ canonical: CanonicalCopy, to address: URL, checksum: String?) async throws {
+        let (id, size) = (current?.trackId, canonical.size)
+        if let current {
+            self.current = UploadSnapshot.Current(trackId: current.trackId, title: current.title, artist: current.artist,
+                                                  stage: .uploading, fraction: 0)
+        }
+        blobSize = size
+        defer {
+            blobSize = nil
+            inFlight = 0
+        }
+        // Progress arrives on URLSession's queue. A step of less than 1% is not passed on.
+        let last = OSAllocatedUnfairLock(initialState: -1.0)
+        try await transfer(canonical.url, to: address, contentType: "application/octet-stream", checksum: checksum) {
+            [weak self] fraction in
+            let due = last.withLock { shown in
+                guard fraction - shown >= 0.01 || fraction >= 1 else { return false }
+                shown = fraction
+                return true
+            }
+            if due, let id { Task { await self?.progressed(id, fraction: fraction) } }
+        }
+        sentDone += size
+    }
+
+    private func progressed(_ id: String, fraction: Double) {
+        guard let size = blobSize, let current, current.trackId == id, fraction > current.fraction else { return }
+        self.current = UploadSnapshot.Current(trackId: id, title: current.title, artist: current.artist,
+                                              stage: .uploading, fraction: min(1, fraction))
+        inFlight = Int64(Double(size) * min(1, fraction))
+    }
+
+    // ── best effort: none of these fails a track that is in the cloud. A halt skips what is left. ──
 
     /// The record's cover, once per cover key per run.
     private func sendCover(_ cover: Picture?, tags: TrackTags, folder: URL) async {
@@ -205,11 +244,11 @@ extension UploadEngine {
         guard coversDone.insert(key).inserted else { return }
         do {
             let mime = TrackIds.normalizeMime(cover.mime)
+            try await checkpoint(betweenTracks: false)
             let address = try await cloud.artSlot(key: key, contentType: mime)
             let file = folder.appendingPathComponent("cover")
             try cover.data.write(to: file)
-            try await transfers.put(file, to: address, contentType: mime, checksum: nil,
-                                    overMobileData: queue.overMobileData) { _ in }
+            try await transfer(file, to: address, contentType: mime, checksum: nil)
         } catch {
             // Best effort.
         }
@@ -219,9 +258,11 @@ extension UploadEngine {
     private func sendRenditions(of canonical: URL, rpmId: String, folder: URL) async {
         do {
             let head = folder.appendingPathComponent("head.m4a")
+            try haltIfWanted()
             try await media.rendition(of: canonical, to: head, kilobits: Self.headKilobits, seconds: Self.headSeconds)
             try await sendRendition(head, rpmId: rpmId, rate: Self.headRate)
             let whole = folder.appendingPathComponent("rendition.m4a")
+            try haltIfWanted()
             try await media.rendition(of: canonical, to: whole, kilobits: Self.freeKilobits, seconds: 0)
             try await sendRendition(whole, rpmId: rpmId, rate: Self.freeKilobits)
         } catch {
@@ -230,16 +271,19 @@ extension UploadEngine {
     }
 
     private func sendRendition(_ file: URL, rpmId: String, rate: Int) async throws {
+        try await checkpoint(betweenTracks: false)
         let address = try await cloud.renditionSlot(rpmId: rpmId, rate: rate)
-        try await transfers.put(file, to: address, contentType: "audio/mp4", checksum: nil,
-                                overMobileData: queue.overMobileData) { _ in }
+        try await transfer(file, to: address, contentType: "audio/mp4", checksum: nil)
+        try await checkpoint(betweenTracks: false)
         try await cloud.renditionStored(rpmId: rpmId, rate: rate)
     }
 
     /// The loudness, so every app plays the track at the same level.
     private func sendLoudness(of canonical: URL, rpmId: String) async {
         do {
+            try haltIfWanted()
             if let reading = try await media.loudness(of: canonical) {
+                try await checkpoint(betweenTracks: false)
                 try await cloud.sendLoudness(rpmId: rpmId, lufs: reading.lufs, truePeak: reading.truePeak)
             }
         } catch {
@@ -249,7 +293,8 @@ extension UploadEngine {
 
     /// A report to rpm's recognition database that this audio is this song, sent in batches.
     private func addReport(of canonical: URL, tags: TrackTags) async {
-        guard let title = Self.filled(tags.text(.title)), let artist = Self.filled(tags.text(.artist)) else { return }
+        guard wanted == .run, let title = Self.filled(tags.text(.title)), let artist = Self.filled(tags.text(.artist))
+        else { return }
         do {
             let print = try await media.fingerprint(of: canonical)
             guard print.raw.count >= Self.minReportFrames, print.seconds > 0 else { return }
@@ -262,9 +307,10 @@ extension UploadEngine {
         if reports.count >= Self.reportBatch { await sendReports() }
     }
 
-    /// Sends every waiting report, a batch at a time. A batch that fails is dropped, not the tracks.
+    /// Sends every waiting report, a batch at a time. A batch that fails is dropped, not the tracks. It
+    /// does not wait: while the network does not allow it, or after sign-out, the reports stay for later.
     func sendReports() async {
-        while !reports.isEmpty {
+        while !reports.isEmpty, wanted != .ended, blocker(betweenTracks: false) == nil {
             let batch = Array(reports.prefix(Self.reportBatch))
             reports.removeFirst(batch.count)
             try? await cloud.reportFingerprints(batch)

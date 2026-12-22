@@ -38,7 +38,7 @@ private func arrival(_ rig: Rig, _ id: UInt64 = 1, track: Int = 1) -> QueuedTrac
         }
     }
 
-    await rig.engine().runForTesting()
+    await rig.run()
 
     #expect(steps(rig) == [
         "beginUpload", "PUT https://s/sidecar", "PUT https://s/blob sum", "completeUpload",
@@ -59,7 +59,7 @@ private func arrival(_ rig: Rig, _ id: UInt64 = 1, track: Int = 1) -> QueuedTrac
     rig.reader.set(song.id) { $0.cover = Picture(data: Data([1, 2]), mime: "image/png") }
     rig.queue([song])
 
-    await rig.engine().runForTesting()
+    await rig.run()
 
     let begun = try #require(rig.cloud.inits.value.first)
     #expect(begun.sha256 == String(repeating: "a", count: 64))
@@ -83,7 +83,7 @@ private func arrival(_ rig: Rig, _ id: UInt64 = 1, track: Int = 1) -> QueuedTrac
     let nonce = Data([7, 7])
     rig.cloud.on.change { $0.beginUpload = { _ in .challenge(nonce: nonce, ranges: [ByteRange(offset: 1, length: 2)]) } }
 
-    await rig.engine().runForTesting()
+    await rig.run()
 
     let expected = SHA256.hash(data: Data([7, 7, 2, 3])).map { String(format: "%02x", $0) }.joined()
     #expect(rig.cloud.proofs.value.map(\.answers) == [[expected]])
@@ -97,7 +97,7 @@ private func arrival(_ rig: Rig, _ id: UInt64 = 1, track: Int = 1) -> QueuedTrac
     rig.queue([arrival(rig)])
     rig.cloud.on.change { $0.ownTracks = { [stored("old-id")] } }
 
-    await rig.engine().runForTesting()
+    await rig.run()
 
     #expect(steps(rig) == ["verify old-id"])
     #expect(done(state(rig))?.rpmId == "old-id")
@@ -112,7 +112,7 @@ private func arrival(_ rig: Rig, _ id: UInt64 = 1, track: Int = 1) -> QueuedTrac
         $0.verify = { _ in ["old-id": false] }
     }
 
-    await rig.engine().runForTesting()
+    await rig.run()
 
     #expect(steps(rig).prefix(2) == ["verify old-id", "beginUpload"])
     #expect(done(state(rig))?.known == false)
@@ -123,7 +123,7 @@ private func arrival(_ rig: Rig, _ id: UInt64 = 1, track: Int = 1) -> QueuedTrac
     rig.queue([arrival(rig)])
     rig.cloud.on.change { $0.ownTracks = { [stored("best-of", album: "The Best of ABBA", track: 19)] } }
 
-    await rig.engine().runForTesting()
+    await rig.run()
 
     #expect(!steps(rig).contains { $0.hasPrefix("verify") })
     #expect(rig.cloud.inits.value.first?.rpmId == "new-id-1")
@@ -137,7 +137,7 @@ private func arrival(_ rig: Rig, _ id: UInt64 = 1, track: Int = 1) -> QueuedTrac
         $0.ownTracks = { [stored("best-of", album: "The Best of ABBA", track: 19), stored("on-arrival")] }
     }
 
-    await rig.engine().runForTesting()
+    await rig.run()
 
     #expect(steps(rig) == ["verify on-arrival"])
     #expect(done(state(rig))?.rpmId == "on-arrival")
@@ -148,7 +148,7 @@ private func arrival(_ rig: Rig, _ id: UInt64 = 1, track: Int = 1) -> QueuedTrac
     rig.queue([arrival(rig, track: 1)])
     rig.cloud.on.change { $0.ownTracks = { [stored("old-id", track: 7, title: "Tiger")] } }
 
-    await rig.engine().runForTesting()
+    await rig.run()
 
     #expect(!steps(rig).contains { $0.hasPrefix("verify") })
     #expect(done(state(rig))?.known == false)
@@ -161,7 +161,7 @@ private func arrival(_ rig: Rig, _ id: UInt64 = 1, track: Int = 1) -> QueuedTrac
         $0.ownTracks = { [stored("desktop", sha256: String(repeating: "d", count: 64), seconds: 200.6)] }
     }
 
-    await rig.engine().runForTesting()
+    await rig.run()
 
     #expect(steps(rig) == ["verify desktop"])
     #expect(done(state(rig))?.rpmId == "desktop")
@@ -172,7 +172,7 @@ private func arrival(_ rig: Rig, _ id: UInt64 = 1, track: Int = 1) -> QueuedTrac
     let rig = Rig()
     rig.queue([arrival(rig, 1), arrival(rig, 2)])
 
-    await rig.engine().runForTesting()
+    await rig.run()
 
     #expect(rig.cloud.inits.value.count == 1)
     #expect(steps(rig).filter { $0.hasPrefix("verify") } == ["verify new-id-1"])
@@ -186,7 +186,7 @@ private func arrival(_ rig: Rig, _ id: UInt64 = 1, track: Int = 1) -> QueuedTrac
     rig.reader.set(song.id) { $0.tags[.rpmId] = .text("0F8FAD5B-D9CB-469F-A165-70867728950E") }
     rig.queue([song])
 
-    await rig.engine().runForTesting()
+    await rig.run()
 
     #expect(rig.cloud.inits.value.first?.rpmId == "0f8fad5b-d9cb-469f-a165-70867728950e")
 }
@@ -202,7 +202,7 @@ private func arrival(_ rig: Rig, _ id: UInt64 = 1, track: Int = 1) -> QueuedTrac
         }
     }
 
-    await rig.engine().runForTesting()
+    await rig.run()
 
     #expect(savedAtInit.value == "new-id-1")
     #expect(rig.cloud.inits.value.first?.rpmId == "new-id-1")
@@ -211,7 +211,7 @@ private func arrival(_ rig: Rig, _ id: UInt64 = 1, track: Int = 1) -> QueuedTrac
     var song = arrival(again)
     song.rpmId = "kept-id"
     again.queue([song])
-    await again.engine().runForTesting()
+    await again.run()
     #expect(again.cloud.inits.value.first?.rpmId == "kept-id")
 }
 
@@ -225,7 +225,7 @@ private func arrival(_ rig: Rig, _ id: UInt64 = 1, track: Int = 1) -> QueuedTrac
     rig.media.copies.change { $0["Later.m4a"] = (Data([4, 5]), String(repeating: "b", count: 64)) }
     rig.queue([old, future])
 
-    await rig.engine().runForTesting()
+    await rig.run()
 
     #expect(rig.cloud.completes.value.map(\.addedAt) == [1_262_304_000, now])
 }
@@ -235,7 +235,7 @@ private func arrival(_ rig: Rig, _ id: UInt64 = 1, track: Int = 1) -> QueuedTrac
     rig.queue([arrival(rig)])
     rig.cloud.on.change { $0.quota = { .used(99_999_999, of: 100_000_000) } }
 
-    await rig.engine().runForTesting()
+    await rig.run()
 
     #expect(steps(rig).isEmpty)
     #expect(state(rig) == .waiting)
@@ -247,7 +247,7 @@ private func arrival(_ rig: Rig, _ id: UInt64 = 1, track: Int = 1) -> QueuedTrac
     rig.queue([arrival(rig)])
     rig.cloud.on.change { $0.quota = { .used(100, of: 50, unlimited: true) } }
 
-    await rig.engine().runForTesting()
+    await rig.run()
 
     #expect(done(state(rig)) != nil)
 }
@@ -257,7 +257,7 @@ private func arrival(_ rig: Rig, _ id: UInt64 = 1, track: Int = 1) -> QueuedTrac
     rig.queue([arrival(rig)])
     rig.cloud.on.change { $0.beginUpload = { _ in throw RPMError.refused(status: 402, reason: nil) } }
 
-    await rig.engine().runForTesting()
+    await rig.run()
 
     #expect(rig.cloud.inits.value.count == 1)
     #expect(state(rig) == .waiting)
@@ -269,7 +269,7 @@ private func arrival(_ rig: Rig, _ id: UInt64 = 1, track: Int = 1) -> QueuedTrac
     rig.queue([arrival(rig)])
     rig.media.failure.value = MediaError(code: -1_094_995_529, message: "Invalid data found when processing input")
 
-    await rig.engine().runForTesting()
+    await rig.run()
 
     #expect(state(rig) == .failed(reason: "Cloud_FailUnreadable", permanent: true))
     #expect(rig.media.canonicalCalls.value == 1)
@@ -285,7 +285,7 @@ private func arrival(_ rig: Rig, _ id: UInt64 = 1, track: Int = 1) -> QueuedTrac
         }
     }
 
-    await rig.engine().runForTesting()
+    await rig.run()
 
     #expect(rig.cloud.inits.value.count == 2)
     #expect(done(state(rig)) != nil)
@@ -299,7 +299,7 @@ private func arrival(_ rig: Rig, _ id: UInt64 = 1, track: Int = 1) -> QueuedTrac
     rig.media.copies.change { $0["Song.m4a"] = (Data([1, 2, 3]), String(repeating: "a", count: 64)) }
     rig.queue([gone, next])
 
-    await rig.engine().runForTesting()
+    await rig.run()
 
     #expect(state(rig, 0) == .failed(reason: "Cloud_FailUnknown", permanent: false))
     #expect(rig.reader.prepares.value.filter { $0 == gone.id }.count == 3)
@@ -318,7 +318,7 @@ private func arrival(_ rig: Rig, _ id: UInt64 = 1, track: Int = 1) -> QueuedTrac
         }
     }
 
-    await rig.engine().runForTesting()
+    await rig.run()
 
     #expect(rig.cloud.inits.value.count == 2)
     #expect(steps(rig).filter { $0.hasPrefix("PUT https://s/sidecar") || $0.hasPrefix("PUT https://s/blob") }
@@ -335,7 +335,7 @@ private func arrival(_ rig: Rig, _ id: UInt64 = 1, track: Int = 1) -> QueuedTrac
         $0.renditionStored = { _ in throw RPMError.status(500) }
     }
 
-    await rig.engine().runForTesting()
+    await rig.run()
 
     #expect(done(state(rig)) != nil)
     #expect(rig.cloud.inits.value.count == 1)
@@ -366,7 +366,7 @@ private func arrival(_ rig: Rig, _ id: UInt64 = 1, track: Int = 1) -> QueuedTrac
     rig.media.copies.change { $0["Second.m4a"] = (Data([5]), String(repeating: "e", count: 64)) }
     rig.queue([first, second, big])
 
-    await rig.engine().runForTesting()
+    await rig.run()
 
     #expect(rig.cloud.inits.value.count == 3)
     #expect(steps(rig).filter { $0 == "artSlot" }.count == 1)
@@ -376,7 +376,7 @@ private func arrival(_ rig: Rig, _ id: UInt64 = 1, track: Int = 1) -> QueuedTrac
     let rig = Rig()
     rig.queue([arrival(rig)])
 
-    await rig.engine().runForTesting()
+    await rig.run()
 
     let left = (try? FileManager.default.contentsOfDirectory(atPath: rig.work.path)) ?? []
     #expect(left.isEmpty)
@@ -394,7 +394,7 @@ private func arrival(_ rig: Rig, _ id: UInt64 = 1, track: Int = 1) -> QueuedTrac
     rig.reader.set(song.id) { $0.audio = { _ in .file(fixtures.appendingPathComponent("aac.m4a"), extension: ".m4a") } }
     rig.queue([song])
 
-    await rig.engine(media: MediaModule.shared).runForTesting()
+    await rig.run(rig.engine(media: MediaModule.shared))
 
     #expect(rig.cloud.inits.value.first?.sha256 == hash)
     #expect(done(state(rig)) != nil)

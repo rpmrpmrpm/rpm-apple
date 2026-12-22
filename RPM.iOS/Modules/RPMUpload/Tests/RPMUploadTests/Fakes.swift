@@ -58,6 +58,7 @@ final class FakeCloud: UploadCloud, @unchecked Sendable {
         var completeUpload: @Sendable (UploadComplete) async throws -> CloudQuota = { _ in .room }
         var artSlot: @Sendable (String) async throws -> URL = { _ in URL(string: "https://s/art")! }
         var renditionStored: @Sendable (Int) async throws -> Void = { _ in }
+        var sendPlays: @Sendable () async throws -> Void = {}
         var ownPlaylists: @Sendable () async throws -> [CloudPlaylist] = { [] }
         var putPlaylist: @Sendable (CloudPlaylist, Int64?) async throws -> Int64 = { _, _ in 1 }
     }
@@ -113,6 +114,7 @@ final class FakeCloud: UploadCloud, @unchecked Sendable {
     func sendPlays(deviceId: String, rows: [TrackPlaysEntry]) async throws {
         log.add("sendPlays \(rows.count)")
         plays.change { $0.append((deviceId, rows)) }
+        try await on.value.sendPlays()
     }
     func ownPlaylists() async throws -> [CloudPlaylist] {
         log.add("ownPlaylists")
@@ -131,6 +133,8 @@ final class FakeTransfers: Transfers, @unchecked Sendable {
     let handler = Locked<@Sendable (URL) async throws -> Void>({ _ in })
     /// The bytes of each file sent, by address.
     let sent = Locked<[URL: Data]>([:])
+    /// Whether each PUT was allowed over mobile data, in order.
+    let mobile = Locked<[Bool]>([])
 
     init(log: Log) { self.log = log }
 
@@ -139,6 +143,7 @@ final class FakeTransfers: Transfers, @unchecked Sendable {
         try await handler.value(address)
         let bytes = try Data(contentsOf: file)
         sent.change { $0[address] = bytes }
+        mobile.change { $0.append(overMobileData) }
         log.add("PUT \(address.absoluteString)" + (checksum.map { " \($0)" } ?? ""))
         progress(1)
     }
@@ -250,6 +255,10 @@ struct Rig: Sendable {
     let clock = FakeClock()
     let folder: URL
     let store: UploadStore
+    /// Shared by every engine of the rig, so a second engine never mints an id the first one used.
+    let ids = Locked(0)
+    /// The waits the engines asked for, in order.
+    let sleeps = Locked<[Duration]>([])
 
     init(account: String = "acc-1") {
         cloud = FakeCloud(log: log)
@@ -262,12 +271,22 @@ struct Rig: Sendable {
     var work: URL { folder.appendingPathComponent("work") }
 
     func engine(media: (any UploadMedia)? = nil, reader: (any TrackReader)? = nil) -> UploadEngine {
-        let clock = clock
-        let ids = Locked(0)
+        let (clock, ids, sleeps) = (clock, ids, sleeps)
         return UploadEngine(account: "acc-1", cloud: cloud, media: media ?? self.media, reader: reader ?? self.reader,
                             transfers: transfers, network: network, store: store, work: work,
-                            playlistLabel: "this phone", now: { clock.date.value }, sleep: { _ in },
+                            playlistLabel: "this phone", now: { clock.date.value },
+                            sleep: { duration in sleeps.change { $0.append(duration) } },
                             mint: { ids.change { $0 += 1; return "new-id-\($0)" } })
+    }
+
+    /// Starts the stored queue on an engine in the foreground and returns when the run has ended.
+    @discardableResult
+    func run(_ engine: UploadEngine? = nil) async -> UploadEngine {
+        let engine = engine ?? self.engine()
+        await engine.setPermit(true)
+        await engine.start()
+        await engine.settled()
+        return engine
     }
 
     /// Queues the tracks, as an earlier launch would have left them.
@@ -304,4 +323,28 @@ func stored(_ rpmId: String, album: String = "Arrival", track: Int = 1, sha256: 
     tags.trackNumber = track
     tags.durationSeconds = seconds
     return CloudTrack(rpmId: rpmId, sha256: sha256, title: title, artist: "ABBA", album: album, tags: tags)
+}
+
+struct TimedOut: Error {}
+
+/// Polls until the engine's snapshot meets the condition, for up to five seconds.
+@discardableResult
+func until(_ engine: UploadEngine, _ condition: @Sendable (UploadSnapshot) -> Bool) async throws -> UploadSnapshot {
+    let deadline = ContinuousClock.now + .seconds(5)
+    while ContinuousClock.now < deadline {
+        let snapshot = await engine.snapshot()
+        if condition(snapshot) { return snapshot }
+        try await Task.sleep(for: .milliseconds(2))
+    }
+    throw TimedOut()
+}
+
+/// Polls until the value is there, for up to five seconds.
+func value<T: Sendable>(_ read: @Sendable () -> T?) async throws -> T {
+    let deadline = ContinuousClock.now + .seconds(5)
+    while ContinuousClock.now < deadline {
+        if let value = read() { return value }
+        try await Task.sleep(for: .milliseconds(2))
+    }
+    throw TimedOut()
 }

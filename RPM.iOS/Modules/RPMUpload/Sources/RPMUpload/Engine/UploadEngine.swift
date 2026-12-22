@@ -34,17 +34,37 @@ public actor UploadEngine {
     let sleep: @Sendable (Duration) async throws -> Void
     let mint: @Sendable () -> String
 
-    var queue: UploadQueue
+    var queue: UploadQueue { didSet { publish() } }
     /// What the account holds: the listing at the start of the run, and every track the run completes.
     var holdings = Holdings(tracks: [])
     /// Nil when it could not be read; the server then refuses a track that does not fit.
-    var quota: CloudQuota?
+    var quota: CloudQuota? { didSet { publish() } }
     /// The covers sent in this run, by key.
     var coversDone: Set<String> = []
     /// Fingerprint reports waiting to be sent.
     var reports: [FingerprintReport] = []
     /// The canonical size of the track in progress, for a full store the server reports.
     var sizeInProgress: Int64?
+
+    /// What the person, the system and the app have asked for. The run reads it at every checkpoint.
+    var wanted: Wanted
+    /// Whether a new track may start: the app is in the foreground, or a continued task runs.
+    var permit = false
+    var runTask: Task<Void, Never>?
+    var putInFlight: Task<Void, any Error>?
+    var wakers: [UUID: CheckedContinuation<Void, Never>] = [:]
+    var phase: UploadSnapshot.Phase { didSet { publish() } }
+    var current: UploadSnapshot.Current? { didSet { publish() } }
+    /// The size of the audio PUT in flight, nil while none is.
+    var blobSize: Int64?
+    /// The audio sent in this run by PUTs that finished, and the part of the one in flight.
+    var sentDone: Int64 = 0
+    var inFlight: Int64 = 0 { didSet { publish() } }
+    var continuing = false
+    /// The queue held waiting tracks when the engine was made: a queue an earlier launch left.
+    let leftByEarlierLaunch: Bool
+    var startedBefore = false
+    let feed: SnapshotFeed
 
     public init(account: String, cloud: any UploadCloud, media: any UploadMedia, reader: any TrackReader,
                 transfers: any Transfers, network: any NetworkState, store: UploadStore, work: URL,
@@ -63,8 +83,175 @@ public actor UploadEngine {
         self.now = now
         self.sleep = sleep
         self.mint = mint
-        self.queue = store.load()
+        let queue = store.load()
+        let phase = Self.restingPhase(queue)
+        self.queue = queue
+        self.phase = phase
+        self.wanted = queue.pausedByPerson ? .paused(.person) : .run
+        self.leftByEarlierLaunch = queue.tracks.contains { $0.state == .waiting }
+        self.feed = SnapshotFeed(UploadSnapshot.of(queue, phase: phase, current: nil, sentBytes: 0, inFlight: 0,
+                                                   quota: nil, continuing: false))
     }
+
+    /// Every snapshot from now on, the current one first. Only the newest is kept for a slow reader.
+    public nonisolated var snapshots: AsyncStream<UploadSnapshot> { feed.stream() }
+
+    public func snapshot() -> UploadSnapshot {
+        UploadSnapshot.of(queue, phase: phase, current: current, sentBytes: sentDone + inFlight, inFlight: inFlight,
+                          quota: quota, continuing: continuing)
+    }
+
+    func publish() {
+        feed.send(snapshot())
+    }
+
+    // ── what the person, the system and the app ask for ──
+
+    /// Arranges the new tracks, adds them after the queue and starts. A track that is queued already is
+    /// not added again. A playlist that is queued already takes the new members and keeps what was made.
+    public func add(_ tracks: [QueuedTrack], playlists: [QueuedPlaylist]) {
+        guard wanted != .ended else { return }
+        var seen = Set(queue.tracks.map(\.id))
+        let fresh = tracks.filter { seen.insert($0.id).inserted }
+        if runTask == nil { continuing = false }
+        startedBefore = true
+        var next = queue
+        next.tracks += UploadOrder.arrange(fresh)
+        for playlist in playlists {
+            if let index = next.playlists.firstIndex(where: { $0.sourceId == playlist.sourceId }) {
+                let before = next.playlists[index]
+                next.playlists[index] = QueuedPlaylist(sourceId: playlist.sourceId, name: playlist.name,
+                                                       folder: playlist.folder, members: playlist.members,
+                                                       playlistId: before.playlistId, entries: before.entries)
+            } else {
+                next.playlists.append(playlist)
+            }
+        }
+        next.pausedByPerson = false
+        queue = next
+        store.save(queue)
+        wanted = .run
+        startRun()
+    }
+
+    /// Continues a stored queue: at launch and after sign-in.
+    public func start() {
+        guard wanted != .ended else { return }
+        if !startedBefore {
+            startedBefore = true
+            continuing = leftByEarlierLaunch
+        }
+        if queue.pausedByPerson {
+            wanted = .paused(.person)
+            if runTask == nil { phase = .paused(.person) }
+            return
+        }
+        startRun()
+    }
+
+    /// By the person. Kept across launches.
+    public func pause() {
+        guard wanted != .ended else { return }
+        wanted = .paused(.person)
+        queue.pausedByPerson = true
+        store.save(queue)
+        halt()
+        if runTask == nil { phase = .paused(.person) }
+    }
+
+    /// The system ended the background time. The run starts again by itself when the app is in the
+    /// foreground. Not kept across launches.
+    public func systemPause() {
+        guard wanted == .run else { return }
+        wanted = .paused(.system)
+        halt()
+        if runTask == nil { phase = .paused(.system) }
+    }
+
+    public func resume() {
+        guard wanted != .ended else { return }
+        wanted = .run
+        queue.pausedByPerson = false
+        store.save(queue)
+        poke()
+        startRun()
+    }
+
+    /// Drops every track that has not started. What is in rpm cloud stays, and so do failed tracks and
+    /// playlists that were made. The track in progress is dropped too unless its `complete` answers.
+    public func stop() {
+        guard wanted != .ended else { return }
+        let inProgress = current?.trackId
+        var next = queue
+        next.tracks.removeAll { $0.state == .waiting && $0.id != inProgress }
+        next.playlists.removeAll { $0.playlistId == nil }
+        next.pausedByPerson = false
+        next.neededBytes = nil
+        queue = next
+        store.save(queue)
+        if runTask != nil {
+            wanted = .stopped
+            halt()
+        } else {
+            wanted = .run
+            phase = Self.restingPhase(queue)
+        }
+    }
+
+    /// Failed tracks the same file may pass go back to waiting.
+    public func tryAgain() {
+        guard wanted != .ended else { return }
+        var tracks = queue.tracks
+        for index in tracks.indices {
+            if case .failed(_, false) = tracks[index].state { tracks[index].state = .waiting }
+        }
+        queue.tracks = tracks
+        store.save(queue)
+        startRun()
+    }
+
+    public func setOverMobileData(_ on: Bool) {
+        guard wanted != .ended else { return }
+        queue.overMobileData = on
+        store.save(queue)
+        poke()
+    }
+
+    /// A quota answer from elsewhere in the app. One with room for the track that met a full store
+    /// starts the run again.
+    public func quotaChanged(_ quota: CloudQuota) {
+        guard wanted != .ended else { return }
+        self.quota = quota
+        guard let needed = queue.neededBytes, Self.hasRoom(quota, for: needed) else { return }
+        queue.neededBytes = nil
+        store.save(queue)
+        startRun()
+    }
+
+    /// True while the app is in the foreground or a continued task runs. A new track starts only then.
+    public func setPermit(_ mayStartTracks: Bool) {
+        guard wanted != .ended else { return }
+        permit = mayStartTracks
+        poke()
+        if mayStartTracks, wanted == .paused(.system) {
+            wanted = .run
+            startRun()
+        }
+    }
+
+    /// Sign-out: stops, waits for the run to end and keeps the queue. Nothing is sent afterwards.
+    public func end() async {
+        wanted = .ended
+        halt()
+        await settled()
+    }
+
+    /// Returns when no run is going.
+    func settled() async {
+        while let task = runTask { await task.value }
+    }
+
+    var hasEnded: Bool { wanted == .ended }
 
     func track(_ id: String) -> QueuedTrack? {
         queue.tracks.first { $0.id == id }
@@ -86,23 +273,141 @@ public actor UploadEngine {
         }
     }
 
-    /// Works through the waiting tracks once, with no gates.
-    func runForTesting() async {
-        holdings = Holdings(tracks: (try? await cloud.ownTracks()) ?? [])
-        holdDoneTracks()
-        quota = try? await cloud.quota()
-        coversDone = []
-        for id in queue.tracks.filter({ $0.state == .waiting }).map(\.id) {
+    // ── the run ──
+
+    var hasWaiting: Bool { queue.tracks.contains { $0.state == .waiting } }
+
+    /// Starts a run when one is wanted, none is going and there is something to do. Otherwise the phase
+    /// says why nothing happens.
+    func startRun() {
+        guard runTask == nil else { return }
+        switch wanted {
+        case .run:
+            guard hasWaiting || hasPendingPlaylist else {
+                phase = Self.restingPhase(queue)
+                return
+            }
+            runTask = Task { await self.run() }
+        case .paused(let reason):
+            phase = .paused(reason)
+        case .stopped, .ended:
+            return
+        }
+    }
+
+    private func run() async {
+        // Made before the first wait, so no change is missed.
+        let changes = network.changes
+        let listener = Task { [weak self] in
+            for await _ in changes { await self?.poke() }
+        }
+        sentDone = 0
+        do {
+            var listed = false
+            repeat {
+                if hasWaiting {
+                    if !listed {
+                        try await readHoldings()
+                        listed = true
+                    }
+                    try await uploadWaiting()
+                }
+                try await playlistStep()
+            } while hasWaiting
+            phase = .finished
+        } catch let full as StorageFull {
+            queue.neededBytes = full.needed
+            store.save(queue)
+            phase = .storageFull
+            try? await playlistStep()
+        } catch {
+            halted()
+        }
+        current = nil
+        inFlight = 0
+        listener.cancel()
+        if wanted != .ended {
+            await flushPlays()
+            await sendReports()
+        }
+        runTask = nil
+        // Something asked for more while the run was ending: a resume, an add or room in the store.
+        if wanted == .run, queue.neededBytes == nil, hasWaiting { startRun() }
+    }
+
+    /// The run met `Halted`.
+    private func halted() {
+        switch wanted {
+        case .paused(let reason):
+            phase = .paused(reason)
+        case .stopped:
+            queue.tracks.removeAll { $0.state == .waiting }
+            store.save(queue)
+            wanted = .run
+            phase = Self.restingPhase(queue)
+        case .run, .ended:
+            break
+        }
+    }
+
+    /// The account's listing, asked again after 5, 10, 20 and then every 60 seconds while it fails, and
+    /// at once on a network change. Then the quota, which stays unknown when it cannot be read.
+    private func readHoldings() async throws {
+        phase = .checking
+        var failures = 0
+        while true {
+            try await checkpoint(betweenTracks: false)
             do {
-                try await uploadWithTries(id)
-            } catch let full as StorageFull {
-                queue.neededBytes = full.needed
-                store.save(queue)
+                holdings = Holdings(tracks: try await cloud.ownTracks())
                 break
             } catch {
-                break
+                phase = .waiting(.listing)
+                await waitForChange(upTo: Self.listingDelay(after: failures))
+                failures += 1
             }
         }
-        await sendReports()
+        phase = .checking
+        holdDoneTracks()
+        coversDone = []
+        try await checkpoint(betweenTracks: false)
+        quota = try? await cloud.quota()
+        if let needed = queue.neededBytes {
+            if let quota, !Self.hasRoom(quota, for: needed) { throw StorageFull(needed: needed) }
+            queue.neededBytes = nil
+            store.save(queue)
+        }
+    }
+
+    private func uploadWaiting() async throws {
+        phase = .uploading
+        while let next = queue.tracks.first(where: { $0.state == .waiting }) {
+            try await checkpoint(betweenTracks: true)
+            // The queue may have changed during the wait.
+            guard let track = track(next.id), track.state == .waiting else { continue }
+            current = UploadSnapshot.Current(trackId: track.id, title: track.facts?.title ?? track.name,
+                                             artist: track.facts?.artist, stage: .preparing, fraction: 0)
+            try await uploadWithTries(track.id)
+            current = nil
+            try await sendPlaysWhenDue(after: track)
+        }
+    }
+
+    static func listingDelay(after failures: Int) -> Duration {
+        let steps = [5, 10, 20]
+        return .seconds(failures < steps.count ? steps[failures] : 60)
+    }
+
+    static func hasRoom(_ quota: CloudQuota, for needed: Int64) -> Bool {
+        quota.unlimited || quota.quotaBytes - quota.usedBytes >= needed
+    }
+
+    /// The phase while no run is going.
+    static func restingPhase(_ queue: UploadQueue) -> UploadSnapshot.Phase {
+        guard queue.tracks.contains(where: { $0.state == .waiting }) else {
+            return queue.tracks.isEmpty ? .idle : .finished
+        }
+        if queue.pausedByPerson { return .paused(.person) }
+        if queue.neededBytes != nil { return .storageFull }
+        return .idle
     }
 }

@@ -1,0 +1,100 @@
+import Foundation
+import os
+
+// The gates every network call of a run passes. The person (pause, stop, the mobile-data switch,
+// sign-out), the system (the network, background time) and the app (foreground or not) all arrive on
+// their own schedule. The run does not react to each of them as it arrives: it reads the current state
+// at a checkpoint before each call. A change only wakes a run that waits, so it reaches its next
+// checkpoint.
+
+/// What the person, the system and the app have asked the run to do.
+enum Wanted: Equatable {
+    case run
+    case paused(UploadSnapshot.PauseReason)
+    /// The run drops what has not started and ends.
+    case stopped
+    /// The account signed out. Nothing more is sent.
+    case ended
+}
+
+/// The run must stop here, because `wanted` is no longer `.run`.
+struct Halted: Error {}
+
+extension UploadEngine {
+    /// Runs before every network call. Throws `Halted` when the run must stop. Waits, with the phase
+    /// set, while the phone is offline or on mobile data with the switch off. Between tracks it also
+    /// waits for the permit, so a track that has started finishes while the app is in the background.
+    func checkpoint(betweenTracks: Bool) async throws {
+        var replaced: UploadSnapshot.Phase?
+        defer {
+            if let replaced, wanted == .run { phase = replaced }
+        }
+        while true {
+            try haltIfWanted()
+            guard let wait = blocker(betweenTracks: betweenTracks) else { return }
+            if replaced == nil { replaced = phase }
+            phase = .waiting(wait)
+            await waitForChange(upTo: nil)
+        }
+    }
+
+    func haltIfWanted() throws {
+        if wanted != .run { throw Halted() }
+    }
+
+    /// What the next call must wait for, or nil when it may go.
+    func blocker(betweenTracks: Bool) -> UploadSnapshot.Wait? {
+        let reach = network.now
+        if !reach.isOnline { return .network }
+        if reach.costsData && !queue.overMobileData { return .wifi }
+        if betweenTracks && !permit { return .foreground }
+        return nil
+    }
+
+    /// Returns at the next change (`poke`), or when `limit` has passed.
+    func waitForChange(upTo limit: Duration?) async {
+        let id = UUID()
+        let timer = limit.map { limit in
+            Task { [sleep] in
+                try? await sleep(limit)
+                self.poke(id)
+            }
+        }
+        // Added on the actor before it suspends, so a change that arrives next cannot be missed.
+        await withCheckedContinuation { wakers[id] = $0 }
+        timer?.cancel()
+    }
+
+    /// Wakes every wait.
+    func poke() {
+        let all = wakers
+        wakers = [:]
+        for waker in all.values { waker.resume() }
+    }
+
+    private func poke(_ id: UUID) {
+        wakers.removeValue(forKey: id)?.resume()
+    }
+
+    /// Cancels the PUT in flight and wakes a run that waits, so the run reaches a checkpoint. A JSON call
+    /// already sent is not cancelled: it finishes, and a `complete` that answered is kept. S3 keeps
+    /// nothing of a PUT that did not finish, and `init` asks for it again.
+    func halt() {
+        putInFlight?.cancel()
+        poke()
+    }
+
+    /// A PUT that pause, stop and sign-out can cancel.
+    func transfer(_ file: URL, to address: URL, contentType: String, checksum: String?,
+                  progress: @escaping @Sendable (Double) -> Void = { _ in }) async throws {
+        try await checkpoint(betweenTracks: false)
+        let (transfers, overMobileData) = (transfers, queue.overMobileData)
+        let task = Task {
+            try await transfers.put(file, to: address, contentType: contentType, checksum: checksum,
+                                    overMobileData: overMobileData, progress: progress)
+        }
+        putInFlight = task
+        defer { putInFlight = nil }
+        try await task.value
+    }
+}
