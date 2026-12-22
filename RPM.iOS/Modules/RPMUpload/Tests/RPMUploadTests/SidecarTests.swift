@@ -25,6 +25,13 @@ import RPMMedia
     #expect(sidecar["DurationSeconds"] == nil)
 }
 
+@Test func aNumberThatIsNotFiniteIsLeftOutOfTheSidecar() throws {
+    let tags = TrackTags([.title: .text("T"), .durationSeconds: .real(.nan), .bpm: .real(.infinity)])
+    let sidecar = try decoded(Sidecar.json(tags: tags, rpmId: "id-1", path: "A/T.flac", extension: ".flac", art: nil))
+    #expect(sidecar["DurationSeconds"] == nil)
+    #expect(sidecar["Bpm"] == nil)
+}
+
 @Test func theSidecarsIdIsTheOneTheTrackIsStoredUnder() throws {
     let tags = TrackTags([.title: .text("T"), .rpmId: .text("from-the-file")])
     let sidecar = try decoded(Sidecar.json(tags: tags, rpmId: "id-1", path: "A/T.flac", extension: ".flac", art: nil))

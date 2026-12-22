@@ -82,6 +82,12 @@ private let mark = "\u{1F174}"
     #expect(tags.real(.durationSeconds) == 12)
 }
 
+@Test func aNumberThatIsNotFiniteReadsAsNotSet() {
+    let tags = TrackTags([.durationSeconds: .real(.nan), .bpm: .real(-.infinity)])
+    #expect(tags.real(.durationSeconds) == 0)
+    #expect(tags.real(.bpm) == 0)
+}
+
 func decoded(_ data: Data) throws -> [String: Any] {
     try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
 }

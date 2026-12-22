@@ -107,12 +107,13 @@ public enum TagValue: Codable, Sendable, Equatable {
     }
 
     /// Whether the sidecar leaves the field out: the empty string and zero mean "not known", as on the
-    /// web and the desktop.
+    /// web and the desktop. A real number that is not finite is not known either, and JSON cannot
+    /// hold it.
     var isEmpty: Bool {
         switch self {
         case .text(let text): text.isEmpty
         case .whole(let whole): whole == 0
-        case .real(let real): real == 0
+        case .real(let real): real == 0 || !real.isFinite
         }
     }
 }
@@ -149,10 +150,10 @@ public struct TrackTags: Codable, Sendable, Equatable {
         }
     }
 
-    /// A real number, or 0 when the field is not set. A whole number reads as a real one.
+    /// A real number, or 0 when the field is not set or not finite. A whole number reads as a real one.
     public func real(_ field: TagField) -> Double {
         switch values[field] {
-        case .real(let real): real
+        case .real(let real): real.isFinite ? real : 0
         case .whole(let whole): Double(whole)
         case .text, nil: 0
         }
