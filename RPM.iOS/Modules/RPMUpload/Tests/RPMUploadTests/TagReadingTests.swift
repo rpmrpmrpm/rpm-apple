@@ -165,3 +165,11 @@ private func facts(title: String? = nil, albumArtist: String? = nil, track: Int 
     // A library that gives no length leaves FFmpeg's values.
     #expect(fromFFmpeg.withLengthOfRawFrames(seconds: 0, bytes: 497_679).real(.durationSeconds) == 124.42)
 }
+
+@Test func aVorbisPerformerIsNotTheConductor() {
+    #expect(FileTagReader.tags(file([("PERFORMER", "Glenn Gould")])).text(.conductor) == nil)
+    // FFmpeg's name for the ID3 frame TPE3, which music-metadata reads as the conductor.
+    #expect(FileTagReader.tags(file([("performer", "Herbert von Karajan")])).text(.conductor) == "Herbert von Karajan")
+    #expect(FileTagReader.tags(file([("CONDUCTOR", "Herbert von Karajan"), ("performer", "Other")])).text(.conductor)
+            == "Herbert von Karajan")
+}

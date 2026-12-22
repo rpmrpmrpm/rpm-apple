@@ -15,8 +15,7 @@ public enum FileTagReader {
         (.album, ["album"]),
         (.genre, ["genre"]),
         (.discSubtitle, ["TSST", "DISCSUBTITLE"]),
-        // FFmpeg names the ID3 frame TPE3 "performer"; music-metadata reads it as the conductor.
-        (.conductor, ["CONDUCTOR", "performer"]),
+        (.conductor, ["CONDUCTOR"]),
         (.comment, ["comment"]),
         (.grouping, ["grouping", "GRP1"]),
         (.copyright, ["copyright"]),
@@ -58,6 +57,13 @@ public enum FileTagReader {
 
         for (field, keys) in text {
             tags[field] = find(keys).map(TagValue.text)
+        }
+        // FFmpeg names the ID3 frame TPE3 "performer", in lower case, and music-metadata reads that frame
+        // as the conductor. A Vorbis comment keeps the case it was written in, and its PERFORMER names a
+        // performer, so this key is compared with its case.
+        if tags[.conductor] == nil,
+           let tpe3 = file.entries.first(where: { $0.key == "performer" && !$0.value.isEmpty }) {
+            tags[.conductor] = .text(tpe3.value)
         }
         for (field, keys) in ids {
             tags[field] = find(keys).map { TagValue.text(String($0.prefix { $0 != ";" })) }
