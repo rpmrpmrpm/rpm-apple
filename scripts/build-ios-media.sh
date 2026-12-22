@@ -236,7 +236,8 @@ done
 
 if [ "$RELEASE" = 1 ]; then
   rm -f "$OUT/RPMMediaC.xcframework.zip"
-  (cd "$OUT" && ditto -c -k --sequesterRsrc --keepParent RPMMediaC.xcframework RPMMediaC.xcframework.zip)
+  # --norsrc keeps macOS resource forks and extended attributes (a __MACOSX folder) out of the archive.
+  (cd "$OUT" && ditto -c -k --norsrc --noextattr --keepParent RPMMediaC.xcframework RPMMediaC.xcframework.zip)
   echo "build-ios-media: wrote $OUT/RPMMediaC.xcframework.zip ($(( $(stat -f%z "$OUT/RPMMediaC.xcframework.zip") / 1048576 )) MB)"
   echo "build-ios-media: checksum $(swift package --package-path "$PACKAGE" compute-checksum "$OUT/RPMMediaC.xcframework.zip")"
 fi
