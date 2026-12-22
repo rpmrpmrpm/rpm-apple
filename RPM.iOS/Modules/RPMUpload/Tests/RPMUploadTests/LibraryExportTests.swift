@@ -151,8 +151,10 @@ private func waitOnAStoppedWriter() async throws {
                 return "error"
             }
         }
+        // Only tells an end from a hang. The suite runs tests in parallel, so the writer's error can take
+        // more than a second or two to arrive.
         group.addTask {
-            try? await Task.sleep(for: .seconds(2))
+            try? await Task.sleep(for: .seconds(10))
             return "still waiting"
         }
         let first = await group.next() ?? ""

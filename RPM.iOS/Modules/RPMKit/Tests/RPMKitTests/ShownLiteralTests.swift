@@ -46,6 +46,8 @@ private let literalCases: [LiteralCase] = [
     (#"log.error("could not play \(name)")"#, false, []),
     (#"        case "Calm": return "\u{f52d}"           // feather"#, true, []),
     (#"        case "Happy", "Glad": return "Feeling good""#, true, ["Feeling good"]),
+    (#"    static func key(_ id: String) -> String { "upload.withoutAsking." + id }"#, true, []),
+    (#"        return "Done.""#, true, ["Done."]),
 ]
 
 /// The rule itself, on small cases, so a change to it is seen here first.
@@ -167,6 +169,9 @@ enum ShownLiteral {
         // (`Track_SetFavorite`), an Info.plist key, a protocol's code (`NOT_ALLOWED`).
         if !words.contains(" "), words.filter(\.isUppercase).count >= 2 { return false }
 
+        // A dotted key with camelCase parts (`upload.withoutAsking.`), as a settings key is written.
+        if matches(dottedKey, words, whole: true) { return false }
+
         return !matches(idLike, words, whole: true)
     }
 
@@ -209,6 +214,8 @@ enum ShownLiteral {
     private static let keyed = try! NSRegularExpression(
         pattern: #"Loc\.get\(\s*"[A-Za-z0-9_]+"|verbatim:\s*"(?:[^"\\]|\\.)*""#)
     private static let idLike = try! NSRegularExpression(pattern: #"[a-z0-9_.\-/:|?&=%#]*"#)
+    /// Two parts or more, the first starting in lower case, so a sentence such as "Done." is not one.
+    private static let dottedKey = try! NSRegularExpression(pattern: #"[a-z][A-Za-z0-9_\-]*(?:\.[A-Za-z0-9_\-]+)+\.?"#)
     private static let caseLabel = try! NSRegularExpression(
         pattern: #"\bcase\s+"(?:[^"\\]|\\.)*"(?:\s*,\s*"(?:[^"\\]|\\.)*")*\s*:"#)
     private static let logged = try! NSRegularExpression(
