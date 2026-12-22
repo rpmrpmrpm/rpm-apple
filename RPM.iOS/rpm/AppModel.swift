@@ -1122,6 +1122,8 @@ final class AppModel {
         switch phase {
         case .active:
             onScreen = true
+            // iOS can leave out a network report while rpm is in the background.
+            reach.refresh()
             uploads?.sceneBecameActive()
             // The person may have bought, synced or downloaded music, or changed the access in Settings.
             if uploads != nil { Task { await self.phoneMusic.read() } }

@@ -236,6 +236,11 @@ final class FakeNetwork: NetworkState, @unchecked Sendable {
         reach.value = next
         for listener in listeners.value.values { listener.yield(next) }
     }
+
+    /// A change that sends no report, as when iOS leaves one out or a doubt about the line runs out.
+    func quietly(_ next: Reach) {
+        reach.value = next
+    }
 }
 
 /// A clock the test moves on by hand.
@@ -275,7 +280,12 @@ struct Rig: Sendable {
         return UploadEngine(account: "acc-1", cloud: cloud, media: media ?? self.media, reader: reader ?? self.reader,
                             transfers: transfers, network: network, store: store, work: work,
                             playlistLabel: "this phone", now: { clock.date.value },
-                            sleep: { duration in sleeps.change { $0.append(duration) } },
+                            sleep: { duration in
+                                sleeps.change { $0.append(duration) }
+                                // A wait for the network looks again after each of these. Returning at
+                                // once would make a waiting engine spin.
+                                if duration == UploadEngine.networkRecheck { try? await Task.sleep(for: .milliseconds(1)) }
+                            },
                             mint: { ids.change { $0 += 1; return "new-id-\($0)" } })
     }
 

@@ -82,12 +82,10 @@ public struct StripFace: Equatable, Sendable {
             return StripFace(sleeve: .upload, line1: Loc.get("CloudChip_SummaryPreparingUpload"), line2: source(s),
                              key: .pause, band: .none, fraction: fraction)
         case .uploading:
-            return StripFace(sleeve: cover, line1: counted, line2: s.continuing ? Loc.get("Upload_Continuing") : playing,
-                             key: .pause, band: .cyan, fraction: fraction)
+            return StripFace(sleeve: cover, line1: counted, line2: playing, key: .pause, band: .cyan, fraction: fraction)
         case .paused(.system), .waiting(.foreground):
-            // The run goes on by itself when the app is on the screen.
-            return StripFace(sleeve: cover, line1: counted, line2: Loc.get("Upload_Continuing"), key: .pause,
-                             band: .cyan, fraction: fraction)
+            // The run goes on by itself when the app is on the screen, so the strip shows where it is.
+            return StripFace(sleeve: cover, line1: counted, line2: playing, key: .pause, band: .cyan, fraction: fraction)
         case .paused(.person):
             return StripFace(sleeve: .pause, line1: Loc.get("CloudChip_CountPaused", counted),
                              line2: Loc.get("Upload_TapToContinue"), key: .play, band: .paused, fraction: fraction)

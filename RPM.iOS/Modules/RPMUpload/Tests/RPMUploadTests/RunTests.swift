@@ -382,6 +382,39 @@ private let mobileData = Reach(isOnline: true, costsData: true, isConstrained: f
     #expect(rig.transfers.mobile.value.allSatisfy { !$0 })
 }
 
+/// iOS can leave out a network report while rpm is in the background, and a request that found the line
+/// dead closes the gate for a while with no report when it opens again. A wait for the network looks
+/// again every `UploadEngine.networkRecheck`, so it does not depend on a report.
+@Test func aWaitForWiFiLooksAgainWithoutAReport() async throws {
+    let rig = Rig()
+    rig.queue([song(rig, 1)])
+    rig.network.set(mobileData)
+    let engine = rig.engine()
+    await engine.setPermit(true)
+    await engine.start()
+    try await until(engine) { $0.phase == .waiting(.wifi) }
+
+    rig.network.quietly(.freely)
+
+    try await until(engine) { $0.phase == .finished }
+    #expect(done(state(rig, "library:1")) != nil)
+}
+
+@Test func aWaitForAConnectionLooksAgainWithoutAReport() async throws {
+    let rig = Rig()
+    rig.queue([song(rig, 1)])
+    rig.network.set(.away)
+    let engine = rig.engine()
+    await engine.setPermit(true)
+    await engine.start()
+    try await until(engine) { $0.phase == .waiting(.network) }
+
+    rig.network.quietly(.freely)
+
+    try await until(engine) { $0.phase == .finished }
+    #expect(done(state(rig, "library:1")) != nil)
+}
+
 @Test func goesOnMobileDataWhenTheSwitchIsOn() async throws {
     let rig = Rig()
     rig.queue([song(rig, 1)])
@@ -865,7 +898,6 @@ private func runEndingWith(_ rig: Rig, atTheEnd: @escaping @Sendable (UploadEngi
 
     #expect(rig.stored().tracks.map(\.id) == [loved.id, quiet.id])
     #expect(rig.stored().tracks.allSatisfy { done($0.state) != nil })
-    #expect(await engine.snapshot().continuing == false)
 }
 
 @Test func aScreenThatAppearsLaterReadsTheCurrentSnapshot() async throws {
@@ -883,7 +915,6 @@ private func runEndingWith(_ rig: Rig, atTheEnd: @escaping @Sendable (UploadEngi
     #expect(now.sentBytes == 2)
     #expect(now.bytesLeft == 0)
     #expect(now.quota == .room)
-    #expect(now.continuing)
 
     var later = engine.snapshots.makeAsyncIterator()
     #expect(await later.next() == now)

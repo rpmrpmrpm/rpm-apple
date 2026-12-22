@@ -51,6 +51,23 @@ private func waitUntil(_ holds: @escaping @Sendable () -> Bool) async -> Bool {
             "an online reading must not wait for the settling")
 }
 
+/// iOS can leave out a path report while the app is in the background. Coming back to the screen starts
+/// the watch again, and a new watch is handed the path as it is.
+@Test func aRefreshTakesThePathAsItIsNow() async {
+    let path = FakePath()
+    let reach = NetworkReach(watching: path, settling: .milliseconds(10))
+    reach.begin()
+    // Not `Reach.unknown`, so the wait below ends only once the watch has taken this reading.
+    let rationed = Reach(isOnline: true, costsData: true, isConstrained: true)
+    path.say(rationed)
+    #expect(await waitUntil { reach.now == rationed })
+
+    path.changeWithoutReport(.freely)
+    reach.refresh()
+
+    #expect(await waitUntil { reach.now == .freely }, "a refresh must read the path again")
+}
+
 @Test func aLineGoingHasToHoldBeforeAnybodyIsTold() async {
     let path = FakePath()
     let reach = NetworkReach(watching: path, settling: .seconds(30))

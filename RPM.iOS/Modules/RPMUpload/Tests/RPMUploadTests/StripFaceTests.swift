@@ -6,12 +6,12 @@ import RPMKit
 // What the upload strip shows in each state, as the spec's table has it.
 
 private func snapshot(_ phase: UploadSnapshot.Phase, total: Int = 1284, uploaded: Int = 400, known: Int = 12,
-                      failed: Int = 0, current: UploadSnapshot.Current? = nil, continuing: Bool = false,
+                      failed: Int = 0, current: UploadSnapshot.Current? = nil,
                       source: UploadSnapshot.Source = .library) -> UploadSnapshot {
     UploadSnapshot(phase: phase, total: total, uploaded: uploaded, known: known,
                    failed: (0..<failed).map { .init(trackId: "f\($0)", title: "Bad \($0)", reason: "Cloud_FailUnreadable",
                                                     permanent: true) },
-                   current: current, sentBytes: 0, pickSentBytes: 0, bytesLeft: 0, quota: nil, continuing: continuing,
+                   current: current, sentBytes: 0, pickSentBytes: 0, bytesLeft: 0, quota: nil,
                    overMobileData: false, source: source)
 }
 
@@ -79,18 +79,14 @@ private func count(_ through: Int, _ total: Int) -> String {
     }
 }
 
-@Test func continuing() {
-    let face = StripFace.of(snapshot(.uploading, current: song, continuing: true), last: nil)
-    #expect(face?.sleeve == .cover(trackId: "library:7"))
-    #expect(face?.line2 == Loc.get("Upload_Continuing"))
-    #expect(face?.band == .cyan)
-}
-
-@Test func pausedBySystemAndWaitingForForegroundReadAsContinuing() {
+/// iOS paused the upload, or it waits for rpm to be on the screen. The strip says what is true now:
+/// the track the upload is at, not a message about how the run started.
+@Test func pausedBySystemAndWaitingForForegroundShowTheTrack() {
     for phase in [UploadSnapshot.Phase.paused(.system), .waiting(.foreground)] {
         let face = StripFace.of(snapshot(phase, current: song), last: nil)
+        #expect(face?.sleeve == .cover(trackId: "library:7"))
         #expect(face?.line1 == count(412, 1284))
-        #expect(face?.line2 == Loc.get("Upload_Continuing"))
+        #expect(face?.line2 == "Dancing Queen, ABBA")
         #expect(face?.key == .pause)
         #expect(face?.band == .cyan)
     }

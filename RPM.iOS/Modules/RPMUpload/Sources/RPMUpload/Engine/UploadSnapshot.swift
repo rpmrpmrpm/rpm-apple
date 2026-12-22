@@ -120,19 +120,17 @@ public struct UploadSnapshot: Sendable, Equatable {
     /// An estimate of the audio still to send for the waiting tracks.
     public let bytesLeft: Int64
     public let quota: CloudQuota?
-    /// This run picked up a queue that an earlier launch left.
-    public let continuing: Bool
     /// The person allowed uploads over mobile data.
     public let overMobileData: Bool
     public let source: Source
 
     /// No upload: what the screens show before the engine's first snapshot.
     public static let idle = UploadSnapshot(phase: .idle, total: 0, uploaded: 0, known: 0, failed: [], current: nil,
-                                            sentBytes: 0, pickSentBytes: 0, bytesLeft: 0, quota: nil, continuing: false,
+                                            sentBytes: 0, pickSentBytes: 0, bytesLeft: 0, quota: nil,
                                             overMobileData: false, source: .none)
 
     public init(phase: Phase, total: Int, uploaded: Int, known: Int, failed: [Failed], current: Current?,
-                sentBytes: Int64, pickSentBytes: Int64, bytesLeft: Int64, quota: CloudQuota?, continuing: Bool, overMobileData: Bool,
+                sentBytes: Int64, pickSentBytes: Int64, bytesLeft: Int64, quota: CloudQuota?, overMobileData: Bool,
                 source: Source) {
         self.phase = phase
         self.total = total
@@ -144,7 +142,6 @@ public struct UploadSnapshot: Sendable, Equatable {
         self.pickSentBytes = pickSentBytes
         self.bytesLeft = bytesLeft
         self.quota = quota
-        self.continuing = continuing
         self.overMobileData = overMobileData
         self.source = source
     }
@@ -197,10 +194,10 @@ public struct UploadSnapshot: Sendable, Equatable {
     /// The snapshot of a queue's counts. `inFlight` is the part of the current track's audio already sent;
     /// it is counted in `sentBytes` and taken off `bytesLeft`.
     static func of(_ tally: Tally, phase: Phase, current: Current?, sentBytes: Int64, inFlight: Int64,
-                   quota: CloudQuota?, continuing: Bool) -> UploadSnapshot {
+                   quota: CloudQuota?) -> UploadSnapshot {
         UploadSnapshot(phase: phase, total: tally.total, uploaded: tally.uploaded, known: tally.known,
                        failed: tally.failed, current: current, sentBytes: sentBytes,
-                       pickSentBytes: tally.uploadedBytes + inFlight, bytesLeft: max(0, tally.waitingBytes - inFlight), quota: quota, continuing: continuing,
+                       pickSentBytes: tally.uploadedBytes + inFlight, bytesLeft: max(0, tally.waitingBytes - inFlight), quota: quota,
                        overMobileData: tally.overMobileData, source: tally.source)
     }
 }

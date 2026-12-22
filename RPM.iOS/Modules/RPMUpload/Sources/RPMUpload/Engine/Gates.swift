@@ -34,13 +34,18 @@ extension UploadEngine {
             guard let wait = blocker(betweenTracks: betweenTracks) else { return }
             if replaced == nil { replaced = phase }
             phase = .waiting(wait)
-            await waitForChange(upTo: nil)
+            // The permit changes only through `setPermit`, which wakes the wait. The network can change
+            // with no report (a report iOS left out, a doubt that ran out), so a wait for it looks again.
+            await waitForChange(upTo: wait == .foreground ? nil : Self.networkRecheck)
         }
     }
 
     func haltIfWanted() throws {
         if wanted != .run { throw Halted() }
     }
+
+    /// How often a wait for the network reads the network again without a report.
+    static let networkRecheck: Duration = .seconds(10)
 
     /// What the next call must wait for, or nil when it may go.
     func blocker(betweenTracks: Bool) -> UploadSnapshot.Wait? {

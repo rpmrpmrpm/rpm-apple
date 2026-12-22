@@ -71,9 +71,6 @@ public actor UploadEngine {
     /// The audio sent in this run by PUTs that finished, and the part of the one in flight.
     var sentDone: Int64 = 0
     var inFlight: Int64 = 0 { didSet { publish() } }
-    var continuing = false
-    /// The queue held waiting tracks when the engine was made: a queue an earlier launch left.
-    let leftByEarlierLaunch: Bool
     var startedBefore = false
     let feed: SnapshotFeed
 
@@ -99,10 +96,9 @@ public actor UploadEngine {
         self.queue = queue
         self.phase = phase
         self.wanted = queue.pausedByPerson ? .paused(.person) : .run
-        self.leftByEarlierLaunch = queue.tracks.contains { $0.state == .waiting }
         self.tally = .of(queue)
         self.feed = SnapshotFeed(UploadSnapshot.of(tally, phase: phase, current: nil, sentBytes: 0, inFlight: 0,
-                                                   quota: nil, continuing: false))
+                                                   quota: nil))
     }
 
     /// Every snapshot from now on, the current one first. Only the newest is kept for a slow reader.
@@ -110,7 +106,7 @@ public actor UploadEngine {
 
     public func snapshot() -> UploadSnapshot {
         UploadSnapshot.of(tally, phase: shownPhase, current: current, sentBytes: sentDone + inFlight, inFlight: inFlight,
-                          quota: quota, continuing: continuing)
+                          quota: quota)
     }
 
     /// A pause shows at once. The run itself stops only at its next checkpoint, after the step in progress
@@ -137,7 +133,6 @@ public actor UploadEngine {
     /// playlist that is queued already takes the new members and keeps what was made.
     public func add(_ tracks: [QueuedTrack], playlists: [QueuedPlaylist]) {
         guard wanted != .ended else { return }
-        if runTask == nil { continuing = false }
         startedBefore = true
         var next = queue
         if !hasWaiting { next.pickStart = next.tracks.count }
@@ -172,7 +167,6 @@ public actor UploadEngine {
         guard wanted != .ended else { return }
         if !startedBefore {
             startedBefore = true
-            continuing = leftByEarlierLaunch
             clearWork()
         }
         if queue.pausedByPerson {

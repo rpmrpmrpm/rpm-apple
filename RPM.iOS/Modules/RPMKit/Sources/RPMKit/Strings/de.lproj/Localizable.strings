@@ -9623,6 +9623,9 @@
 /* iPhone: line under Upload_BackgroundTitle in the system progress notice. {0} tracks done, {1} in total. */
 "Upload_BackgroundCount" = "%1$@ von %2$@ Titeln";
 
+/* iPhone, the system's background task for the upload: its subtitle when the phone is locked and the task ends. The upload goes on when rpm is opened. */
+"Upload_BackgroundLocked" = "Geht weiter, wenn du rpm öffnest";
+
 /* Phone apps: added in parentheses after the name of a playlist uploaded from the phone when rpm cloud already has a playlist with that name, for example 'Road trip (this phone)'. Lowercase, because it follows the name. */
 "Upload_PlaylistLabel" = "dieses Telefon";
 
@@ -9775,9 +9778,6 @@
 
 /* Phone apps, upload strip: rpm cloud failed on every try; the upload asks again by itself. */
 "Upload_WaitingService" = "Die rpm-Cloud antwortet nicht. Der Upload geht weiter, sobald sie antwortet.";
-
-/* Phone apps, upload strip: the app was opened again and the upload goes on from the track it stopped at. */
-"Upload_Continuing" = "Wird dort fortgesetzt, wo er aufgehört hat";
 
 /* Phone apps, upload strip: first line when the next track does not fit in rpm cloud. */
 "Upload_StorageFullShort" = "Der rpm-Cloud-Speicher ist voll";

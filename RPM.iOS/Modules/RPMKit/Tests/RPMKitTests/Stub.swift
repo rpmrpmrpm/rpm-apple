@@ -226,6 +226,12 @@ final class FakePath: PathWatcher, @unchecked Sendable {
         }
         for listener in waiting { listener.yield(reading) }
     }
+
+    /// The path changes and no report is sent, as when iOS leaves one out while the app is in the
+    /// background. A new subscriber is still handed the path as it is.
+    func changeWithoutReport(_ reading: Reach) {
+        lock.withLock { standing = reading }
+    }
 }
 
 /// A reach that is watching nothing and therefore still believes the optimistic half of

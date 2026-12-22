@@ -40,10 +40,8 @@ import UIKit
     /// A `ContinuedUpload` on iOS 26.
     @ObservationIgnored private var continued: AnyObject?
     @ObservationIgnored private var continuedHoldsPermit = false
-    /// A continued task was asked for in this stay on the screen. It is asked for once per stay, so a
-    /// task that the system or the person ends while rpm is on the screen is asked for again only at the
-    /// next return.
-    @ObservationIgnored private var askedThisStay = false
+    /// Tells the continued task when the phone is being locked.
+    @ObservationIgnored private var lockObserver: (any NSObjectProtocol)?
     /// False until the first snapshot, which is where counting starts: tracks done before it did not
     /// land in this launch.
     @ObservationIgnored private var seenFirst = false
@@ -76,11 +74,15 @@ import UIKit
                 self?.saw(snapshot)
             }
         }
+        lockObserver = NotificationCenter.default.addObserver(
+            forName: UIApplication.protectedDataWillBecomeUnavailableNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.phoneLocked() }
+        }
     }
 
     public func sceneBecameActive() {
         active = true
-        askedThisStay = false
         endBackgroundTime()
         let engine = engine
         Task { await engine.setPermit(true) }
@@ -144,13 +146,18 @@ import UIKit
     }
 
     /// While rpm is on the screen and an upload goes on, it has a continued task, so the person presses
-    /// Upload once. This covers a queue that goes on at launch, and a task the system ended while rpm was
-    /// not on the screen. Asked for once per stay on the screen; a task that runs or waits in the
-    /// system's queue is kept.
+    /// Upload once. This covers a queue that goes on at launch, and a task that ended while rpm was not on
+    /// the screen. It is called when rpm comes to the screen and when an upload starts to want a task
+    /// (`saw`); `ContinuedUpload.request` does nothing while a task runs, a request is being made, or a
+    /// request waits in the system's queue.
     private func keepTask(for snapshot: UploadSnapshot) {
-        guard #available(iOS 26, *), active, !askedThisStay, !ended, ProgressUnits.wantsTask(snapshot) else { return }
-        askedThisStay = true
+        guard #available(iOS 26, *), active, !ended, ProgressUnits.wantsTask(snapshot) else { return }
         continuedTask().request(snapshot)
+    }
+
+    private func phoneLocked() {
+        guard #available(iOS 26, *) else { return }
+        (continued as? ContinuedUpload)?.phoneLocked()
     }
 
     @available(iOS 26, *)
@@ -167,15 +174,18 @@ import UIKit
     public func end() async {
         ended = true
         watcher?.cancel()
-        if #available(iOS 26, *) { (continued as? ContinuedUpload)?.finish(success: false) }
+        if let lockObserver { NotificationCenter.default.removeObserver(lockObserver) }
+        lockObserver = nil
+        // Signing out is the person's own act, not a failure.
+        if #available(iOS 26, *) { (continued as? ContinuedUpload)?.finish(success: true) }
         endBackgroundTime()
         await engine.end()
     }
 
     private func saw(_ next: UploadSnapshot) {
         holdBackgroundTime(for: next)
-        keepTask(for: next)
         let before = snapshot
+        if !ProgressUnits.wantsTask(before) { keepTask(for: next) }
         var track = stripTrack
         track.saw(next)
         if track != stripTrack { stripTrack = track }

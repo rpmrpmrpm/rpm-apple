@@ -9,7 +9,7 @@ private func snapshot(uploaded: Int = 0, known: Int = 0, failed: Int = 0, total:
     UploadSnapshot(phase: phase, total: total, uploaded: uploaded, known: known,
                    failed: (0..<failed).map { .init(trackId: "f\($0)", title: nil, reason: "Cloud_FailUnknown", permanent: false) },
                    current: fraction.map { .init(trackId: "c", title: nil, artist: nil, stage: .uploading, fraction: $0) },
-                   sentBytes: 0, pickSentBytes: 0, bytesLeft: 0, quota: nil, continuing: false, overMobileData: false, source: .library)
+                   sentBytes: 0, pickSentBytes: 0, bytesLeft: 0, quota: nil, overMobileData: false, source: .library)
 }
 
 @Test func progressCountsTracksAndTheCurrentFraction() {

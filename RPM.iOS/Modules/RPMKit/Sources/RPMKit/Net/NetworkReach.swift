@@ -136,8 +136,9 @@ public final class NetworkReach: @unchecked Sendable {
         lock.withLock { doubtedUntil = clock.now.advanced(by: Self.holdingAway) }
     }
 
-    /// Starts watching the path. This is safe to call more than once. The app calls it each time it comes
-    /// to the foreground, and a second watcher would give a second answer.
+    /// Starts watching the path. This is safe to call more than once: a second watcher would give a
+    /// second answer, so a call while one watches does nothing. The app calls it once at launch;
+    /// ``refresh()`` starts the watch again each time the app comes to the screen.
     public func begin() {
         let claimed = lock.withLock { () -> Bool in
             guard !started else { return false }
@@ -155,6 +156,15 @@ public final class NetworkReach: @unchecked Sendable {
         }
 
         lock.withLock { watching = task }
+    }
+
+    /// Starts the watch again, so the path is read as it is now. iOS can leave out a path report while
+    /// the app is in the background, and the old watch then holds a reading that is no longer true. A
+    /// new watch is handed the current path at once. The app calls this each time it comes to the
+    /// screen.
+    public func refresh() {
+        stop()
+        begin()
     }
 
     public func stop() {
