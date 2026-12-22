@@ -1,0 +1,7 @@
+{
+  "status": "upload",
+  "sidecarUrl": "https://store.example.com/sidecars/u1/0f8fad5b.json?X-Amz-Signature=s1",
+  "expiresInSeconds": 900,
+  "blobUrl": "https://store.example.com/blobs/9f86d081884c7d65.blob?X-Amz-Signature=s2",
+  "checksumSha256": "n4bQgYhMfWWaL+qgxVrQFaO/TxsrC4Is0V1sFbDwCgg="
+}

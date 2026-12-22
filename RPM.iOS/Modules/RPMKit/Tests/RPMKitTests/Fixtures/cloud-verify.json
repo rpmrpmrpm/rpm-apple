@@ -1,0 +1,6 @@
+{
+  "files": [
+    { "rpmId": "a", "ok": true, "sha256": "9f86d081884c7d65", "blobBytes": 4200000, "sidecarBytes": 812, "reason": null },
+    { "rpmId": "b", "ok": false, "sha256": null, "blobBytes": 0, "sidecarBytes": 0, "reason": "no blob" }
+  ]
+}

@@ -7,7 +7,7 @@ import Foundation
 /// how long is decided by `RPMLibrary`. If both places decided it, two caches
 /// could disagree.
 public struct RPMCloudClient: Sendable {
-    private let transport: Transport
+    let transport: Transport
 
     public init(transport: Transport) { self.transport = transport }
 
@@ -810,7 +810,7 @@ public struct RPMCloudClient: Sendable {
     /// An album key is the artist and the title joined by a pipe, and a track title can
     /// hold any text a person typed. `.urlPathAllowed` would leave a slash in a
     /// name unchanged and turn one segment into two.
-    private func escaped(_ text: String) -> String {
+    func escaped(_ text: String) -> String {
         var allowed = CharacterSet.alphanumerics
         allowed.insert(charactersIn: "-._~")
         return text.addingPercentEncoding(withAllowedCharacters: allowed) ?? text

@@ -1,0 +1,8 @@
+{
+  "status": "challenge",
+  "sidecarUrl": "https://store.example.com/sidecars/u1/0f8fad5b.json?X-Amz-Signature=s1",
+  "expiresInSeconds": 900,
+  "challengeId": "c-42",
+  "nonce": "AAECAwQFBgcICQoLDA0ODw==",
+  "ranges": [ { "offset": 0, "length": 4096 }, { "offset": 1048576, "length": 4096 } ]
+}
