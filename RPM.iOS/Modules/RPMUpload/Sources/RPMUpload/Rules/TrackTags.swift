@@ -2,7 +2,7 @@ import Foundation
 
 /// A field of a track's tags. The raw value is the field's name in the sidecar, which a desktop reads to
 /// rebuild the file (TagSidecar), so the names are the desktop's and the web's, and must not change.
-public enum TagField: String, CaseIterable, Codable, Sendable {
+public enum TagField: String, CaseIterable, Sendable {
     case title = "Title"
     case artist = "Artist"
     case albumArtist = "AlbumArtist"
@@ -54,48 +54,12 @@ public enum TagField: String, CaseIterable, Codable, Sendable {
     case rpmId = "RpmId"
     /// 1 explicit, 2 clean, 0 or absent not known.
     case advisory = "Advisory"
-
-    /// What kind of value the field holds. A stored queue is read back by it, so a length of 200.0
-    /// stays a real number and is not read as a whole one.
-    enum Kind { case text, whole, real }
-
-    var kind: Kind {
-        switch self {
-        case .durationSeconds, .bpm:
-            .real
-        case .trackNumber, .trackCount, .discNumber, .discCount, .year, .movementNumber, .movementCount,
-             .originalYear, .channels, .sampleRate, .bitsPerSample, .bitrateKbps, .advisory:
-            .whole
-        default:
-            .text
-        }
-    }
 }
 
-public enum TagValue: Codable, Sendable, Equatable {
+public enum TagValue: Sendable, Equatable {
     case text(String)
     case whole(Int)
     case real(Double)
-
-    public init(from decoder: any Decoder) throws {
-        let value = try decoder.singleValueContainer()
-        if let whole = try? value.decode(Int.self) {
-            self = .whole(whole)
-        } else if let real = try? value.decode(Double.self) {
-            self = .real(real)
-        } else {
-            self = .text(try value.decode(String.self))
-        }
-    }
-
-    public func encode(to encoder: any Encoder) throws {
-        var value = encoder.singleValueContainer()
-        switch self {
-        case .text(let text): try value.encode(text)
-        case .whole(let whole): try value.encode(whole)
-        case .real(let real): try value.encode(real)
-        }
-    }
 
     /// The value as the sidecar's JSON holds it.
     var json: Any {
@@ -119,7 +83,7 @@ public enum TagValue: Codable, Sendable, Equatable {
 }
 
 /// The tags of one track, by the sidecar's field names. A field that is not set is not known.
-public struct TrackTags: Codable, Sendable, Equatable {
+public struct TrackTags: Sendable, Equatable {
     private(set) var values: [TagField: TagValue]
 
     public init(_ values: [TagField: TagValue] = [:]) {
@@ -156,35 +120,6 @@ public struct TrackTags: Codable, Sendable, Equatable {
         case .real(let real): real.isFinite ? real : 0
         case .whole(let whole): Double(whole)
         case .text, nil: 0
-        }
-    }
-
-    private struct Name: CodingKey {
-        let stringValue: String
-        var intValue: Int? { nil }
-        init(stringValue: String) { self.stringValue = stringValue }
-        init?(intValue: Int) { nil }
-    }
-
-    public init(from decoder: any Decoder) throws {
-        let stored = try decoder.container(keyedBy: Name.self)
-        var values: [TagField: TagValue] = [:]
-        for name in stored.allKeys {
-            // A field this version does not know is left out, so an older app can read a newer queue.
-            guard let field = TagField(rawValue: name.stringValue) else { continue }
-            values[field] = switch field.kind {
-            case .text: .text(try stored.decode(String.self, forKey: name))
-            case .whole: .whole(try stored.decode(Int.self, forKey: name))
-            case .real: .real(try stored.decode(Double.self, forKey: name))
-            }
-        }
-        self.values = values
-    }
-
-    public func encode(to encoder: any Encoder) throws {
-        var stored = encoder.container(keyedBy: Name.self)
-        for (field, value) in values {
-            try stored.encode(value, forKey: Name(stringValue: field.rawValue))
         }
     }
 }

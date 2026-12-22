@@ -69,12 +69,6 @@ private let mark = "\u{1F174}"
     #expect(TagField.composers.rawValue == "Composers")
 }
 
-@Test func tagsSurviveBeingStoredWithTheirKinds() throws {
-    let tags = TrackTags([.title: .text("T"), .durationSeconds: .real(200), .bpm: .real(120.5), .year: .whole(1997)])
-    let stored = try JSONEncoder().encode(tags)
-    #expect(try JSONDecoder().decode(TrackTags.self, from: stored) == tags)
-}
-
 @Test func readersGiveNothingForAnAbsentField() {
     let tags = TrackTags([.durationSeconds: .whole(12)])
     #expect(tags.text(.title) == nil)
