@@ -42,13 +42,23 @@ public struct Loudness: Sendable, Equatable {
 public struct Tag: Sendable, Equatable {
     public let key: String
     public let value: String
+
+    public init(key: String, value: String) {
+        self.key = key
+        self.value = value
+    }
 }
 
 /// A picture inside an audio file, with its bytes unchanged.
 public struct Picture: Sendable, Equatable {
     public let data: Data
-    /// "image/jpeg" or "image/png".
+    /// "image/jpeg", "image/png", "image/webp", "image/gif", "image/bmp" or "image/tiff".
     public let mime: String
+
+    public init(data: Data, mime: String) {
+        self.data = data
+        self.mime = mime
+    }
 }
 
 /// The tags of a file: the container's, then the audio stream's.
@@ -56,8 +66,28 @@ public struct FileTags: Sendable, Equatable {
     public let entries: [Tag]
     /// Seconds, or 0 when the file does not say.
     public let duration: Double
-    /// nil when the file has no picture, or one in another format than JPEG or PNG.
+    /// nil when the file has no picture, or one in a format that has no MIME type above.
     public let picture: Picture?
+    /// FFmpeg's long name of the audio codec ("AAC (Advanced Audio Coding)"), "" when it is not known.
+    public let codec: String
+    public let channels: Int
+    public let sampleRate: Int
+    /// The decoded sample size of a lossless or PCM codec; 0 for a lossy one.
+    public let bitsPerSample: Int
+    /// Bits per second: the audio stream's, or the whole file's when the stream does not say.
+    public let bitRate: Int64
+
+    public init(entries: [Tag], duration: Double, picture: Picture?, codec: String, channels: Int,
+                sampleRate: Int, bitsPerSample: Int, bitRate: Int64) {
+        self.entries = entries
+        self.duration = duration
+        self.picture = picture
+        self.codec = codec
+        self.channels = channels
+        self.sampleRate = sampleRate
+        self.bitsPerSample = bitsPerSample
+        self.bitRate = bitRate
+    }
 
     /// The first value for key. Keys are compared without case, because each container writes them its
     /// own way ("TITLE" in a FLAC file, "title" in an MP4 file).

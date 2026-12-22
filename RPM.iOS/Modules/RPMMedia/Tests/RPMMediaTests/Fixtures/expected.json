@@ -38,6 +38,13 @@
       },
       "frames_44100": 264600,
       "picture_mime": "image/png",
+      "stream": {
+        "bit_rate": 196572,
+        "bits_per_sample": 0,
+        "channels": 2,
+        "codec": "AAC (Advanced Audio Coding)",
+        "sample_rate": 44100
+      },
       "tags": {
         "album": "Corpus",
         "artist": "rpm",
@@ -59,6 +66,13 @@
       },
       "frames_44100": 132300,
       "picture_mime": null,
+      "stream": {
+        "bit_rate": 1075858,
+        "bits_per_sample": 24,
+        "channels": 2,
+        "codec": "ALAC (Apple Lossless Audio Codec)",
+        "sample_rate": 44100
+      },
       "tags": {
         "album": "Corpus",
         "artist": "rpm",
@@ -80,6 +94,13 @@
       },
       "frames_44100": 132300,
       "picture_mime": "image/png",
+      "stream": {
+        "bit_rate": 772792,
+        "bits_per_sample": 24,
+        "channels": 2,
+        "codec": "FLAC (Free Lossless Audio Codec)",
+        "sample_rate": 44100
+      },
       "tags": {
         "album": "Corpus",
         "artist": "rpm",
@@ -101,6 +122,13 @@
       },
       "frames_44100": 132300,
       "picture_mime": null,
+      "stream": {
+        "bit_rate": 1411200,
+        "bits_per_sample": 16,
+        "channels": 2,
+        "codec": "PCM signed 16-bit big-endian",
+        "sample_rate": 44100
+      },
       "tags": {}
     },
     "cbr.mp3": {
@@ -141,6 +169,13 @@
       },
       "frames_44100": 264600,
       "picture_mime": "image/png",
+      "stream": {
+        "bit_rate": 192000,
+        "bits_per_sample": 0,
+        "channels": 2,
+        "codec": "MP3 (MPEG audio layer 3)",
+        "sample_rate": 44100
+      },
       "tags": {
         "album": "Corpus",
         "artist": "rpm",
@@ -188,6 +223,13 @@
       "from": "cbr.mp3",
       "picture_mime": null,
       "start_trim": 576,
+      "stream": {
+        "bit_rate": 192000,
+        "bits_per_sample": 0,
+        "channels": 2,
+        "codec": "MP3 (MPEG audio layer 3)",
+        "sample_rate": 44100
+      },
       "tags": {}
     },
     "cut.mp3": {
@@ -207,6 +249,13 @@
         "text": "AQAAB8sUJVoWDn-04D_-48SP0CIBAwQhRBmgIA"
       },
       "picture_mime": "image/png",
+      "stream": {
+        "bit_rate": 192000,
+        "bits_per_sample": 0,
+        "channels": 2,
+        "codec": "MP3 (MPEG audio layer 3)",
+        "sample_rate": 44100
+      },
       "tags": {
         "album": "Corpus",
         "artist": "rpm",
@@ -252,6 +301,13 @@
       },
       "frames_44100": 265472,
       "picture_mime": null,
+      "stream": {
+        "bit_rate": 191559,
+        "bits_per_sample": 0,
+        "channels": 2,
+        "codec": "ATSC A/52B (AC-3, E-AC-3)",
+        "sample_rate": 44100
+      },
       "tags": {}
     },
     "empty.mp3": {
@@ -300,6 +356,13 @@
       },
       "frames_44100": 264600,
       "picture_mime": null,
+      "stream": {
+        "bit_rate": 786856,
+        "bits_per_sample": 24,
+        "channels": 2,
+        "codec": "FLAC (Free Lossless Audio Codec)",
+        "sample_rate": 44100
+      },
       "tags": {
         "album": "Corpus",
         "artist": "rpm",
@@ -321,6 +384,13 @@
       },
       "frames_44100": 132300,
       "picture_mime": null,
+      "stream": {
+        "bit_rate": 1411200,
+        "bits_per_sample": 16,
+        "channels": 2,
+        "codec": "PCM signed 16-bit little-endian",
+        "sample_rate": 44100
+      },
       "tags": {
         "album": "Corpus",
         "artist": "rpm",
@@ -365,6 +435,13 @@
         "text": "AQAAG8sUJVoWDn-04D_-48SP0CIR5jmO59iH70qw5zEmXUrg5IOfCH1-6CseHJ8P-JJwHqeOZzl25QADBCFEGaAgQqoqZ4wxxgADCEHuKMocgAAaCQ"
       },
       "picture_mime": null,
+      "stream": {
+        "bit_rate": 72201,
+        "bits_per_sample": 0,
+        "channels": 2,
+        "codec": "MP3 (MPEG audio layer 3)",
+        "sample_rate": 44100
+      },
       "tags": {
         "album": "Corpus",
         "artist": "rpm",
@@ -412,15 +489,36 @@
       "from": "shortpad.mp3",
       "picture_mime": null,
       "start_trim": 576,
+      "stream": {
+        "bit_rate": 72930,
+        "bits_per_sample": 0,
+        "channels": 2,
+        "codec": "MP3 (MPEG audio layer 3)",
+        "sample_rate": 44100
+      },
       "tags": {}
     },
     "sine-23.flac": {
       "canonical_sha256": "d0d57c432a37addf80521c6633c99a6ea828a3f20d01215f1b22873a9a445a3a",
-      "canonical_size": 115304
+      "canonical_size": 115304,
+      "stream": {
+        "bit_rate": 461216,
+        "bits_per_sample": 24,
+        "channels": 2,
+        "codec": "FLAC (Free Lossless Audio Codec)",
+        "sample_rate": 48000
+      }
     },
     "sine-33.flac": {
       "canonical_sha256": "0571192ff2a60f44ef8494c568879cfa9bb5e871a528608d7548a4af60b65396",
-      "canonical_size": 96276
+      "canonical_size": 96276,
+      "stream": {
+        "bit_rate": 385104,
+        "bits_per_sample": 24,
+        "channels": 2,
+        "codec": "FLAC (Free Lossless Audio Codec)",
+        "sample_rate": 48000
+      }
     },
     "vbr.mp3": {
       "canonical_sha256": "47e06536c9c8f8f20452b521bd5b55f003f3be8b688565e8376517b5b5820869",
@@ -460,6 +558,13 @@
       },
       "frames_44100": 264600,
       "picture_mime": null,
+      "stream": {
+        "bit_rate": 72201,
+        "bits_per_sample": 0,
+        "channels": 2,
+        "codec": "MP3 (MPEG audio layer 3)",
+        "sample_rate": 44100
+      },
       "tags": {
         "album": "Corpus",
         "artist": "rpm",
@@ -507,6 +612,13 @@
       "from": "vbr.mp3",
       "picture_mime": null,
       "start_trim": 576,
+      "stream": {
+        "bit_rate": 72930,
+        "bits_per_sample": 0,
+        "channels": 2,
+        "codec": "MP3 (MPEG audio layer 3)",
+        "sample_rate": 44100
+      },
       "tags": {}
     },
     "vorbis.ogg": {
@@ -547,6 +659,64 @@
       },
       "frames_44100": 264640,
       "picture_mime": null,
+      "stream": {
+        "bit_rate": 53185,
+        "bits_per_sample": 0,
+        "channels": 2,
+        "codec": "Vorbis",
+        "sample_rate": 44100
+      },
+      "tags": {
+        "album": "Corpus",
+        "artist": "rpm",
+        "title": "Parity",
+        "track": "3"
+      }
+    },
+    "webp.mp3": {
+      "canonical_sha256": "f0210df7c236fcafbcd4c62433697e87b8e378fcfe57168ee8b06001900f2bc6",
+      "canonical_size": 145468,
+      "fingerprint": {
+        "raw": [
+          1221376844,
+          1208465740,
+          1241954764,
+          169261260,
+          169262220,
+          236369036,
+          235380893,
+          503619756,
+          369402028,
+          906469548,
+          906928296,
+          827241128,
+          1892582060,
+          1891336952,
+          1890157080,
+          1890120248,
+          -253218264,
+          -252963286,
+          -252962262,
+          -789833174,
+          -1863841750,
+          -1863841750,
+          -2052585462,
+          -978774006,
+          -844559286,
+          -911671158,
+          1235865742
+        ],
+        "seconds": 6.0,
+        "text": "AQAAG8sUJVoWDn-04D_-48SP0CIR5jmO59iH70qw5zEmXUrg5IOfCH1-6CseHJ8P-JJwHqeOZzl25QADBCFEGaAgQqoqZ4wxxgADCEHuKMocgAAaCQ"
+      },
+      "picture_mime": "image/webp",
+      "stream": {
+        "bit_rate": 192000,
+        "bits_per_sample": 0,
+        "channels": 2,
+        "codec": "MP3 (MPEG audio layer 3)",
+        "sample_rate": 44100
+      },
       "tags": {
         "album": "Corpus",
         "artist": "rpm",

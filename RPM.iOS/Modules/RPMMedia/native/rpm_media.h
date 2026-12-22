@@ -112,8 +112,17 @@ double rm_tags_duration(const RmTags *tags);
 // NULL when the file has no picture.
 const unsigned char *rm_tags_picture(const RmTags *tags);
 int rm_tags_picture_size(const RmTags *tags);
-// "image/jpeg", "image/png", or NULL for any other picture format.
+// "image/jpeg", "image/png", "image/webp", "image/gif", "image/bmp" or "image/tiff"; NULL for any other
+// picture format.
 const char *rm_tags_picture_mime(const RmTags *tags);
+// The audio stream as FFmpeg describes it. The codec is FFmpeg's long name, never NULL ("" when it is not
+// known). The bits are the decoded sample size of a lossless or PCM codec, 0 for a lossy one. The bit rate
+// is the stream's in bit/s, or the whole file's when the stream does not say.
+const char *rm_tags_codec(const RmTags *tags);
+int rm_tags_channels(const RmTags *tags);
+int rm_tags_sample_rate(const RmTags *tags);
+int rm_tags_bits_per_sample(const RmTags *tags);
+int64_t rm_tags_bit_rate(const RmTags *tags);
 void rm_tags_close(RmTags *tags);
 
 // How loud a whole file is, by ITU-R BS.1770, and its true peak, measured at 48 kHz as the desktop and

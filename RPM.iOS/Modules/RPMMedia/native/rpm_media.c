@@ -619,7 +619,32 @@ struct RmTags {
     unsigned char *picture;
     int picture_size;
     const char *picture_mime;
+    const char *codec;
+    int channels;
+    int sample_rate;
+    int bits_per_sample;
+    int64_t bit_rate;
 };
+
+// The type of an attached picture, from the codec the demuxer gave it. NULL for any other kind of picture.
+static const char *picture_mime_of(enum AVCodecID id)
+{
+    switch (id) {
+    case AV_CODEC_ID_MJPEG: return "image/jpeg";
+    case AV_CODEC_ID_PNG: return "image/png";
+    case AV_CODEC_ID_WEBP: return "image/webp";
+    case AV_CODEC_ID_GIF: return "image/gif";
+    case AV_CODEC_ID_BMP: return "image/bmp";
+    case AV_CODEC_ID_TIFF: return "image/tiff";
+    default: return NULL;
+    }
+}
+
+// PCM codecs keep their sample size in the codec, not in bits_per_raw_sample.
+static int is_pcm(enum AVCodecID id)
+{
+    return id >= AV_CODEC_ID_PCM_S16LE && id < AV_CODEC_ID_ADPCM_IMA_QT;
+}
 
 void rm_tags_close(RmTags *tags)
 {
@@ -683,6 +708,16 @@ RmTags *rm_tags(const char *path)
     if (ret < 0) goto fail;
     tags->duration = in->duration == AV_NOPTS_VALUE ? 0 : in->duration / (double)AV_TIME_BASE;
 
+    const AVCodecParameters *par = in->streams[audio]->codecpar;
+    const AVCodecDescriptor *descriptor = avcodec_descriptor_get(par->codec_id);
+    tags->codec = !descriptor ? "" : descriptor->long_name ? descriptor->long_name : descriptor->name;
+    tags->channels = par->ch_layout.nb_channels;
+    tags->sample_rate = par->sample_rate;
+    tags->bits_per_sample = par->bits_per_raw_sample > 0 ? par->bits_per_raw_sample
+                          : is_pcm(par->codec_id) ? av_get_bits_per_sample(par->codec_id)
+                          : 0;
+    tags->bit_rate = par->bit_rate > 0 ? par->bit_rate : in->bit_rate > 0 ? in->bit_rate : 0;
+
     for (unsigned i = 0; i < in->nb_streams; i++) {
         const AVStream *st = in->streams[i];
         if (!(st->disposition & AV_DISPOSITION_ATTACHED_PIC) || st->attached_pic.size <= 0) continue;
@@ -692,9 +727,7 @@ RmTags *rm_tags(const char *path)
             goto fail;
         }
         tags->picture_size = st->attached_pic.size;
-        tags->picture_mime = st->codecpar->codec_id == AV_CODEC_ID_MJPEG ? "image/jpeg"
-                           : st->codecpar->codec_id == AV_CODEC_ID_PNG ? "image/png"
-                           : NULL;
+        tags->picture_mime = picture_mime_of(st->codecpar->codec_id);
         break;
     }
 
@@ -716,6 +749,11 @@ double rm_tags_duration(const RmTags *tags) { return tags->duration; }
 const unsigned char *rm_tags_picture(const RmTags *tags) { return tags->picture; }
 int rm_tags_picture_size(const RmTags *tags) { return tags->picture_size; }
 const char *rm_tags_picture_mime(const RmTags *tags) { return tags->picture_mime; }
+const char *rm_tags_codec(const RmTags *tags) { return tags->codec; }
+int rm_tags_channels(const RmTags *tags) { return tags->channels; }
+int rm_tags_sample_rate(const RmTags *tags) { return tags->sample_rate; }
+int rm_tags_bits_per_sample(const RmTags *tags) { return tags->bits_per_sample; }
+int64_t rm_tags_bit_rate(const RmTags *tags) { return tags->bit_rate; }
 
 // --- Reading a track ---------------------------------------------------------------------------
 

@@ -5,6 +5,8 @@ import PackageDescription
 // RPMMediaC is FFmpeg, Chromaprint and rpm's media module (native/), built into one static library per
 // platform by scripts/build-ios-media.sh. A local build in Binary/ is used when it is there, so a change
 // to the C files can be tested before it is released; otherwise the released build is downloaded.
+// SwiftPM caches the result of this file, so after Binary/ appears or goes away, run
+// `swift test --manifest-cache none` once, or it keeps the choice it made before.
 //
 // A new release goes under a new tag (media-2, media-3, ...) with the zip that
 // `scripts/build-ios-media.sh --release` writes. Change the URL and the checksum it prints together.

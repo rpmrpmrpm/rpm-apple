@@ -118,7 +118,10 @@ public final class MediaModule: Sendable {
             if let bytes = rm_tags_picture(read), let mime = rm_tags_picture_mime(read) {
                 picture = Picture(data: Data(bytes: bytes, count: Int(rm_tags_picture_size(read))), mime: String(cString: mime))
             }
-            return FileTags(entries: entries, duration: rm_tags_duration(read), picture: picture)
+            return FileTags(entries: entries, duration: rm_tags_duration(read), picture: picture,
+                            codec: String(cString: rm_tags_codec(read)), channels: Int(rm_tags_channels(read)),
+                            sampleRate: Int(rm_tags_sample_rate(read)),
+                            bitsPerSample: Int(rm_tags_bits_per_sample(read)), bitRate: rm_tags_bit_rate(read))
         }
     }
 

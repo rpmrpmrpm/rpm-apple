@@ -10,6 +10,7 @@ struct Expected: Decodable {
         let fingerprint: Print?
         let tags: [String: String]?
         let pictureMime: String?
+        let stream: Stream?
         /// For frames without a LAME header: the file they were taken from, and its delay and padding.
         let from: String?
         let startTrim: Int?
@@ -18,6 +19,20 @@ struct Expected: Decodable {
         enum CodingKeys: String, CodingKey {
             case canonicalSha256 = "canonical_sha256", canonicalSize = "canonical_size", frames44100 = "frames_44100"
             case fingerprint, tags, pictureMime = "picture_mime", from, startTrim = "start_trim", endTrim = "end_trim"
+            case stream
+        }
+    }
+
+    /// The first audio stream as the desktop's ffprobe describes it.
+    struct Stream: Decodable {
+        let codec: String
+        let channels: Int
+        let sampleRate: Int
+        let bitsPerSample: Int
+        let bitRate: Int64
+
+        enum CodingKeys: String, CodingKey {
+            case codec, channels, sampleRate = "sample_rate", bitsPerSample = "bits_per_sample", bitRate = "bit_rate"
         }
     }
 

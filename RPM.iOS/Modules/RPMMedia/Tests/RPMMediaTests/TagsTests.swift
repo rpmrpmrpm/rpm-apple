@@ -22,7 +22,19 @@ struct TagsTests {
         let tags = try await MediaModule.shared.tags(of: fixture(name))
         let picture = try #require(tags.picture)
         #expect(picture.mime == Expected.file(name).pictureMime)
-        #expect(picture.data == (try Data(contentsOf: fixture("cover.png"))))
+        let cover = picture.mime == "image/webp" ? "cover.webp" : "cover.png"
+        #expect(picture.data == (try Data(contentsOf: fixture(cover))))
+    }
+
+    @Test(arguments: Expected.shared.files.filter { $0.value.stream != nil }.keys.sorted())
+    func streamFactsAreFFmpegs(_ name: String) async throws {
+        let tags = try await MediaModule.shared.tags(of: fixture(name))
+        let stream = try #require(Expected.file(name).stream)
+        #expect(tags.codec == stream.codec, "\(name)")
+        #expect(tags.channels == stream.channels, "\(name)")
+        #expect(tags.sampleRate == stream.sampleRate, "\(name)")
+        #expect(tags.bitsPerSample == stream.bitsPerSample, "\(name)")
+        #expect(tags.bitRate == stream.bitRate, "\(name)")
     }
 
     @Test func noPictureIsNil() async throws {
