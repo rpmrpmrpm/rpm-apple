@@ -297,6 +297,57 @@ struct GaplessTests {
         engine.stop()
     }
 
+    /// **A record that stopped short does not run on into the next one.** The look-ahead has
+    /// already put the next record behind it, but the player must decide what follows: try the
+    /// same record again from where it stopped, or wait for the network. If the engine carried
+    /// on, a stall in the middle of a song would skip to the next song, play the part of it that
+    /// had arrived, and stop there.
+    @Test func aRecordThatStoppedShortDoesNotRunOnIntoTheNext() async throws {
+        let engine = PcmEngine(normalize: NormalizeContext())
+
+        let moved = OSAllocatedUnfairLock(initialState: [Int]())
+        engine.moved = { id in moved.withLock { $0.append(id) } }
+        let endings = OSAllocatedUnfairLock(initialState: [Ending]())
+        engine.ranOut = { ending in endings.withLock { $0.append(ending) } }
+
+        // The header and about 0.6 s of audio, then nothing more.
+        let url = try #require(Bundle.module.url(forResource: "Fixtures/tone", withExtension: "m4a"))
+        let short = StreamedPcm()
+        try short.take(try Data(contentsOf: url).prefix(8192))
+        short.finish(.theBytesStalled)
+
+        try engine.play(short, id: 1, loudness: .unmeasured, because: .somebodyAskedForIt)
+        engine.queue(try tone(), id: 2, loudness: .unmeasured)
+
+        try await until("the short record to run out") { !endings.withLock { $0 }.isEmpty }
+
+        #expect(endings.withLock { $0 }.map(\.why) == [.theBytesStalled])
+        #expect(moved.withLock { $0 } == [1], "it ran on into the next record: \(moved.withLock { $0 })")
+        #expect(!engine.playsSomething)
+
+        engine.stop()
+    }
+
+    /// The ordinary ending still runs on into the next record, sample to sample.
+    @Test func aRecordThatFinishedRunsOnIntoTheNext() async throws {
+        let engine = PcmEngine(normalize: NormalizeContext())
+
+        let moved = OSAllocatedUnfairLock(initialState: [Int]())
+        engine.moved = { id in moved.withLock { $0.append(id) } }
+        let ranOut = OSAllocatedUnfairLock(initialState: false)
+        engine.ranOut = { _ in ranOut.withLock { $0 = true } }
+
+        try engine.play(try tone(), id: 1, loudness: .unmeasured, because: .somebodyAskedForIt)
+        engine.queue(try tone(), id: 2, loudness: .unmeasured)
+
+        try await until("the second record") { moved.withLock { $0 }.count == 2 }
+
+        #expect(moved.withLock { $0 } == [1, 2])
+        #expect(!ranOut.withLock { $0 }, "it said it ran out between two records")
+
+        engine.stop()
+    }
+
     // ── the queue is changed while a record is loaded ──
 
     /// **The next record was loaded for an order that no longer exists.** The look-ahead hands the

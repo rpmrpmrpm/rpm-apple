@@ -389,6 +389,15 @@ public final class PcmEngine: @unchecked Sendable {
     /// The reason is kept because the source it belongs to is gone by the time anybody is told.
     /// See ``lastEnding``.
     ///
+    /// **Only a record that is over lets the next one follow.** A source that stopped short (the
+    /// bytes stalled or stopped, the store refused, the decoder gave up) takes everything behind it
+    /// off as well, so the engine runs out with this source's reason once what is scheduled has
+    /// been heard. The player then decides: the same record again from where it stopped, wait for
+    /// the network, or the next record. If the next record followed, a stall in the middle of a
+    /// song would play the part of the next song that had arrived, and the player would only hear
+    /// about it when that ran out. The test is ``Ending/reachedItsEnd``, the same one the player
+    /// uses for an ordinary ending.
+    ///
     /// **Only by the current pump.** A pump that `begin` replaced can still be finishing a turn with
     /// the source it picked before. By then the front is the new source, and taking that off would
     /// leave nothing to play. See ``isCurrent(_:)``.
@@ -398,6 +407,7 @@ public final class PcmEngine: @unchecked Sendable {
 
             let gone = coming.removeFirst()
             lastEnding = ending
+            if !ending.reachedItsEnd { coming.removeAll() }
 
             // **A source that played nothing keeps its place.** A seek whose request fails at
             // once (the phone is offline) is taken off before a single block was scheduled. With
@@ -872,9 +882,10 @@ public final class PcmEngine: @unchecked Sendable {
                     // A record shorter than the cushion is still a record.
                     startIfThereIsEnough(whateverIsThere: true, while: mine)
 
-                    // On to the next one. **Nothing is stopped here**: what is already
-                    // in front of the node carries on playing. The source is asked why
-                    // it drained on the way out, because in a moment it will be gone.
+                    // On to the next one, if this record is over. **Nothing is stopped
+                    // here**: what is already in front of the node carries on playing. The
+                    // source is asked why it drained on the way out, because in a moment it
+                    // will be gone.
                     takeItOffTheFront(next.source.ending, while: mine)
                     continue
                 }

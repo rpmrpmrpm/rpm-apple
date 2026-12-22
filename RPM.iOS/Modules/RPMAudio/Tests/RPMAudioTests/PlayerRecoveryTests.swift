@@ -250,4 +250,31 @@ struct PlayerRecoveryTests {
             store.asked.filter { $0 == "t0" }.count >= 2
         }
     }
+
+    /// **A stall in the middle of a record is tried again on that record**, at the place where it
+    /// stopped, although the next record is already queued behind it. It does not go on to the
+    /// next record.
+    @Test func aStallInTheMiddleOfARecordIsTriedAgainOnThatRecord() async throws {
+        let store = SilentStore()
+        try await store.start()
+        defer { store.stop() }
+        store.stalls("t0", after: 44 + 2 * 176_400)
+
+        let rpm = Player(source: SilenceSigned(store: store), shelves: AnyShelf(), copies: NoCopies(),
+                         nearby: NothingNearby(), reach: NetworkReach(probe: Answers(answered: true)),
+                         levelling: .album, levelsClassical: false, classical: { _ in false },
+                         cover: { _ in nil })
+        rpm.stallAfter = .milliseconds(500)
+        defer { rpm.stop() }
+
+        await rpm.play([track("t0"), track("t1")], from: 0, because: .somebodyAskedForIt)
+        try await until("the record to play") { rpm.isPlaying }
+        try await until("the next record to be opened behind it") { store.asked.contains("t1") }
+
+        try await until("the record to be asked for again", within: .seconds(8)) {
+            store.asked.filter { $0 == "t0" }.count >= 2
+        }
+        #expect(rpm.index == 0, "it went on to the next record")
+        #expect(rpm.position.seconds > 1.5, "the place in the record was lost")
+    }
 }
