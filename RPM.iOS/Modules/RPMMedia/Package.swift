@@ -1,0 +1,42 @@
+// swift-tools-version: 6.0
+import Foundation
+import PackageDescription
+
+// RPMMediaC is FFmpeg, Chromaprint and rpm's media module (native/), built into one static library per
+// platform by scripts/build-ios-media.sh. A local build in Binary/ is used when it is there, so a change
+// to the C files can be tested before it is released; otherwise the released build is downloaded.
+//
+// Until the first release exists, the release entry below cannot resolve, and a local build is needed.
+let localBuild = Context.packageDirectory + "/Binary/RPMMediaC.xcframework"
+let mediaC: Target = FileManager.default.fileExists(atPath: localBuild)
+    ? .binaryTarget(name: "RPMMediaC", path: "Binary/RPMMediaC.xcframework")
+    : .binaryTarget(
+        name: "RPMMediaC",
+        url: "https://github.com/rpmrpmrpm/rpm-apple/releases/download/media-unreleased/RPMMediaC.xcframework.zip",
+        checksum: "0000000000000000000000000000000000000000000000000000000000000000"
+    )
+
+let package = Package(
+    name: "RPMMedia",
+    // macOS is listed so the module can be tested with `swift test`, without a simulator.
+    platforms: [.iOS(.v17), .macOS(.v14)],
+    products: [.library(name: "RPMMedia", targets: ["RPMMedia"])],
+    targets: [
+        mediaC,
+        .target(
+            name: "RPMMedia",
+            dependencies: ["RPMMediaC"],
+            swiftSettings: [.swiftLanguageMode(.v6)],
+            // Chromaprint is C++, and FFmpeg reads compressed MP4 headers with zlib.
+            linkerSettings: [.linkedLibrary("c++"), .linkedLibrary("z")]
+        ),
+        .testTarget(
+            name: "RPMMediaTests",
+            dependencies: ["RPMMedia"],
+            // Small audio files and what the desktop app's own tools make of them, written by
+            // scripts/make_media_fixtures.py in the rpm repo and copied here by scripts/sync_media.py.
+            resources: [.copy("Fixtures")],
+            swiftSettings: [.swiftLanguageMode(.v6)]
+        ),
+    ]
+)

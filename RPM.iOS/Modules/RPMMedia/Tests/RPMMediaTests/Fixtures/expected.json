@@ -1,0 +1,573 @@
+{
+  "files": {
+    "aac.m4a": {
+      "canonical_sha256": "d5c0a4c1c0711f79ee2534e1412711a08889ea68e0365763affc6d923fe64129",
+      "canonical_size": 149810,
+      "fingerprint": {
+        "raw": [
+          1221393228,
+          1208465740,
+          1241954764,
+          169261260,
+          169262220,
+          236369036,
+          235380893,
+          503619756,
+          369402028,
+          906469548,
+          906928296,
+          827241128,
+          1892582060,
+          1891336952,
+          1890157080,
+          1890120248,
+          -253218264,
+          -252963286,
+          -252962262,
+          -789833174,
+          -1863841750,
+          -1863841750,
+          -2052585462,
+          -978774006,
+          -844559286,
+          -911671158,
+          1235865742
+        ],
+        "seconds": 6.0,
+        "text": "AQAAG8sUJcmycHgVLfiP_zjxI7RIhHmO4zn24bsS7HmMSZcSOPngJ0KfH_qKB8fnA74knMep41mOXTkAIwghygAFEVJVOWOMMQYYQAhyR1HmAATQSA"
+      },
+      "frames_44100": 264600,
+      "picture_mime": "image/png",
+      "tags": {
+        "album": "Corpus",
+        "artist": "rpm",
+        "title": "Parity",
+        "track": "3"
+      }
+    },
+    "alac.m4a": {
+      "canonical_sha256": "3921ad490edb25036907b6e3605f0482f282cf052e409ba624a2d6e7f1710c34",
+      "canonical_size": 404277,
+      "fingerprint": {
+        "raw": [
+          1221376844,
+          1208465740,
+          1241954764
+        ],
+        "seconds": 3.0,
+        "text": "AQAAA8sUJVoWDn-04D8AAwQhAA"
+      },
+      "frames_44100": 132300,
+      "picture_mime": null,
+      "tags": {
+        "album": "Corpus",
+        "artist": "rpm",
+        "title": "Parity",
+        "track": "3"
+      }
+    },
+    "art.flac": {
+      "canonical_sha256": "9e40d1b9693284db668c595cff9a74c5382e695ce3465ef3d0d2d32af21bbb1b",
+      "canonical_size": 288753,
+      "fingerprint": {
+        "raw": [
+          1221376844,
+          1208465740,
+          1241954764
+        ],
+        "seconds": 3.0,
+        "text": "AQAAA8sUJVoWDn-04D8AAwQhAA"
+      },
+      "frames_44100": 132300,
+      "picture_mime": "image/png",
+      "tags": {
+        "album": "Corpus",
+        "artist": "rpm",
+        "title": "Parity",
+        "track": "3"
+      }
+    },
+    "be.aif": {
+      "canonical_sha256": "537517804d1c36e666d0c18843bdb023589a578ab4ec7cbaee74c999406632c5",
+      "canonical_size": 529254,
+      "fingerprint": {
+        "raw": [
+          1221376844,
+          1208465740,
+          1241954764
+        ],
+        "seconds": 3.0,
+        "text": "AQAAA8sUJVoWDn-04D8AAwQhAA"
+      },
+      "frames_44100": 132300,
+      "picture_mime": null,
+      "tags": {}
+    },
+    "cbr.mp3": {
+      "canonical_sha256": "f0210df7c236fcafbcd4c62433697e87b8e378fcfe57168ee8b06001900f2bc6",
+      "canonical_size": 145468,
+      "fingerprint": {
+        "raw": [
+          1221376844,
+          1208465740,
+          1241954764,
+          169261260,
+          169262220,
+          236369036,
+          235380893,
+          503619756,
+          369402028,
+          906469548,
+          906928296,
+          827241128,
+          1892582060,
+          1891336952,
+          1890157080,
+          1890120248,
+          -253218264,
+          -252963286,
+          -252962262,
+          -789833174,
+          -1863841750,
+          -1863841750,
+          -2052585462,
+          -978774006,
+          -844559286,
+          -911671158,
+          1235865742
+        ],
+        "seconds": 6.0,
+        "text": "AQAAG8sUJVoWDn-04D_-48SP0CIR5jmO59iH70qw5zEmXUrg5IOfCH1-6CseHJ8P-JJwHqeOZzl25QADBCFEGaAgQqoqZ4wxxgADCEHuKMocgAAaCQ"
+      },
+      "frames_44100": 264600,
+      "picture_mime": "image/png",
+      "tags": {
+        "album": "Corpus",
+        "artist": "rpm",
+        "title": "Parity",
+        "track": "3"
+      }
+    },
+    "cbr.raw.mp3": {
+      "canonical_sha256": "dd6f2c339f96c56de5e5282249b0a0e314f65b227e430c480c6b1767abb8e724",
+      "canonical_size": 145468,
+      "end_trim": 936,
+      "fingerprint": {
+        "raw": [
+          1217198924,
+          1212528972,
+          1258731980,
+          169261260,
+          169262220,
+          236369036,
+          235380893,
+          235184301,
+          369402028,
+          369467564,
+          906928296,
+          923710376,
+          1892582060,
+          1889174268,
+          1890157080,
+          1890120248,
+          -253201880,
+          -252964310,
+          -252962262,
+          -789833174,
+          -1863841750,
+          -1863841750,
+          -2119694326,
+          -978774006,
+          -844559286,
+          -844562294,
+          1235832970
+        ],
+        "seconds": 6.03,
+        "text": "AQAAG8sUJclCDq-24E8V_DRO_AgtEs2DPDj26Hh2zMyThKguYUueBX4i9D_0EMfx-YAv4jxx6ngWXC8AIwhRQEGEqjNEEUUAAkQpdxRlBkDAFA"
+      },
+      "from": "cbr.mp3",
+      "picture_mime": null,
+      "start_trim": 576,
+      "tags": {}
+    },
+    "cut.mp3": {
+      "canonical_sha256": "030ada002a523187e859ffdc0a6c55805b66ae16d2a300dc3b91a77ed2a9c663",
+      "canonical_size": 86871,
+      "fingerprint": {
+        "raw": [
+          1221376844,
+          1208465740,
+          1241954764,
+          169261260,
+          169262220,
+          236369036,
+          235380893
+        ],
+        "seconds": 6.0,
+        "text": "AQAAB8sUJVoWDn-04D_-48SP0CIBAwQhRBmgIA"
+      },
+      "picture_mime": null,
+      "tags": {
+        "album": "Corpus",
+        "artist": "rpm",
+        "title": "Parity",
+        "track": "3"
+      }
+    },
+    "eac3.m4a": {
+      "canonical_sha256": "7a2e772a6c2ebce16ede164468107e58a8dca042674e251ab2689966071a52bc",
+      "canonical_size": 145995,
+      "fingerprint": {
+        "raw": [
+          1221376844,
+          1208465740,
+          1241954764,
+          169261260,
+          169262220,
+          236369036,
+          235380893,
+          503619756,
+          369402028,
+          906469548,
+          906928296,
+          827241128,
+          1892582060,
+          1891336952,
+          1890157080,
+          1890120248,
+          -253218264,
+          -252963286,
+          -252962262,
+          -789833174,
+          -1863841750,
+          -1863841750,
+          -2052585462,
+          -978774006,
+          -844559286,
+          -911671158,
+          1235865742
+        ],
+        "seconds": 5.99,
+        "text": "AQAAG8sUJVoWDn-04D_-48SP0CIR5jmO59iH70qw5zEmXUrg5IOfCH1-6CseHJ8P-JJwHqeOZzl25QADBCFEGaAgQqoqZ4wxxgADCEHuKMocgAAaCQ"
+      },
+      "frames_44100": 264600,
+      "picture_mime": null,
+      "tags": {}
+    },
+    "empty.mp3": {
+      "canonical_sha256": null,
+      "canonical_size": null
+    },
+    "notaudio.mp3": {
+      "canonical_sha256": null,
+      "canonical_size": null
+    },
+    "plain.flac": {
+      "canonical_sha256": "234160910a85cc63b8af25bff38819affa92d022750b361bb7435214e9024ba0",
+      "canonical_size": 590079,
+      "fingerprint": {
+        "raw": [
+          1221376844,
+          1208465740,
+          1241954764,
+          169261260,
+          169262220,
+          236369036,
+          235380893,
+          503619756,
+          369402028,
+          906469548,
+          906928296,
+          827241128,
+          1892582060,
+          1891336952,
+          1890157080,
+          1890120248,
+          -253218264,
+          -252963286,
+          -252962262,
+          -789833174,
+          -1863841750,
+          -1863841750,
+          -2052585462,
+          -978774006,
+          -844559286,
+          -911671158,
+          1235865742
+        ],
+        "seconds": 6.0,
+        "text": "AQAAG8sUJVoWDn-04D_-48SP0CIR5jmO59iH70qw5zEmXUrg5IOfCH1-6CseHJ8P-JJwHqeOZzl25QADBCFEGaAgQqoqZ4wxxgADCEHuKMocgAAaCQ"
+      },
+      "frames_44100": 264600,
+      "picture_mime": null,
+      "tags": {
+        "album": "Corpus",
+        "artist": "rpm",
+        "title": "Parity",
+        "track": "3"
+      }
+    },
+    "s16.wav": {
+      "canonical_sha256": "1c0ee97d07edba09488be686629eee896d1cb0b69ca873095c36faf7deb42f9f",
+      "canonical_size": 529244,
+      "fingerprint": {
+        "raw": [
+          1221376844,
+          1208465740,
+          1241954764
+        ],
+        "seconds": 3.0,
+        "text": "AQAAA8sUJVoWDn-04D8AAwQhAA"
+      },
+      "frames_44100": 132300,
+      "picture_mime": null,
+      "tags": {
+        "album": "Corpus",
+        "artist": "rpm",
+        "title": "Parity",
+        "track": "3"
+      }
+    },
+    "shortpad.mp3": {
+      "canonical_sha256": "12d8394b62818eb64bde1438a1756952c9dff4a993068a9e88db849333074a2f",
+      "canonical_size": 54533,
+      "fingerprint": {
+        "raw": [
+          1221376844,
+          1208465740,
+          1241954764,
+          169261260,
+          169262220,
+          236369036,
+          235380893,
+          503619756,
+          369402028,
+          906469548,
+          906928296,
+          827241128,
+          1892582060,
+          1891336952,
+          1890157080,
+          1890120248,
+          -253218264,
+          -252963286,
+          -252962262,
+          -789833174,
+          -1863841750,
+          -1863841750,
+          -2052585462,
+          -978774006,
+          -844559286,
+          -911671158,
+          1235865742
+        ],
+        "seconds": 6.01,
+        "text": "AQAAG8sUJVoWDn-04D_-48SP0CIR5jmO59iH70qw5zEmXUrg5IOfCH1-6CseHJ8P-JJwHqeOZzl25QADBCFEGaAgQqoqZ4wxxgADCEHuKMocgAAaCQ"
+      },
+      "picture_mime": null,
+      "tags": {
+        "album": "Corpus",
+        "artist": "rpm",
+        "title": "Parity",
+        "track": "3"
+      }
+    },
+    "shortpad.raw.mp3": {
+      "canonical_sha256": "b8f4bea104c5b01ff36bc9dbc1c761366d5389f2ec66c4aeedffcda8307faec0",
+      "canonical_size": 54533,
+      "end_trim": 300,
+      "fingerprint": {
+        "raw": [
+          1217198924,
+          1212528972,
+          1258731980,
+          169261260,
+          169262220,
+          236369036,
+          235380893,
+          235184301,
+          369402028,
+          369467564,
+          906928296,
+          923710376,
+          1892582060,
+          1889174268,
+          1890157080,
+          1890120248,
+          -253201880,
+          -252964310,
+          -252962262,
+          -789833174,
+          -1863841750,
+          -1863841750,
+          -2119694326,
+          -978774006,
+          -844559286,
+          -844562294,
+          1235832970
+        ],
+        "seconds": 5.95,
+        "text": "AQAAG8sUJclCDq-24E8V_DRO_AgtEs2DPDj26Hh2zMyThKguYUueBX4i9D_0EMfx-YAv4jxx6ngWXC8AIwhRQEGEqjNEEUUAAkQpdxRlBkDAFA"
+      },
+      "from": "shortpad.mp3",
+      "picture_mime": null,
+      "start_trim": 576,
+      "tags": {}
+    },
+    "sine-23.flac": {
+      "canonical_sha256": "d0d57c432a37addf80521c6633c99a6ea828a3f20d01215f1b22873a9a445a3a",
+      "canonical_size": 115304
+    },
+    "sine-33.flac": {
+      "canonical_sha256": "0571192ff2a60f44ef8494c568879cfa9bb5e871a528608d7548a4af60b65396",
+      "canonical_size": 96276
+    },
+    "vbr.mp3": {
+      "canonical_sha256": "47e06536c9c8f8f20452b521bd5b55f003f3be8b688565e8376517b5b5820869",
+      "canonical_size": 54533,
+      "fingerprint": {
+        "raw": [
+          1221376844,
+          1208465740,
+          1241954764,
+          169261260,
+          169262220,
+          236369036,
+          235380893,
+          503619756,
+          369402028,
+          906469548,
+          906928296,
+          827241128,
+          1892582060,
+          1891336952,
+          1890157080,
+          1890120248,
+          -253218264,
+          -252963286,
+          -252962262,
+          -789833174,
+          -1863841750,
+          -1863841750,
+          -2052585462,
+          -978774006,
+          -844559286,
+          -911671158,
+          1235865742
+        ],
+        "seconds": 6.0,
+        "text": "AQAAG8sUJVoWDn-04D_-48SP0CIR5jmO59iH70qw5zEmXUrg5IOfCH1-6CseHJ8P-JJwHqeOZzl25QADBCFEGaAgQqoqZ4wxxgADCEHuKMocgAAaCQ"
+      },
+      "frames_44100": 264600,
+      "picture_mime": null,
+      "tags": {
+        "album": "Corpus",
+        "artist": "rpm",
+        "title": "Parity",
+        "track": "3"
+      }
+    },
+    "vbr.raw.mp3": {
+      "canonical_sha256": "b8f4bea104c5b01ff36bc9dbc1c761366d5389f2ec66c4aeedffcda8307faec0",
+      "canonical_size": 54533,
+      "end_trim": 936,
+      "fingerprint": {
+        "raw": [
+          1217198924,
+          1212528972,
+          1258731980,
+          169261260,
+          169262220,
+          236369036,
+          235380893,
+          235184301,
+          369402028,
+          369467564,
+          906928296,
+          923710376,
+          1892582060,
+          1889174268,
+          1890157080,
+          1890120248,
+          -253201880,
+          -252964310,
+          -252962262,
+          -789833174,
+          -1863841750,
+          -1863841750,
+          -2119694326,
+          -978774006,
+          -844559286,
+          -844562294,
+          1235832970
+        ],
+        "seconds": 5.95,
+        "text": "AQAAG8sUJclCDq-24E8V_DRO_AgtEs2DPDj26Hh2zMyThKguYUueBX4i9D_0EMfx-YAv4jxx6ngWXC8AIwhRQEGEqjNEEUUAAkQpdxRlBkDAFA"
+      },
+      "from": "vbr.mp3",
+      "picture_mime": null,
+      "start_trim": 576,
+      "tags": {}
+    },
+    "vorbis.ogg": {
+      "canonical_sha256": "4b7bac771551033d3f67538610fcd7a8e49d8145f6ca301ad6ff6b0075284437",
+      "canonical_size": 39809,
+      "fingerprint": {
+        "raw": [
+          1221376844,
+          1209514316,
+          1245100492,
+          171358412,
+          238206092,
+          236369037,
+          235380927,
+          503619759,
+          369402028,
+          906469548,
+          906408124,
+          1883681452,
+          1892057772,
+          1889501820,
+          1890419256,
+          1894572600,
+          -252939736,
+          -252963286,
+          -252962262,
+          -789833174,
+          -1863579606,
+          -1796732886,
+          -991426550,
+          -844556278,
+          -844559286,
+          1235812490,
+          1235996815
+        ],
+        "seconds": 6.0,
+        "text": "AQAAG8sUJVoWDn8UBX-JH-eP_IOWikSfIzmeoyfaL8RzVPkijF_wyOh36AseHN_xwxdOaziFZ3kRXREAAwQhHgiBgEKmKsGYIcgJSZA7FgvQAIAG"
+      },
+      "frames_44100": 264600,
+      "picture_mime": null,
+      "tags": {
+        "album": "Corpus",
+        "artist": "rpm",
+        "title": "Parity",
+        "track": "3"
+      }
+    }
+  },
+  "generated_by": "rpm/scripts/make_media_fixtures.py",
+  "loudness": {
+    "sine-23.flac": {
+      "lufs": -23.0,
+      "true_peak": 0.070795
+    },
+    "sine-33.flac": {
+      "lufs": -33.0,
+      "true_peak": 0.022387
+    }
+  },
+  "tools": {
+    "ffmpeg": "ffmpeg version 8.1.3-rpm1 Copyright (c) 2000-2026 the FFmpeg developers",
+    "fpcalc": "fpcalc version 1.6.0 (FFmpeg Lavc62.11.100 Lavf62.3.100 SwR6.1.100)"
+  }
+}

@@ -1,0 +1,10 @@
+# The FFmpeg and Chromaprint that scripts/build-ios-media.sh builds into RPMMediaC.xcframework.
+# rpm uses one FFmpeg version on every platform. The same lines are in scripts/tool-versions.txt in the
+# rpm-web, rpm-desktop and rpm-android repos: change all of them.
+# Plain KEY=VALUE lines so bash can source it.
+
+FFMPEG_VERSION=8.1.3
+FFMPEG_SHA256=7138d28c96d9d3e3af4ee3d8cad72741f8ffb40da90c1112235dea3ecd3178a3
+
+CHROMAPRINT_VERSION=1.6.0
+CHROMAPRINT_SHA256=9d33482e56a1389a37a0d6742c376139fa43e3b8a63d29003222b93db2cb40da

@@ -19,3 +19,8 @@ RPM.iOS/Modules/RPMUI/Sources/RPMUI/Resources/fa-regular-400.ttf
 .vscode/
 .claude/
 .remember/
+
+# The media module's build (scripts/build-ios-media.sh): its work folder and the xcframework it writes.
+# Package.swift downloads the released xcframework when Binary/ is not there.
+.build-media/
+RPM.iOS/Modules/RPMMedia/Binary/
