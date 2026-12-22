@@ -450,6 +450,36 @@ private func arrival(_ rig: Rig, _ id: UInt64 = 1, track: Int = 1) -> QueuedTrac
     #expect(steps(rig).filter { $0 == "artSlot" }.count == 1)
 }
 
+@Test func aCoverThatWasNotSentIsSentWithTheNextTrackOfTheAlbum() async throws {
+    let rig = Rig()
+    let first = arrival(rig, 1, track: 1)
+    let second = arrival(rig, 2, track: 2)
+    let cover = Picture(data: Data([1, 2]), mime: "image/png")
+    rig.reader.set(first.id) { $0.cover = cover }
+    rig.reader.set(second.id) {
+        $0.cover = cover
+        $0.tags[.title] = .text("Second")
+        $0.audio = { folder in
+            let file = folder.appendingPathComponent("Second.m4a")
+            try Data([5]).write(to: file)
+            return .file(file, extension: ".m4a")
+        }
+    }
+    rig.media.copies.change { $0["Second.m4a"] = (Data([5]), String(repeating: "e", count: 64)) }
+    let coverPuts = Locked(0)
+    rig.transfers.handler.value = { address in
+        guard address.lastPathComponent == "art" else { return }
+        let refused = coverPuts.change { $0 += 1; return $0 == 1 }
+        if refused { throw TransferError.refused(status: 500) }
+    }
+    rig.queue([first, second])
+
+    await rig.run()
+
+    #expect(steps(rig).filter { $0 == "artSlot" }.count == 2)
+    #expect(rig.transfers.sent.value[URL(string: "https://s/art")!] == Data([1, 2]))
+}
+
 @Test func leavesNoWorkFilesBehind() async throws {
     let rig = Rig()
     rig.queue([arrival(rig)])

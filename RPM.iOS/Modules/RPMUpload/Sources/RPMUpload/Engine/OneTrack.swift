@@ -282,18 +282,20 @@ extension UploadEngine {
 
     // ── best effort: none of these fails a track that is in the cloud. A halt skips what is left. ──
 
-    /// The record's cover, once per cover key per run.
+    /// The record's cover, once per cover key per run. A cover that was not sent is tried again with the
+    /// record's next track.
     private func sendCover(_ cover: Picture?, tags: TrackTags, folder: URL) async {
         guard let cover = cover.flatMap(TrackIds.signableCover), cover.data.count <= Self.maxCoverBytes else { return }
         let key = AlbumArtKey.forTrack(.cover, albumArtist: tags.text(.albumArtist), artist: tags.text(.artist),
                                        album: tags.text(.album))
-        guard coversDone.insert(key).inserted else { return }
+        guard !coversDone.contains(key) else { return }
         do {
             try await checkpoint(betweenTracks: false)
             let address = try await cloud.artSlot(key: key, contentType: cover.mime)
             let file = folder.appendingPathComponent("cover")
             try cover.data.write(to: file)
             try await transfer(file, to: address, contentType: cover.mime, checksum: nil, usableUntil: nil)
+            coversDone.insert(key)
         } catch {
             // Best effort.
         }
