@@ -368,7 +368,7 @@ public struct SettingsPage: View {
     private var storage: some View {
         card(Glyph.cloud, Loc.get("Cloud_Heading")) {
             if let quota {
-                Text(said(quota))
+                Text(CloudUsage.said(quota))
                     .font(RPMFont.display(17))
                     .foregroundStyle(.white)
 
@@ -907,17 +907,6 @@ public struct SettingsPage: View {
     private static let keyHeight: Double = 34
 
     // ── the words ──
-
-    private func said(_ quota: CloudQuota) -> String {
-        guard !quota.unlimited, quota.quotaBytes > 0 else {
-            return Loc.get("Cloud_UsageUnlimited", bytes(quota.usedBytes))
-        }
-
-        let full = Double(quota.usedBytes) / Double(quota.quotaBytes)
-        let key = full > 0.95 ? "Cloud_UsageFull" : full > 0.8 ? "Cloud_UsageAlmostFull" : "Cloud_Usage"
-
-        return Loc.get(key, bytes(quota.usedBytes), bytes(quota.quotaBytes))
-    }
 
     private func bytes(_ count: Int64) -> String { DownloadsPage.size(count) }
 }

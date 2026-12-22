@@ -1,6 +1,7 @@
 import Foundation
 import MediaPlayer
 import Observation
+import UIKit
 import RPMUpload
 
 /// The music on this phone, for the welcome's music step, the Add music sheet and the check for new
@@ -46,6 +47,20 @@ import RPMUpload
         await read()
     }
 
+    /// The access key of a screen: asks the person while iOS still may, else opens the app's page in
+    /// Settings. The library is read again when the app comes back to the screen.
+    public func allowAccess() async {
+        switch SetupText.accessKey(access) {
+        case .ask:
+            await askAccess()
+        case .openSettings:
+            guard let settings = URL(string: UIApplication.openSettingsURLString) else { return }
+            await UIApplication.shared.open(settings)
+        case nil:
+            break
+        }
+    }
+
     /// Reads the library, when rpm may. The person can change the access in Settings at any time, so it
     /// is checked on each read.
     public func read() async {
@@ -85,6 +100,11 @@ import RPMUpload
             guard listing == self.listing else { return }
             bytes = total
         }
+    }
+
+    /// The songs with their sizes as measured so far, for the picker's footer. See ``SizeBook/sized(_:)``.
+    public func sized(_ items: [RPMUpload.LibraryItem]) async -> [RPMUpload.LibraryItem] {
+        await sizes.sized(items)
     }
 
     /// The size of some songs, measured to the end. For the new-music card.

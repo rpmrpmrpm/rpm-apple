@@ -266,6 +266,12 @@ public actor UploadEngine {
         store.save(queue)
     }
 
+    /// The tracks that wait to be uploaded, in the queue's order. "Choose what to upload" starts from
+    /// them.
+    public func waitingTracks() -> [QueuedTrack] {
+        queue.tracks.filter { $0.state == .waiting }
+    }
+
     /// The pick's tracks that are in rpm cloud, the newest first.
     public func doneRows() -> [UploadSnapshot.Done] {
         queue.tracks[Self.pickRange(queue)].reversed().compactMap { track in

@@ -9,6 +9,7 @@ import RPMAudio
 import RPMKit
 import RPMRadio
 import RPMSession
+import RPMUpload
 
 /// What the app opens on.
 struct RootView: View {
@@ -291,6 +292,11 @@ struct RootView: View {
     /// other from here.
     @State private var showingUpload = false
     @State private var storageAfterUpload = false
+    /// "Choose what to upload" in the upload sheet: the picker over it, with the tracks that wait.
+    @State private var choosing: WaitingPick?
+
+    /// The Add music sheet (``AddMusicSheet``), from the collection's + key and its empty wall.
+    @State private var addingMusic: AddMusicAsk?
 
     /// This process's launch number for the supporter pop-up, once ``countLaunch()`` has counted it. 0 before that.
     @MainActor private static var launchNumber = 0
@@ -751,9 +757,34 @@ struct RootView: View {
             if let uploads = model.uploads {
                 UploadSheet(centre: uploads, quota: model.quota,
                             getStorage: { storageAfterUpload = true },
-                            choose: nil,
+                            // The picker lists the music library, so the key needs access to it.
+                            choose: model.phoneMusic.access == .granted ? {
+                                Task {
+                                    let waiting = await uploads.engine.waitingTracks()
+                                    choosing = WaitingPick(waiting: waiting, held: model.heldAlbums)
+                                }
+                            } : nil,
                             showCollection: { tab = .library })
+                .sheet(item: $choosing) { pick in
+                    PhonePicker(music: model.phoneMusic, held: pick.held, mode: .replaceWaiting(pick.library),
+                                leave: { choosing = nil },
+                                upload: { tracks, playlists in
+                                    // The files that wait are kept: the picker does not list them.
+                                    await model.choose(tracks + pick.files, playlists: playlists)
+                                    model.noteSeen(model.phoneMusic.items ?? [])
+                                    choosing = nil
+                                })
+                    .uploadSheetFace()
+                }
             }
+        }
+        .sheet(item: $addingMusic) { ask in
+            AddMusicSheet(music: model.phoneMusic, quota: model.quota, held: ask.held,
+                          uploadPicked: { tracks, playlists in
+                              await model.upload(tracks, playlists: playlists)
+                              model.noteSeen(model.phoneMusic.items ?? [])
+                          },
+                          uploadFiles: { await model.upload($0, playlists: []) })
         }
         // The subscription sheet from the supporter pop-up's Become a supporter, as from the settings page's key,
         // and from Get more storage in the upload sheet.
@@ -1521,6 +1552,9 @@ struct RootView: View {
                 albums: model.albums, standing: model.wallStanding, covers: covers,
                 inOrder: inOrder, mode: $mode,
                 lender: model.lender,
+                upload: model.viewing.isOwn ? model.uploads.map { uploads in
+                    LibraryUpload(centre: uploads, addMusic: { addingMusic = AddMusicAsk(held: model.heldAlbums) })
+                } : nil,
                 onOpen: { opened.append(.album($0.key)) },
                 onPlay: { track in Task { await model.play(track) } },
                 onRefresh: { await model.refresh() },
@@ -1543,6 +1577,8 @@ struct RootView: View {
                     page(step, on: $opened).restsWhileCovered().footRoom(chrome, .insideAStack)
                 }
         }
+        // The albums of an upload from this phone show how far they are, on the own collection only.
+        .environment(\.rpmUploadAlbums, model.viewing.isOwn ? (model.uploads?.albums ?? .none) : .none)
         // The search finds playlists as well, so they are read with the records' view too:
         // once a session, as the playlists' own view reads them.
         .task { await model.showPlaylists() }
@@ -2919,4 +2955,26 @@ private struct ShellWidth: PreferenceKey {
 private extension RPMTab {
     /// The tab's place in the tab bar, counted from the left.
     var place: Int { RPMTab.allCases.firstIndex(of: self) ?? 0 }
+}
+
+/// What the Add music sheet opens with. It is made once, as the sheet opens, because marking the albums
+/// the collection holds walks the whole collection.
+private struct AddMusicAsk: Identifiable {
+    let id = UUID()
+    let held: HeldAlbums?
+}
+
+/// The tracks that wait, as "Choose what to upload" opens the picker: those of the music library start
+/// ticked, and the files are kept, because the picker does not list them.
+private struct WaitingPick: Identifiable {
+    let id = UUID()
+    let held: HeldAlbums?
+    let library: Set<String>
+    let files: [QueuedTrack]
+
+    init(waiting: [QueuedTrack], held: HeldAlbums?) {
+        self.held = held
+        library = Set(waiting.filter { QueuedTrack.libraryPersistentID(of: $0.id) != nil }.map(\.id))
+        files = waiting.filter { QueuedTrack.libraryPersistentID(of: $0.id) == nil }
+    }
 }

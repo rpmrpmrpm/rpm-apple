@@ -9638,6 +9638,24 @@
 /* Phone apps: line under Upload_LibraryTile, saying what the music library holds. */
 "Upload_LibraryTileLine" = "Canciones que compraste y canciones sincronizadas desde un ordenador";
 
+/* Phone apps: on Upload_LibraryTile and in the upload picker when reading the phone's music library failed. Shown with Rpm_Library_Retry in the picker. */
+"Upload_LibraryUnreadable" = "No se pudo leer la biblioteca de música.";
+
+/* Phone apps, upload picker: the Albums and Songs tabs when the phone's music library has no songs at all. */
+"Upload_LibraryNoSongs" = "La biblioteca de música de este teléfono no tiene canciones.";
+
+/* Phone apps, upload picker: the Playlists tab when the music library has no playlists. */
+"Upload_NoPlaylists" = "La biblioteca de música de este teléfono no tiene listas de reproducción.";
+
+/* Phone apps, upload picker: the Playlists tab when reading the music library's playlists failed. */
+"Upload_PlaylistsUnreadable" = "No se pudieron leer las listas de reproducción.";
+
+/* Phone apps, Add music sheet: on Upload_FilesTile when the files or folders picked with the system's file picker could not be opened. */
+"Upload_FilesUnreadable" = "No se pudieron abrir los archivos elegidos.";
+
+/* Phone apps, Add music sheet: on Upload_FilesTile when the picked files and folders hold no audio that rpm cloud can store. */
+"Upload_FilesNone" = "Ninguno de los archivos elegidos se puede subir.";
+
 /* Phone apps: on Upload_LibraryTile before the person has allowed access to the music library. */
 "Upload_LibraryAccess" = "rpm necesita acceso a tu biblioteca de música para ver qué se puede subir.";
 

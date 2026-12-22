@@ -9638,6 +9638,24 @@
 /* Phone apps: line under Upload_LibraryTile, saying what the music library holds. */
 "Upload_LibraryTileLine" = "你购买的歌曲和从电脑同步的歌曲";
 
+/* Phone apps: on Upload_LibraryTile and in the upload picker when reading the phone's music library failed. Shown with Rpm_Library_Retry in the picker. */
+"Upload_LibraryUnreadable" = "无法读取音乐资料库。";
+
+/* Phone apps, upload picker: the Albums and Songs tabs when the phone's music library has no songs at all. */
+"Upload_LibraryNoSongs" = "这台手机的音乐资料库中没有歌曲。";
+
+/* Phone apps, upload picker: the Playlists tab when the music library has no playlists. */
+"Upload_NoPlaylists" = "这台手机的音乐资料库中没有播放列表。";
+
+/* Phone apps, upload picker: the Playlists tab when reading the music library's playlists failed. */
+"Upload_PlaylistsUnreadable" = "无法读取播放列表。";
+
+/* Phone apps, Add music sheet: on Upload_FilesTile when the files or folders picked with the system's file picker could not be opened. */
+"Upload_FilesUnreadable" = "无法打开所选文件。";
+
+/* Phone apps, Add music sheet: on Upload_FilesTile when the picked files and folders hold no audio that rpm cloud can store. */
+"Upload_FilesNone" = "所选文件都无法上传。";
+
 /* Phone apps: on Upload_LibraryTile before the person has allowed access to the music library. */
 "Upload_LibraryAccess" = "rpm 需要访问你的音乐资料库，才能查看可以上传的内容。";
 

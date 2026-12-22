@@ -4,6 +4,7 @@ import RPMSession
 import RPMKit
 import RPMLibrary
 import RPMDesign
+import RPMUpload
 
 /// The wall of records. The phone cannot edit the library, so the user can only do two
 /// things to it: change the order, and read it again.
@@ -52,6 +53,9 @@ public struct LibraryPage: View {
     /// Whose collection is on the wall, or nil for the user's own. **It is a name and not
     /// a flag**, because a shared wall needs to show whose it is.
     private let lender: String?
+
+    /// What the collection offers for uploads from this phone. See ``LibraryUpload``.
+    private let upload: LibraryUpload?
 
     /// Keeps the wall's order between visits to the tab.
     ///
@@ -102,6 +106,7 @@ public struct LibraryPage: View {
                 covers: any CoverStore,
                 inOrder: SortedWall, mode: Binding<LibraryMode>,
                 lender: String? = nil,
+                upload: LibraryUpload?,
                 onOpen: @escaping (CloudAlbum) -> Void,
                 onPlay: @escaping (CloudTrack) -> Void,
                 onRefresh: @escaping () async -> Void,
@@ -126,6 +131,7 @@ public struct LibraryPage: View {
         self.inOrder = inOrder
         _mode = mode
         self.lender = lender
+        self.upload = upload
         self.albums = albums
         self.standing = standing
         self.covers = covers
@@ -402,10 +408,15 @@ public struct LibraryPage: View {
         .padding(.bottom, 10)
     }
 
-    /// The keys: search, the view, and the order. The view key is the one the playlists tab has,
-    /// in the same place beside search.
+    /// The keys: Add music on the own collection, search, the view, and the order. The view key is
+    /// the one the playlists tab has, in the same place beside search.
     private var keys: some View {
         HStack(spacing: 0) {
+            if let upload {
+                key(Glyph.plus, upload.addMusic)
+                    .accessibilityLabel(Loc.get("Upload_AddMusic"))
+            }
+
             key(Glyph.search) {
                 guard !searching else { closeSearch(); return }
 
@@ -586,22 +597,9 @@ public struct LibraryPage: View {
     private static func bounded(_ art: Double) -> Double { min(max(art, 60), 900) }
 
     /// **A collection that is known to be empty**, which is not the same as one that has not
-    /// arrived yet. The sentence depends on whose collection it is: telling the user to
-    /// upload their library from their computer, about a collection that belongs to someone
-    /// else, gives an instruction they cannot follow.
+    /// arrived yet. See ``EmptyWall``.
     private var empty: some View {
-        VStack(spacing: 10) {
-            Text(Glyph.record)
-                .font(RPMFont.icon(44))
-                .foregroundStyle(RPMInk.white(0x3A / 255))
-
-            Text(Loc.get(lender == nil ? "Rpm_Library_Empty" : "Rpm_Share_EmptyShelf"))
-                .font(RPMFont.display(14))
-                .foregroundStyle(RPMInk.white(0x88 / 255))
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: 300)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        EmptyWall(lender: lender, upload: upload)
     }
 
     /// The read is still in progress. It shows the turning record, the same as the Uno app
@@ -1005,3 +1003,63 @@ private struct SearchSleeve: View {
     }
 }
 
+/// What the own collection offers for uploads from this phone: the Add music key, and what the empty
+/// wall says. A shared collection and a phone with no account have none.
+public struct LibraryUpload {
+    let centre: UploadCentre
+    /// Opens the Add music sheet.
+    let addMusic: () -> Void
+
+    public init(centre: UploadCentre, addMusic: @escaping () -> Void) {
+        self.centre = centre
+        self.addMusic = addMusic
+    }
+}
+
+/// The wall of a collection that is known to be empty. The sentence depends on whose collection it
+/// is: telling the user to upload their library from their computer, about a collection that belongs
+/// to someone else, gives an instruction they cannot follow. The own collection offers Add music, and
+/// says that the music is on its way while an upload from this phone runs.
+///
+/// It is a view of its own because it reads the upload's snapshot, which changes many times a second
+/// while a track is sent: only this view is drawn again, not the page.
+private struct EmptyWall: View {
+    let lender: String?
+    let upload: LibraryUpload?
+
+    var body: some View {
+        let arriving = upload.map { Self.arriving($0.centre.snapshot) } ?? false
+
+        VStack(spacing: 10) {
+            Text(arriving ? Glyph.cloudUpload : Glyph.record)
+                .font(RPMFont.icon(44))
+                .foregroundStyle(RPMInk.white(0x3A / 255))
+
+            Text(line(arriving: arriving))
+                .font(RPMFont.display(14))
+                .foregroundStyle(RPMInk.white(0x88 / 255))
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: 300)
+
+            if let upload, !arriving {
+                Button(action: upload.addMusic) {
+                    Label { Text(Loc.get("Upload_AddMusic")) } icon: { Text(Glyph.plus).font(RPMFont.icon(12)) }
+                }
+                .buttonStyle(RPMGlassButton(.primary, stretches: false, inset: 22))
+                .padding(.top, 8)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    /// A pick runs and is not finished. A pick that finished with every track failed shows Add music.
+    private static func arriving(_ snapshot: UploadSnapshot) -> Bool {
+        snapshot.total > 0 && snapshot.phase != .finished
+    }
+
+    private func line(arriving: Bool) -> String {
+        guard lender == nil else { return Loc.get("Rpm_Share_EmptyShelf") }
+        guard upload != nil else { return Loc.get("Rpm_Library_Empty") }
+        return Loc.get(arriving ? "Upload_Arriving" : "Upload_EmptyPhone")
+    }
+}

@@ -243,3 +243,22 @@ private func foreground(_ rig: Rig) async -> UploadEngine {
     #expect(rows.map(\.trackId) == ["library:3", "library:2"])
     #expect(rows.first == UploadSnapshot.Done(trackId: "library:3", title: "Song 3", artist: "ABBA", known: false))
 }
+
+/// "Choose what to upload" starts with the waiting tracks ticked, and keeps the picked files, which the
+/// picker does not list.
+@Test func theWaitingTracksAreListedInTheirOrder() async throws {
+    let rig = Rig()
+    let tracks = [song(rig, 1), song(rig, 2), file("a.mp3")]
+    rig.queue(tracks)
+    let engine = rig.engine()
+
+    #expect(await engine.waitingTracks().map(\.id) == tracks.map(\.id))
+}
+
+@Test func aTrackThatIsDoneIsNotWaiting() async throws {
+    let rig = Rig()
+    let engine = await foreground(rig)
+    await pick(engine, [song(rig, 1)])
+
+    #expect(await engine.waitingTracks().isEmpty)
+}

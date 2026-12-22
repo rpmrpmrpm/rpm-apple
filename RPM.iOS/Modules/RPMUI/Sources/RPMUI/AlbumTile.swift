@@ -1,6 +1,7 @@
 import SwiftUI
 import Observation
 import RPMKit
+import RPMUpload
 import RPMLibrary
 import RPMDesign
 import RPMArt
@@ -160,6 +161,10 @@ public struct AlbumTile: View {
     /// is greyed: still there to look at, not there to play.
     @Environment(\.rpmPlayable) private var playable
 
+    /// The albums of an upload from this phone that still wait for tracks. Set on the own collection
+    /// only.
+    @Environment(\.rpmUploadAlbums) private var uploading
+
     public init(album: CloudAlbum, art: Double, covers: any CoverStore) {
         self.album = album
         self.art = art
@@ -171,9 +176,21 @@ public struct AlbumTile: View {
     private var caption: AlbumCaption { .of(art: art) }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        let progress = uploading.progress(of: album)
+
+        return VStack(alignment: .leading, spacing: 0) {
             sleeve
                 .frame(width: art, height: art)
+                // An album still being uploaded: how many of its picked tracks are in, as a line
+                // along the bottom of the cover, clipped by its rounding.
+                .overlay(alignment: .bottomLeading) {
+                    if let progress {
+                        Rectangle()
+                            .fill(RPMInk.cyan)
+                            .frame(width: art * Double(progress.done) / Double(max(1, progress.total)), height: 2)
+                            .shadow(color: RPMInk.cyan.opacity(0.6), radius: 2.5)
+                    }
+                }
                 // The rounding every cover has (``CoverCorner``). One rounded shape
                 // carries the ground, the hairline and the clip: a rounded corner is a
                 // clipped layer, and a wall has many of them, so it costs frame time.
@@ -194,9 +211,9 @@ public struct AlbumTile: View {
 
             Spacer().frame(height: AlbumCaption.lineGap)
 
-            Text(album.artist)
+            Text(progress.map(Self.arriving) ?? album.artist)
                 .font(RPMFont.display(caption.artist))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(progress == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(RPMInk.cyan))
                 .lineLimit(1)
                 .feathered()
                 .frame(height: caption.artistLine, alignment: .leading)
@@ -214,6 +231,12 @@ public struct AlbumTile: View {
         // the wall, the home rows, an artist's and a genre's records all carry it.
         .albumHold(album)
         .task(id: Wanted(album: album.key, band: covers.band(for: art))) { await load() }
+    }
+
+    /// "6 of 10 tracks": the tracks of the album that are in, of those picked.
+    private static func arriving(_ progress: (done: Int, total: Int)) -> String {
+        progress.total == 1 ? Loc.get("Upload_AlbumProgressOne", progress.done.formatted())
+            : Loc.get("Upload_AlbumProgress", progress.done.formatted(), progress.total.formatted())
     }
 
     /// The empty sleeve, as the desktop draws it: the card's own dark ground with a
@@ -329,5 +352,19 @@ struct CoverShape: InsettableShape {
         var inner = self
         inner.inset += amount
         return inner
+    }
+}
+
+private struct UploadAlbumsKey: EnvironmentKey {
+    static let defaultValue = UploadAlbums.none
+}
+
+extension EnvironmentValues {
+    /// The albums of an upload from this phone that still wait for tracks, for the line under their
+    /// covers (``AlbumTile``). The app sets it on its own collection; everywhere else it is
+    /// ``UploadAlbums/none``.
+    public var rpmUploadAlbums: UploadAlbums {
+        get { self[UploadAlbumsKey.self] }
+        set { self[UploadAlbumsKey.self] = newValue }
     }
 }

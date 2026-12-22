@@ -956,6 +956,12 @@ public enum Glyph {
     /// Try again.
     public static let again = "\u{f01e}"
 
+    /// The Upload key of the picker, and the empty collection while an upload from this phone runs.
+    public static let cloudUpload = "\u{f382}"
+
+    /// A computer, beside the line that points to rpm on a computer.
+    public static let desktop = "\u{f108}"
+
     /// The download key on an album page, and the other two glyphs for its three states.
     public static let download = "\u{f019}"
     public static let downloaded = "\u{f058}"

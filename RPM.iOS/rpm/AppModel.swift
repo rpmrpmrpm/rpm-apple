@@ -1040,6 +1040,19 @@ final class AppModel {
         await session.additionsChanged()
     }
 
+    /// "Choose what to upload" from a full store: the tracks picked become the ones that wait.
+    func choose(_ tracks: [QueuedTrack], playlists: [QueuedPlaylist]) async {
+        guard let uploads else { return }
+        await uploads.choose(tracks, playlists: playlists)
+    }
+
+    /// The own collection's albums, for "Already in your collection" in the picker. Nil while another
+    /// shelf is on the wall or the own wall is not read: no album is marked then.
+    var heldAlbums: HeldAlbums? {
+        guard viewing.isOwn, session.wallStanding == .showing else { return nil }
+        return HeldAlbums(albums)
+    }
+
     /// The library songs a screen showed when the person pressed Upload or Skip. They are not offered
     /// as new music later, picked or not.
     func noteSeen(_ items: [RPMUpload.LibraryItem]) {

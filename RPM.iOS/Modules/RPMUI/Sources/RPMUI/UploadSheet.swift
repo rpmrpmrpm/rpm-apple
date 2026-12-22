@@ -76,17 +76,8 @@ public struct UploadSheet: View {
         } message: {
             Text(Loc.get("Upload_StopAskLine"))
         }
-        .presentationDragIndicator(.visible)
-        .presentationBackground {
-            ZStack {
-                Rectangle().fill(.ultraThinMaterial)
-                Self.ground.opacity(0.78)
-            }
-        }
+        .uploadSheetFace()
     }
-
-    /// The sheet's colour under the frost.
-    private static let ground = Color(red: 18 / 255, green: 24 / 255, blue: 34 / 255)
 
     // ── the header ──
 
@@ -146,7 +137,7 @@ public struct UploadSheet: View {
                 .padding(.top, 14)
 
             if let current = s.current {
-                kicker(Loc.get("Upload_Now"))
+                Self.kicker(Loc.get("Upload_Now"))
                     .padding(.top, 18)
                 UploadTrackRow(trackId: current.trackId, title: current.title, artist: current.artist,
                                note: Loc.get(current.stage == .preparing ? "Web_ImportStagePreparing"
@@ -155,7 +146,7 @@ public struct UploadSheet: View {
             }
 
             if !s.failed.isEmpty {
-                kicker(Loc.get("Upload_CouldNot", s.failed.count.formatted()))
+                Self.kicker(Loc.get("Upload_CouldNot", s.failed.count.formatted()))
                     .padding(.top, 14)
                 LazyVStack(spacing: 0) {
                     ForEach(Array(s.failed.enumerated()), id: \.offset) { index, failure in
@@ -167,7 +158,7 @@ public struct UploadSheet: View {
             }
 
             if !centre.done.isEmpty {
-                kicker(Loc.get("Upload_DoneCount", centre.done.count.formatted()))
+                Self.kicker(Loc.get("Upload_DoneCount", centre.done.count.formatted()))
                     .padding(.top, 14)
                 LazyVStack(spacing: 0) {
                     ForEach(Array(centre.done.enumerated()), id: \.element.trackId) { index, done in
@@ -239,7 +230,7 @@ public struct UploadSheet: View {
                 .foregroundStyle(RPMInk.white(0.70))
                 .padding(.top, 4)
 
-            kicker(Loc.get("CloudChip_Title"))
+            Self.kicker(Loc.get("CloudChip_Title"))
                 .padding(.top, 16)
             Self.bar(1, color: RPMInk.red, glows: false)
                 .padding(.top, 8)
@@ -319,7 +310,7 @@ public struct UploadSheet: View {
             }
 
             if !s.failed.isEmpty {
-                kicker(Loc.get("Upload_CouldNot", s.failed.count.formatted()))
+                Self.kicker(Loc.get("Upload_CouldNot", s.failed.count.formatted()))
                     .padding(.top, 22)
 
                 ForEach(SheetText.groups(s.failed), id: \.title) { group in
@@ -392,7 +383,8 @@ public struct UploadSheet: View {
 
     // ── parts ──
 
-    private func kicker(_ text: String) -> some View {
+    /// A small heading in capitals, such as "RPM CLOUD" over the storage bar.
+    static func kicker(_ text: String) -> some View {
         Text(text)
             .textCase(.uppercase)
             .font(RPMFont.displayBold(11))
@@ -486,5 +478,19 @@ struct UploadTrackRow: View {
         }
         .frame(width: 40, height: 40)
         .overlay { shape.strokeBorder(RPMInk.cardBorder, lineWidth: 1) }
+    }
+}
+
+extension View {
+    /// The face of the upload sheets (the upload sheet, Add music and the picker): the drag indicator
+    /// and the frost over the sheets' dark blue.
+    public func uploadSheetFace() -> some View {
+        presentationDragIndicator(.visible)
+            .presentationBackground {
+                ZStack {
+                    Rectangle().fill(.ultraThinMaterial)
+                    Color(red: 18 / 255, green: 24 / 255, blue: 34 / 255).opacity(0.78)
+                }
+            }
     }
 }
