@@ -335,8 +335,18 @@ public actor UploadEngine {
             await sendReports()
         }
         runTask = nil
-        // Something asked for more while the run was ending: a resume, an add or room in the store.
-        if wanted == .run, queue.neededBytes == nil, hasWaiting { startRun() }
+        // What was asked while the run was ending (its last sends above) is applied now, from `wanted`,
+        // as if it came after the run: a stop, a pause, or a resume, an add or room in the store.
+        switch wanted {
+        case .stopped:
+            halted()
+        case .paused(let reason):
+            phase = .paused(reason)
+        case .run:
+            if queue.neededBytes == nil, hasWaiting { startRun() }
+        case .ended:
+            break
+        }
     }
 
     /// The run met `Halted`.

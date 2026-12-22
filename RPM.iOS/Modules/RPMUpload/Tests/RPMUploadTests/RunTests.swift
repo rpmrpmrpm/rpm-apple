@@ -310,6 +310,49 @@ private let mobileData = Reach(isOnline: true, costsData: true, isConstrained: f
     #expect(rig.stored().overMobileData)
 }
 
+private struct LastSendsFailure: Error {}
+
+/// One track that is uploaded with plays to send, and one that fails. The first send of plays fails, so
+/// they are sent again at the end of the run, where `atTheEnd` runs inside that last send.
+private func runEndingWith(_ rig: Rig, atTheEnd: @escaping @Sendable (UploadEngine) async -> Void) async -> UploadEngine {
+    var one = libraryTrack(1, title: "One", track: 1, plays: 3)
+    one.facts?.lastPlayedAt = 0
+    let two = libraryTrack(2, title: "Two", track: 2)
+    rig.queue([one, two])
+    rig.reader.set(one.id) { $0.tags = onArrival(1, title: "One") }
+    rig.reader.set(two.id) { $0.tags = onArrival(2, title: "Two"); $0.failure = LastSendsFailure() }
+    let engine = rig.engine()
+    let sends = Locked(0)
+    rig.cloud.on.change { handlers in
+        handlers.sendPlays = {
+            let n = sends.change { $0 += 1; return $0 }
+            if n == 1 { throw LastSendsFailure() }
+            if n == 2 { await atTheEnd(engine) }
+        }
+    }
+    await rig.run(engine)
+    #expect(sends.value == 2)
+    return engine
+}
+
+@Test func aStopDuringTheRunsLastSendsDoesNotLeaveTheQueueStuck() async throws {
+    let rig = Rig()
+    let engine = await runEndingWith(rig) { await $0.stop() }
+    #expect(await engine.snapshot().phase != .uploading)
+
+    rig.reader.set(libraryTrack(2, title: "Two", track: 2).id) { $0.failure = nil }
+    await engine.tryAgain()
+    await engine.settled()
+
+    #expect(done(state(rig, "library:2")) != nil)
+}
+
+@Test func aPauseDuringTheRunsLastSendsShowsPaused() async throws {
+    let rig = Rig()
+    let engine = await runEndingWith(rig) { await $0.pause() }
+    #expect(await engine.snapshot().phase == .paused(.person))
+}
+
 @Test func turningMobileDataOffStopsTheFileSendingOverIt() async throws {
     let rig = Rig()
     rig.queue([song(rig, 1)])
