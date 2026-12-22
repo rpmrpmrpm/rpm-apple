@@ -166,9 +166,9 @@ final class AppModel {
     /// The account ``uploads`` belongs to.
     @ObservationIgnored private var uploadsAccount: String?
 
-    /// How many times an account has been forgotten in this launch. ``show(ground:)`` reads the
-    /// account across a suspension; if a sign-out began meanwhile, the account it read is leaving
-    /// and no centre is made for it.
+    /// How many times an account has been forgotten in this launch. ``show(ground:)`` reads it first
+    /// and makes the centre only if no sign-out began while it ran: the account it read is then
+    /// leaving.
     @ObservationIgnored private var forgotten = 0
 
     /// Whether the app is on the screen. It is kept here and not only passed on, so a centre made
@@ -959,6 +959,11 @@ final class AppModel {
     /// earlier launch. A centre that already exists for this account is kept.
     private func startUploads(for account: String) {
         guard uploadsAccount != account else { return }
+        // A centre of another account ends, so two engines never share a queue file later.
+        if let other = uploads {
+            uploads = nil
+            Task { await other.end() }
+        }
         // Each client sends only under its own account. See ``AccountTokens``.
         let client = RPMCloudClient(transport: Transport(
             base: Self.api, tokens: AccountTokens(auth: auth, userId: account), reach: reach))
@@ -988,6 +993,9 @@ final class AppModel {
     // ── the library ──
 
     private func show(ground rule: GroundRule) async {
+        // Read before the first suspension: a sign-out at any point after this keeps the centre from
+        // being made for the account that is leaving.
+        let signOutsBefore = forgotten
         await session.show(rule) {
             LaunchClock.mark("records on screen")
 
@@ -1004,7 +1012,6 @@ final class AppModel {
         // also runs when the quota read failed, so that the rate then follows the network alone.
         settleTheRate()
 
-        let signOutsBefore = forgotten
         if let account = await auth.current?.userId, forgotten == signOutsBefore {
             startUploads(for: account)
         }
