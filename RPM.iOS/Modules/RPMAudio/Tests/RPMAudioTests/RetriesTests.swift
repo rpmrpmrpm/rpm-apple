@@ -64,4 +64,31 @@ struct RetriesTests {
         #expect(retries.used("a") == 1)
         #expect(retries.used("b") == 0)
     }
+
+    /// **Bytes that arrived after a try mean the try worked.** A long record that stumbles three
+    /// times in an hour, and plays for twenty minutes after each, still gets its next try. This
+    /// is Media3's reset of the error count when a load made progress.
+    @Test func progressGivesAFreshThree() {
+        var retries = Retries()
+
+        _ = retries.mayRetry("a")
+        _ = retries.mayRetry("a")
+        _ = retries.mayRetry("a")
+        retries.progressed("a")
+
+        #expect(retries.used("a") == 0)
+        let goes = (0..<3).map { _ in retries.mayRetry("a") }
+        #expect(goes == [true, true, true])
+    }
+
+    /// Progress on one track does not give tries to another.
+    @Test func progressOnAnotherTrackChangesNothing() {
+        var retries = Retries()
+
+        _ = retries.mayRetry("a")
+        _ = retries.mayRetry("a")
+        retries.progressed("b")
+
+        #expect(retries.used("a") == 2)
+    }
 }

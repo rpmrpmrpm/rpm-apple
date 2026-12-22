@@ -101,7 +101,9 @@ public struct Ending: Sendable, Equatable {
         case .theFileRanOut: return !reachedItsEnd
         case .theBytesStopped: return true
         case .theBytesStalled: return true
-        case .theStoreRefused(let status): return !(status == 401 || status == 403)
+        // Signed out (401, 403), not there (404, 410) and past the end (416) are the same
+        // answer the next time. Other statuses, such as 500 and 503, are a store that may be back.
+        case .theStoreRefused(let status): return ![401, 403, 404, 410, 416].contains(status)
         case .theBytesWouldNotParse, .theDecoderStopped, .itWasPutDown: return false
         }
     }

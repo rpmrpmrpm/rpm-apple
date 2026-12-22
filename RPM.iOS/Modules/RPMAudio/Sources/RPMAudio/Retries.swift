@@ -41,6 +41,12 @@ public struct Retries: Sendable {
         return true
     }
 
+    /// Clears the count for `rpmId` when bytes arrived after its last try, so the try worked.
+    /// A long record that stumbles now and then, and plays on after each, is not given up on.
+    public mutating func progressed(_ rpmId: String) {
+        if track == rpmId { used = 0 }
+    }
+
     /// Clears the count after a track played normally. Call it when a track starts without
     /// trouble, so a new failure half an hour later gets its full three attempts.
     public mutating func forget() {

@@ -111,6 +111,16 @@ struct EndingTests {
         #expect(broken.worthAnotherGo, "a store that fell over may be back")
     }
 
+    /// The store says the record is not there (404, 410) or the byte asked for is past its end
+    /// (416). The same address gives the same answer, so it is not asked again.
+    @Test func anAddressTheStoreDoesNotKnowIsNotAskedAgain() {
+        for status in [404, 410, 416] {
+            let ending = Ending(why: .theStoreRefused(status), reachedItsEnd: false)
+            #expect(ending.worthAnotherGo == false, "\(status) was tried again")
+        }
+        #expect(Ending(why: .theStoreRefused(503), reachedItsEnd: false).worthAnotherGo)
+    }
+
     /// **A file that cannot be decoded is not retried.** The same bytes would arrive again, and
     /// the same converter would refuse them. A retry only gives silence.
     @Test func aFileThisPhoneCannotDecodeIsNotTriedAgain() {
