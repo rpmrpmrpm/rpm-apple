@@ -210,10 +210,14 @@ public actor UploadEngine {
         startRun()
     }
 
+    /// Turned off on mobile data, it also cancels the PUT that is sending: that request was allowed to
+    /// use mobile data and would send the rest of the file over it. The track waits for Wi-Fi and uses
+    /// no try.
     public func setOverMobileData(_ on: Bool) {
         guard wanted != .ended else { return }
         queue.overMobileData = on
         store.save(queue)
+        if !on, network.now.costsData { putInFlight?.cancel() }
         poke()
     }
 

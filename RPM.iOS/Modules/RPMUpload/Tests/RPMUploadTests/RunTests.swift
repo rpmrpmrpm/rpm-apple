@@ -310,6 +310,36 @@ private let mobileData = Reach(isOnline: true, costsData: true, isConstrained: f
     #expect(rig.stored().overMobileData)
 }
 
+@Test func turningMobileDataOffStopsTheFileSendingOverIt() async throws {
+    let rig = Rig()
+    rig.queue([song(rig, 1)])
+    rig.network.set(mobileData)
+    let engine = rig.engine()
+    await engine.setOverMobileData(true)
+    let switchedOff = Locked(false)
+    rig.transfers.handler.value = { address in
+        guard isBlob(address), !switchedOff.value else { return }
+        switchedOff.value = true
+        await engine.setOverMobileData(false)
+        try Task.checkCancellation()
+    }
+    await engine.setPermit(true)
+    await engine.start()
+
+    try await until(engine) { $0.phase == .waiting(.wifi) }
+    // The PUT that was sending over mobile data did not finish.
+    let blobPuts = { rig.log.all.filter { $0.hasPrefix("PUT https://s/blob") }.count }
+    #expect(blobPuts() == 0)
+    #expect(state(rig, "library:1") == .waiting)
+    #expect(rig.cloud.completes.value.isEmpty)
+
+    rig.network.set(.freely)
+    await engine.settled()
+
+    #expect(done(state(rig, "library:1")) != nil)
+    #expect(blobPuts() == 1)
+}
+
 @Test func doesNotSpendATryWhileOffline() async throws {
     let rig = Rig()
     rig.queue([song(rig, 1)])
