@@ -4,6 +4,7 @@ import RPMUI
 import RPMLibrary
 import RPMSharedUI
 import RPMKit
+import RPMUpload
 
 /// The entry point of the native Swift app.
 ///
@@ -32,7 +33,8 @@ struct RPMApp: App {
 }
 
 /// Answers two UIKit questions: which orientations the app supports (the policy is
-/// ``StageOrientation``), and what to do when the system wakes the app for finished downloads.
+/// ``StageOrientation``), and what to do when the system wakes the app for finished downloads or
+/// uploads.
 ///
 /// **The model is created here, not by the screen.** The system can launch the app in the
 /// background for the download session without creating any scene. The session hands over
@@ -60,9 +62,17 @@ final class RPMDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication,
                      handleEventsForBackgroundURLSession identifier: String,
                      completionHandler: @escaping () -> Void) {
-        guard identifier == AlbumDownloads.sessionName else { completionHandler(); return }
-
-        AlbumDownloads.wokenFor = completionHandler
-        Task { await model.wokenForDownloads() }
+        switch identifier {
+        case AlbumDownloads.sessionName:
+            AlbumDownloads.wokenFor = completionHandler
+            Task { await model.wokenForDownloads() }
+        case BackgroundTransfer.sessionName:
+            // The session hands over its events only once it exists again in this launch, so it is
+            // created here, also when no account has signed in yet.
+            BackgroundTransfer.wokenFor = completionHandler
+            _ = BackgroundTransfer.shared
+        default:
+            completionHandler()
+        }
     }
 }

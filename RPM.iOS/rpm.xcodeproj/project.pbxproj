@@ -15,6 +15,7 @@
 		A1B2C3D40001000000000003 /* RPMArt in Frameworks */ = {isa = PBXBuildFile; productRef = A1B2C3D40001000000000002 /* RPMArt */; };
 		A1B2C3D40002000000000003 /* RPMAudio in Frameworks */ = {isa = PBXBuildFile; productRef = A1B2C3D40002000000000002 /* RPMAudio */; };
 		A1B2C3D40004000000000003 /* RPMSession in Frameworks */ = {isa = PBXBuildFile; productRef = A1B2C3D40004000000000002 /* RPMSession */; };
+		A1B2C3D40005000000000003 /* RPMUpload in Frameworks */ = {isa = PBXBuildFile; productRef = A1B2C3D40005000000000002 /* RPMUpload */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -50,6 +51,7 @@
 		A1B2C3D40001000000000004 /* RPMArt */ = {isa = PBXFileReference; lastKnownFileType = folder; name = RPMArt; path = Modules/RPMArt; sourceTree = SOURCE_ROOT; };
 		A1B2C3D40002000000000004 /* RPMAudio */ = {isa = PBXFileReference; lastKnownFileType = folder; name = RPMAudio; path = Modules/RPMAudio; sourceTree = SOURCE_ROOT; };
 		A1B2C3D40004000000000004 /* RPMSession */ = {isa = PBXFileReference; lastKnownFileType = folder; name = RPMSession; path = Modules/RPMSession; sourceTree = SOURCE_ROOT; };
+		A1B2C3D40005000000000004 /* RPMUpload */ = {isa = PBXFileReference; lastKnownFileType = folder; name = RPMUpload; path = Modules/RPMUpload; sourceTree = SOURCE_ROOT; };
 		B380D5AE12C14E6D868A589C /* RPMUI */ = {isa = PBXFileReference; lastKnownFileType = folder; name = RPMUI; path = Modules/RPMUI; sourceTree = SOURCE_ROOT; };
 		BE21491486E49FAE22561BD5 /* RPMLibrary */ = {isa = PBXFileReference; lastKnownFileType = folder; name = RPMLibrary; path = Modules/RPMLibrary; sourceTree = SOURCE_ROOT; };
 		CBECBC01A63CF53B799CCB1C /* rpm.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = rpm.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -116,6 +118,7 @@
 				A1B2C3D40001000000000003 /* RPMArt in Frameworks */,
 				A1B2C3D40002000000000003 /* RPMAudio in Frameworks */,
 				A1B2C3D40004000000000003 /* RPMSession in Frameworks */,
+				A1B2C3D40005000000000003 /* RPMUpload in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -155,6 +158,7 @@
 				BE21491486E49FAE22561BD5 /* RPMLibrary */,
 				A1B2C3D40004000000000004 /* RPMSession */,
 				B380D5AE12C14E6D868A589C /* RPMUI */,
+				A1B2C3D40005000000000004 /* RPMUpload */,
 			);
 			name = Packages;
 			sourceTree = "<group>";
@@ -212,6 +216,7 @@
 				A1B2C3D40001000000000002 /* RPMArt */,
 				A1B2C3D40002000000000002 /* RPMAudio */,
 				A1B2C3D40004000000000002 /* RPMSession */,
+				A1B2C3D40005000000000002 /* RPMUpload */,
 			);
 			productName = rpm;
 			productReference = CBECBC01A63CF53B799CCB1C /* rpm.app */;
@@ -253,6 +258,7 @@
 				A1B2C3D40001000000000001 /* XCLocalSwiftPackageReference "Modules/RPMArt" */,
 				A1B2C3D40002000000000001 /* XCLocalSwiftPackageReference "Modules/RPMAudio" */,
 				A1B2C3D40004000000000001 /* XCLocalSwiftPackageReference "Modules/RPMSession" */,
+				A1B2C3D40005000000000001 /* XCLocalSwiftPackageReference "Modules/RPMUpload" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 73E823C72F9B1AD1A4C9A109 /* Products */;
@@ -596,6 +602,10 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Modules/RPMSession;
 		};
+		A1B2C3D40005000000000001 /* XCLocalSwiftPackageReference "Modules/RPMUpload" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Modules/RPMUpload;
+		};
 		B3D4A64437CDA74BBF44B4FA /* XCLocalSwiftPackageReference "Modules/RPMLibrary" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Modules/RPMLibrary;
@@ -618,6 +628,10 @@
 		A1B2C3D40004000000000002 /* RPMSession */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = RPMSession;
+		};
+		A1B2C3D40005000000000002 /* RPMUpload */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = RPMUpload;
 		};
 		BDF9CB5FFB1FDD4ADDF41675 /* RPMDesign */ = {
 			isa = XCSwiftPackageProductDependency;

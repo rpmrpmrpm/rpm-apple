@@ -758,6 +758,7 @@ struct RootView: View {
         // The online heartbeat beats while the app is on the screen (or playing; see `playerWatch`).
         .onChange(of: phase, initial: true) { _, now in
             model.presence.set(foreground: now != .background)
+            model.sceneChanged(to: now)
         }
         // **Returning to the foreground reads the playlists again.** Only the playlists are read:
         // the wall has its own key, and reading a whole library is expensive, while reading the

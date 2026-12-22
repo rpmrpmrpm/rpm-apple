@@ -69,10 +69,10 @@ private func anyEntryGivesTermsFor(_ key: String) -> Bool {
 }
 
 @Test func theScreenSaysNothingAboutWhatThePhoneDoesNotCarry() {
-    // The desktop's list is not this list. ffmpeg, the ONNX models and SQLite are on the computer
-    // and nowhere near the phone, and naming them here would be a false statement about what is on
-    // the device. If a future edit to credits.json marks one of them "iphone", this is the alarm.
-    let absent = ["FFmpeg", "ONNX Runtime", "SQLite", "OpenAL Soft", "Beat This!", "S-KEY",
+    // The desktop's list is not this list. The ONNX models and SQLite are on the computer and not on
+    // the phone, and naming them here would be a false statement about what is on the device. If a
+    // future edit to credits.json marks one of them "iphone", this is the alarm.
+    let absent = ["ONNX Runtime", "SQLite", "OpenAL Soft", "Beat This!", "S-KEY",
                   "Uno Platform", "Skia", "TagLib#", "Velopack"]
 
     let named = Set(Credits.sections.flatMap { $0.entries.map(\.name) })
@@ -80,6 +80,15 @@ private func anyEntryGivesTermsFor(_ key: String) -> Bool {
     for name in absent {
         #expect(!named.contains(name), "\(name) is credited on the phone, which does not ship it")
     }
+}
+
+@Test func theScreenNamesWhatTheUploadShips() {
+    // The upload carries rpm's media module, which holds FFmpeg and Chromaprint. Both are LGPL, and
+    // the licence asks that they are named where the app names what it ships.
+    let named = Set(Credits.sections.flatMap { $0.entries.map(\.name) })
+
+    #expect(named.contains("FFmpeg"))
+    #expect(named.contains("Chromaprint"))
 }
 
 @Test func theHoldersNameReplacesThePlaceholder() {

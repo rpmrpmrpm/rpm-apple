@@ -9,6 +9,8 @@ extension Credits {
         "CC-BY-SA-4.0": CreditLicense(name: "Creative Commons Attribution-ShareAlike 4.0", file: "CC-BY-SA-4.0.txt", url: "https://creativecommons.org/licenses/by-sa/4.0/", isNotices: false),
         "CC0-1.0": CreditLicense(name: "Creative Commons Zero 1.0", file: "CC0-1.0.txt", url: "https://creativecommons.org/publicdomain/zero/1.0/", isNotices: false),
         "FontAwesomePro": CreditLicense(name: "Font Awesome Pro License", file: nil, url: "https://fontawesome.com/license", isNotices: false),
+        "LGPL-2.1-only": CreditLicense(name: "GNU Lesser General Public License v2.1", file: "LGPL-2.1-only.txt", url: "https://spdx.org/licenses/LGPL-2.1-only.html", isNotices: false),
+        "LGPL-2.1-or-later": CreditLicense(name: "GNU Lesser General Public License v2.1 or later", file: "LGPL-2.1-or-later.txt", url: "https://spdx.org/licenses/LGPL-2.1-or-later.html", isNotices: false),
         "OFL-1.1": CreditLicense(name: "SIL Open Font License 1.1", file: "OFL-1.1.txt", url: "https://openfontlicense.org", isNotices: false),
         "Pexels": CreditLicense(name: "Pexels License", file: nil, url: "https://www.pexels.com/license/", isNotices: false),
         "PublicDomain": CreditLicense(name: "Public domain", file: nil, url: "https://commons.wikimedia.org/wiki/File:Ludwig_van_Beethoven_-_sonata_no._14_in_c_sharp_minor_%27moonlight%27,_op._27_no._2_-_i._adagio_sostenuto.ogg", isNotices: false),
@@ -17,6 +19,10 @@ extension Credits {
 
     /// What this head ships and what it asks, in the order the screen shows it.
     public static let sections: [CreditSection] = [
+        CreditSection(title: "Credits_Section_Speakers", note: nil, entries: [
+            CreditEntry(name: "Chromaprint", version: "1.6.0", detail: nil, copyright: "Copyright (C) 2010-2016 Lukas Lalinsky", url: "https://acoustid.org/chromaprint", source: "https://github.com/acoustid/chromaprint/tree/v1.6.0", use: "Credits_Chromaprint_Use", termsUrl: nil, licenses: ["LGPL-2.1-only"]),
+            CreditEntry(name: "FFmpeg", version: "8.1.3", detail: "inside rpm's media module", copyright: "Copyright (c) 2000-2026 the FFmpeg developers", url: "https://ffmpeg.org", source: "https://ffmpeg.org/releases/ffmpeg-8.1.3.tar.xz", use: "Credits_FfmpegUpload_Use", termsUrl: nil, licenses: ["LGPL-2.1-or-later"]),
+        ]),
         CreditSection(title: "Credits_Section_Lettering", note: nil, entries: [
             CreditEntry(name: "Cabin", version: nil, detail: nil, copyright: "Copyright 2018 The Cabin Project Authors. Designed by Pablo Impallari.", url: "https://github.com/impallari/Cabin", source: nil, use: "Credits_Cabin_Use", termsUrl: nil, licenses: ["OFL-1.1"]),
             CreditEntry(name: "Thiamine", version: nil, detail: nil, copyright: "Released in 2020 under CC0. Designed by Raymond Larabie.", url: "https://typodermicfonts.com", source: nil, use: "Credits_Thiamine_Use", termsUrl: nil, licenses: ["CC0-1.0"]),

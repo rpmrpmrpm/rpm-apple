@@ -11,6 +11,7 @@ import RPMRadio
 import RPMCast
 import RPMUI
 import RPMSession
+import RPMUpload
 
 /// Everything the app is made of, built once.
 ///
@@ -157,6 +158,22 @@ final class AppModel {
 
     /// What the account holds. It is read after the wall is shown.
     var quota: CloudQuota? { session.quota }
+
+    /// The upload from this phone to the signed-in account. Nil exactly while no account is signed
+    /// in: ``startUploads(for:)`` makes it after sign-in, ``forgetTheAccount(_:)`` ends it.
+    private(set) var uploads: UploadCentre?
+
+    /// The account ``uploads`` belongs to.
+    @ObservationIgnored private var uploadsAccount: String?
+
+    /// How many times an account has been forgotten in this launch. ``show(ground:)`` reads the
+    /// account across a suspension; if a sign-out began meanwhile, the account it read is leaving
+    /// and no centre is made for it.
+    @ObservationIgnored private var forgotten = 0
+
+    /// Whether the app is on the screen. It is kept here and not only passed on, so a centre made
+    /// later is told the same thing as one that already exists.
+    @ObservationIgnored private var onScreen = false
 
     /// The two rates, and which network the phone is on. They are held here because together
     /// they give one number, and the player uses that number.
@@ -891,6 +908,17 @@ final class AppModel {
     }
 
     private func forgetTheAccount(_ downloadsWhen: DownloadsWhenForgotten) async {
+        forgotten += 1
+
+        // **The upload ends first, before the sign-out.** `end()` cancels the transfer in progress
+        // and returns when the engine has stopped. A transfer goes to a signed address and needs no
+        // token, so the sign-out alone does not stop it, and the engine would go on working for an
+        // account that has left this phone. Do not move this below `auth.signOut()`.
+        let ending = uploads
+        uploads = nil
+        uploadsAccount = nil
+        await ending?.end()
+
         // The dot goes grey at once on a sign-out, while the token still works. A session the server ended has no
         // token left: the heartbeat only stops, and the dot greys after five minutes.
         switch downloadsWhen {
@@ -925,6 +953,38 @@ final class AppModel {
         await session.forget()
     }
 
+    // ── uploads from this phone ──
+
+    /// Makes the upload centre of the signed-in account, which carries on with a queue left by an
+    /// earlier launch. A centre that already exists for this account is kept.
+    private func startUploads(for account: String) {
+        guard uploadsAccount != account else { return }
+        // Each client sends only under its own account. See ``AccountTokens``.
+        let client = RPMCloudClient(transport: Transport(
+            base: Self.api, tokens: AccountTokens(auth: auth, userId: account), reach: reach))
+        let centre = UploadCentre(account: account, cloud: client, network: reach,
+                                  folder: URL.applicationSupportDirectory,
+                                  playlistLabel: Loc.get("Upload_PlaylistLabel"))
+        uploads = centre
+        uploadsAccount = account
+        if onScreen { centre.sceneBecameActive() }
+    }
+
+    /// The app came to the screen or left it. On the screen the upload may start tracks; in the
+    /// background it finishes the track in progress. `.inactive` changes nothing.
+    func sceneChanged(to phase: ScenePhase) {
+        switch phase {
+        case .active:
+            onScreen = true
+            uploads?.sceneBecameActive()
+        case .background:
+            onScreen = false
+            uploads?.sceneEnteredBackground()
+        default:
+            break
+        }
+    }
+
     // ── the library ──
 
     private func show(ground rule: GroundRule) async {
@@ -943,6 +1003,11 @@ final class AppModel {
         // This is after the quota, because what the account may ask for comes from the quota. It
         // also runs when the quota read failed, so that the rate then follows the network alone.
         settleTheRate()
+
+        let signOutsBefore = forgotten
+        if let account = await auth.current?.userId, forgotten == signOutsBefore {
+            startUploads(for: account)
+        }
 
         Task { await self.syncSupport() }
 

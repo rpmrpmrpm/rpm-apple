@@ -9616,3 +9616,12 @@
 
 /* Playback message on the phone and TV apps for a linked track whose file format the device does not decode (for example WMA). rpm has no other copy of a linked file to play instead. */
 "Linked_PlayNotHere" = "此设备无法播放这种文件格式。";
+
+/* iPhone: title of the system progress notice while rpm uploads music from the phone and the app is not on the screen (iOS 26 and later). */
+"Upload_BackgroundTitle" = "正在上传到 rpm 云端";
+
+/* iPhone: line under Upload_BackgroundTitle in the system progress notice. {0} tracks done, {1} in total. */
+"Upload_BackgroundCount" = "%1$@/%2$@ 首曲目";
+
+/* Phone apps: added in parentheses after the name of a playlist uploaded from the phone when rpm cloud already has a playlist with that name, for example 'Road trip (this phone)'. Lowercase, because it follows the name. */
+"Upload_PlaylistLabel" = "此手机";

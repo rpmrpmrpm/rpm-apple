@@ -50,9 +50,21 @@
 	</array>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>rpm looks for speakers on your network so you can play your music on them.</string>
+	<key>NSAppleMusicUsageDescription</key>
+	<string>rpm reads the music on this phone so you can upload it to rpm cloud.</string>
+	<!--
+	    processing: the upload from the phone goes on when the app leaves the screen, as a continued
+	    processing task (iOS 26 and later). Each upload registers its own identifier under this prefix,
+	    in ContinuedUpload in RPMUpload.
+	-->
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>audio</string>
+		<string>processing</string>
+	</array>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>$(PRODUCT_BUNDLE_IDENTIFIER).upload.*</string>
 	</array>
 	<!--
 	    The launch screen: black, with the dimmed rpm wordmark in the middle at its own size,
