@@ -74,3 +74,40 @@ private let address = URL(string: "https://bucket.s3.eu-west-1.amazonaws.com/blo
     await #expect(throws: CancellationError.self) { try await put.value }
     #expect(ContinuousClock.now - started < .seconds(1))
 }
+
+private func noProgress(_: Double) {}
+
+@Test func aCancelBeforeTheWaiterIsInPlaceEndsTheWait() async throws {
+    let waiters = TransferWaiters()
+    // The caller's task was cancelled before the PUT's waiter was put in place: the URLSession task must
+    // not be cancelled yet, because its end could arrive before anyone waits for it.
+    #expect(waiters.cancel(7) == false)
+
+    let started = Locked<Bool?>(nil)
+    await #expect(throws: CancellationError.self) {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, any Error>) in
+            started.value = waiters.wait(7, TransferWaiters.Waiting(continuation: continuation, progress: noProgress))
+        }
+    }
+    #expect(started.value == false)
+    #expect(waiters.end(7) == nil)
+}
+
+@Test func aCancelWhileTheWaiterIsInPlaceCancelsTheTask() async throws {
+    let waiters = TransferWaiters()
+    let ended = Locked(false)
+    let wait = Task {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, any Error>) in
+            #expect(waiters.wait(8, TransferWaiters.Waiting(continuation: continuation, progress: noProgress)))
+        }
+        ended.value = true
+    }
+    _ = try await value { waiters.progress(of: 8) }
+
+    #expect(waiters.cancel(8) == true)
+    // The task's own end resumes the waiter, once.
+    waiters.end(8)?.continuation.resume()
+    #expect(waiters.end(8) == nil)
+    try await wait.value
+    #expect(ended.value)
+}

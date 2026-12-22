@@ -1,5 +1,4 @@
 import Foundation
-import os
 
 /// Sends from a background URLSession, so a transfer goes on when the app is in the background or has
 /// been stopped by the system. The system wakes the app when the session's events are done.
@@ -15,12 +14,7 @@ public final class BackgroundTransfer: NSObject, Transfers, @unchecked Sendable 
     /// main actor when they have all been delivered.
     @MainActor public static var wokenFor: (() -> Void)?
 
-    private struct Waiting {
-        let continuation: CheckedContinuation<Void, any Error>
-        let progress: @Sendable (Double) -> Void
-    }
-
-    private let waiting = OSAllocatedUnfairLock(initialState: [Int: Waiting]())
+    private let waiters = TransferWaiters()
     private var session: URLSession!
 
     private override init() {
@@ -43,15 +37,18 @@ public final class BackgroundTransfer: NSObject, Transfers, @unchecked Sendable 
         let request = PresignedPut.request(to: address, contentType: contentType, checksum: checksum,
                                            overMobileData: overMobileData)
         let task = session.uploadTask(with: request, fromFile: file)
+        let id = task.taskIdentifier
         try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, any Error>) in
-                waiting.withLock { $0[task.taskIdentifier] = Waiting(continuation: continuation, progress: progress) }
-                // A task cancelled before this point ends at once with a cancellation, which the
-                // delegate passes on to the continuation that is now in place.
-                task.resume()
+                if waiters.wait(id, TransferWaiters.Waiting(continuation: continuation, progress: progress)) {
+                    task.resume()
+                } else {
+                    // Cancelled before the wait began: the waiter has ended, and the task is never started.
+                    task.cancel()
+                }
             }
         } onCancel: {
-            task.cancel()
+            if waiters.cancel(id) { task.cancel() }
         }
         progress(1)
     }
@@ -65,13 +62,12 @@ public final class BackgroundTransfer: NSObject, Transfers, @unchecked Sendable 
 extension BackgroundTransfer: URLSessionTaskDelegate {
     public func urlSession(_ session: URLSession, task: URLSessionTask, didSendBodyData bytesSent: Int64,
                            totalBytesSent: Int64, totalBytesExpectedToSend: Int64) {
-        guard totalBytesExpectedToSend > 0,
-              let progress = waiting.withLock({ $0[task.taskIdentifier]?.progress }) else { return }
+        guard totalBytesExpectedToSend > 0, let progress = waiters.progress(of: task.taskIdentifier) else { return }
         progress(Double(totalBytesSent) / Double(totalBytesExpectedToSend))
     }
 
     public func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: (any Error)?) {
-        guard let waiter = waiting.withLock({ $0.removeValue(forKey: task.taskIdentifier) }) else { return }
+        guard let waiter = waiters.end(task.taskIdentifier) else { return }
         if let failure = PresignedPut.outcome(response: task.response, error: error) {
             waiter.continuation.resume(throwing: failure)
         } else {
