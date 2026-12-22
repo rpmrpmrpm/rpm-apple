@@ -22,6 +22,14 @@ public struct LibraryItem: Sendable, Equatable {
         self.facts = facts
     }
 
+    /// The same song with a worked-out size (``SizeBook``).
+    public func with(estimatedBytes: Int64) -> LibraryItem {
+        var facts = facts
+        facts.estimatedBytes = estimatedBytes
+        return LibraryItem(persistentID: persistentID, assetURL: assetURL, isProtected: isProtected,
+                           isCloudItem: isCloudItem, albumPersistentID: albumPersistentID, facts: facts)
+    }
+
     /// The audio can be read: it is on the phone and not protected.
     public var isReadable: Bool { assetURL != nil && !isProtected }
     /// The song is in the cloud library and not downloaded. It can be uploaded once it is downloaded.

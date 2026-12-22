@@ -44,6 +44,17 @@ public final class MusicLibrary: Sendable {
         }.value
     }
 
+    /// The person's playlists, without Genius lists, for the picker's Playlists tab.
+    public func libraryPlaylists() async throws -> [LibraryPlaylist] {
+        try await Task.detached(priority: .userInitiated) {
+            guard let collections = MPMediaQuery.playlists().collections else { throw MusicLibraryUnreadable() }
+            return collections.compactMap { $0 as? MPMediaPlaylist }
+                .filter { !$0.playlistAttributes.contains(.genius) }
+                .map { LibraryPlaylist(sourceId: String($0.persistentID), name: $0.name ?? "",
+                                       items: $0.items.map(\.persistentID)) }
+        }.value
+    }
+
     /// A running total of the readable songs' estimated sizes, one song at a time.
     public func estimatedBytes(_ items: [LibraryItem]) -> AsyncStream<Int64> {
         AsyncStream { continuation in
