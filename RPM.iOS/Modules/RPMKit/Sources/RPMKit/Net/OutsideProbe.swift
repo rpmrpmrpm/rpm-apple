@@ -55,6 +55,7 @@ public struct ApplePages: OutsideProbe {
         settings.requestCachePolicy = .reloadIgnoringLocalCacheData
         settings.urlCache = nil
         settings.httpCookieStorage = nil
+        TestProxy.apply(to: settings)
         session = URLSession(configuration: settings)
     }
 

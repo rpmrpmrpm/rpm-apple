@@ -208,7 +208,9 @@ public final class TrackFeed: NSObject, @unchecked Sendable {
         request.timeoutInterval = 20
         if let range = resume.range { request.setValue(range, forHTTPHeaderField: "Range") }
 
-        let session = URLSession(configuration: .default, delegate: self, delegateQueue: nil)
+        let settings = URLSessionConfiguration.default
+        TestProxy.apply(to: settings)
+        let session = URLSession(configuration: settings, delegate: self, delegateQueue: nil)
         let task = session.dataTask(with: request)
 
         // **The new request is set as current before the old one is cancelled. The order

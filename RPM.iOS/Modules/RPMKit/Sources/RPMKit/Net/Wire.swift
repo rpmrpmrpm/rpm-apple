@@ -42,6 +42,7 @@ public enum Wire {
         // time. Following the protocol's cache rules is correct. A custom policy here would decide how
         // fresh a user's own library is, which the server should decide.
         settings.requestCachePolicy = .useProtocolCachePolicy
+        TestProxy.apply(to: settings)
 
         return URLSession(configuration: settings)
     }
