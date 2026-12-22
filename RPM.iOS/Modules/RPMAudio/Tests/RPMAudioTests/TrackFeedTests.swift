@@ -453,4 +453,162 @@ struct QuietFeedTests {
 
         #expect(feed.trouble == .lost(.cannotConnectToHost))
     }
+
+    // ── a connection that breaks part way ──
+
+    /// Reads everything the decoder has, and returns how many frames that was.
+    private func frames(in pcm: StreamedPcm) throws -> Int {
+        var count = 0
+        while let buffer = try pcm.read() { count += Int(buffer.frameLength) }
+        return count
+    }
+
+    /// **A connection lost part way leaves the stream open, and the rest of the file follows from
+    /// the next byte.** Nothing is lost and nothing is heard twice: every frame of the record comes
+    /// out, once, and the record reaches its end.
+    @Test func aConnectionLostPartWayIsContinuedFromTheNextByte() async throws {
+        let store = SilentStore()
+        try await store.start()
+        defer { store.stop() }
+        store.lasts(4, for: "car")
+        store.drops("car", after: 200_000)
+
+        let feed = TrackFeed()
+        feed.start(store.address(of: "car"), kind: .stored)
+        try await until("the break") { feed.broken != nil }
+
+        var heard = try frames(in: feed.pcm)
+        #expect(!feed.pcm.drained, "the stream was ended at the break")
+        #expect(feed.trouble == nil)
+
+        feed.reconnect()
+        try await until("the rest of the file") { feed.complete }
+        heard += try frames(in: feed.pcm)
+
+        #expect(store.askedFrom.map(\.byte) == [0, 200_000])
+        #expect(heard == 4 * SilentRecord.rate)
+        #expect(feed.pcm.drained)
+        #expect(feed.pcm.ending.reachedItsEnd)
+        feed.stop()
+    }
+
+    /// The rest of the file asked for again, and answered with the whole file: appended to what
+    /// arrived, it would be the start of the record played from the middle. The stream ends instead,
+    /// with the answer as its reason.
+    @Test func aReconnectAnsweredWithTheWholeFileEndsTheStream() async throws {
+        let store = SilentStore()
+        try await store.start()
+        defer { store.stop() }
+        store.drops("old", after: 200_000)
+        store.ignoresRanges("old")
+
+        let feed = TrackFeed()
+        feed.start(store.address(of: "old"), kind: .stored)
+        try await until("the break") { feed.broken != nil }
+
+        feed.reconnect()
+        try await until("the refusal") { feed.trouble != nil }
+        while try feed.pcm.read() != nil {}
+
+        #expect(feed.trouble == .refused(200))
+        #expect(feed.pcm.drained)
+        #expect(feed.pcm.ending.why == .theStoreRefused(200))
+        feed.stop()
+    }
+
+    /// Given up, a broken stream ends with the reason of the break, so the player decides as for
+    /// any connection that was lost.
+    @Test func aBrokenStreamThatIsGivenUpEndsWithItsBreak() async throws {
+        let store = SilentStore()
+        try await store.start()
+        defer { store.stop() }
+        store.drops("tunnel", after: 200_000)
+
+        let feed = TrackFeed()
+        feed.start(store.address(of: "tunnel"), kind: .stored)
+        try await until("the break") { feed.broken != nil }
+
+        feed.giveUp()
+        while try feed.pcm.read() != nil {}
+
+        #expect(feed.broken == nil)
+        #expect(feed.trouble == .lost(.networkConnectionLost))
+        #expect(feed.pcm.drained)
+        #expect(feed.pcm.ending.why == .theBytesStopped)
+        #expect(feed.pcm.ending.worthAnotherGo)
+        feed.stop()
+    }
+
+    /// Stopped, a broken stream ends as a record put down. Its request is already over, so nothing
+    /// else would end it, and the engine would wait for it.
+    @Test func aBrokenStreamThatIsStoppedIsPutDown() async throws {
+        let store = SilentStore()
+        try await store.start()
+        defer { store.stop() }
+        store.drops("skip", after: 200_000)
+
+        let feed = TrackFeed()
+        feed.start(store.address(of: "skip"), kind: .stored)
+        try await until("the break") { feed.broken != nil }
+
+        feed.stop()
+        while try feed.pcm.read() != nil {}
+
+        #expect(feed.pcm.drained)
+        #expect(feed.pcm.ending.why == .itWasPutDown)
+    }
+
+    /// A break before the header is a start that failed, and it ends the stream: the player
+    /// waits for the header and needs to hear that none is coming.
+    @Test func aBreakBeforeTheHeaderEndsTheStream() async throws {
+        let store = SilentStore()
+        try await store.start()
+        defer { store.stop() }
+        store.drops("early", after: 20)
+
+        let feed = TrackFeed()
+        feed.start(store.address(of: "early"), kind: .stored)
+        try await until("the failure") { feed.trouble != nil }
+
+        #expect(feed.broken == nil)
+        #expect(feed.trouble == .lost(.networkConnectionLost))
+    }
+
+    /// A live encode cannot be continued from a byte: its bytes are made as they are sent. Its
+    /// stream ends at the break.
+    @Test func aLiveEncodeIsNotHeldOpen() async throws {
+        let store = SilentStore()
+        try await store.start()
+        defer { store.stop() }
+        store.drops("live", after: 200_000)
+
+        let feed = TrackFeed()
+        feed.start(store.address(of: "live"), kind: .live)
+        try await until("the failure") { feed.trouble != nil }
+
+        #expect(feed.broken == nil)
+        #expect(feed.trouble == .lost(.networkConnectionLost))
+    }
+
+    /// A seek during a break is a new request, and the break is over.
+    @Test func aSeekEndsTheBreak() async throws {
+        let store = SilentStore()
+        try await store.start()
+        defer { store.stop() }
+        store.lasts(4, for: "seek")
+        store.drops("seek", after: 200_000)
+
+        let feed = TrackFeed()
+        feed.start(store.address(of: "seek"), kind: .stored)
+        try await until("the break") { feed.broken != nil }
+
+        _ = try #require(feed.moveTo(0.5))
+        #expect(feed.broken == nil)
+
+        // A reconnect that arrives after the seek asks for nothing.
+        feed.reconnect()
+        try await until("the rest of the file") { feed.complete }
+        #expect(store.askedFrom.count == 2)
+        feed.stop()
+    }
 }

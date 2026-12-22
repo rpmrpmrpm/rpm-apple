@@ -29,6 +29,10 @@ public enum PlaybackFailure: Sendable, Equatable {
     /// The store answered and refused the request.
     case store
 
+    /// rpm's servers answered with a server error (5xx) or asked the phone to slow down (429).
+    /// This is rpm failing right now and not an answer about the track, so waiting can fix it.
+    case serverFault
+
     /// The request was accepted but no data ever arrived.
     case unreachable
 
@@ -70,7 +74,9 @@ public enum PlaybackFailure: Sendable, Equatable {
             case .offline: return .offline
             case .unauthorized: return .signedIn
             case .status(401), .status(403): return .signedIn
-            case .status, .refused, .quotaExceeded, .notServed: return .store
+            case .status(let status), .refused(let status, _):
+                return isAServerFault(status) ? .serverFault : .store
+            case .quotaExceeded, .notServed: return .store
 
             // A track start never raises these, but every case is named so that a new case must be
             // placed here deliberately and cannot fall through to a default.
@@ -102,6 +108,12 @@ public enum PlaybackFailure: Sendable, Equatable {
         return .unknown
     }
 
+    /// Whether an HTTP status is rpm failing right now (``serverFault``): a server error, or "too
+    /// many requests".
+    public static func isAServerFault(_ status: Int) -> Bool {
+        (500...599).contains(status) || status == 429
+    }
+
     /// The failure for a linked track the cloud would not give an address for.
     public static func linked(_ refusal: LinkedRefusal, provider: String?) -> PlaybackFailure {
         switch refusal {
@@ -124,8 +136,8 @@ public enum PlaybackFailure: Sendable, Equatable {
     public var passesOver: Bool {
         switch self {
         case .linkedGone, .linkedNeedsSignin, .linkedNotHere: return true
-        case .none, .offline, .timeout, .signedIn, .store, .unreachable, .dropped, .notPlayable,
-             .unknown: return false
+        case .none, .offline, .timeout, .signedIn, .store, .serverFault, .unreachable, .dropped,
+             .notPlayable, .unknown: return false
         }
     }
 
@@ -145,14 +157,24 @@ public enum PlaybackFailure: Sendable, Equatable {
         seconds > started ? .dropped : .unreachable
     }
 
-    /// Whether the network coming back would undo this.
-    ///
-    /// This is a switch that names every case, not a list of four, so that a new failure cannot
-    /// silently default to "waiting will fix it". That answer would make the player retry a file
-    /// that the decoder will reject again.
+    /// Whether this says the phone's network is at fault: waiting for the network can undo it.
     public var blamesTheNetwork: Bool {
         switch self {
         case .offline, .timeout, .unreachable, .dropped: return true
+        case .none, .signedIn, .store, .serverFault, .notPlayable, .linkedGone, .linkedNeedsSignin,
+             .linkedNotHere, .unknown: return false
+        }
+    }
+
+    /// Whether waiting can undo this: the network coming back, or rpm's servers working again.
+    /// The player keeps the record and waits for these (see `Recovery`).
+    ///
+    /// This is a switch that names every case, not a list of five, so that a new failure cannot
+    /// silently default to "waiting will fix it". That answer would make the player retry a file
+    /// that the decoder will reject again.
+    public var waitingCanFix: Bool {
+        switch self {
+        case .offline, .timeout, .unreachable, .dropped, .serverFault: return true
         case .none, .signedIn, .store, .notPlayable, .linkedGone, .linkedNeedsSignin,
              .linkedNotHere, .unknown: return false
         }
@@ -168,7 +190,7 @@ public enum PlaybackFailure: Sendable, Equatable {
         case .offline: return Loc.get("Rpm_Playback_Offline")
         case .timeout: return Loc.get("Rpm_Playback_Slow")
         case .signedIn: return Loc.get("Rpm_Playback_SignedOut")
-        case .unreachable: return Loc.get("Rpm_Playback_Unreachable")
+        case .unreachable, .serverFault: return Loc.get("Rpm_Playback_Unreachable")
         case .dropped: return Loc.get("Rpm_Playback_Dropped")
         case .notPlayable: return Loc.get("Rpm_Playback_NotPlayable")
         case .linkedGone(let provider): return Loc.get("Linked_PlayMissing", LinkedProvider.name(provider))

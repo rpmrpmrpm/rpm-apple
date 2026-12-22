@@ -435,7 +435,6 @@ final class TVModel {
                 let was = self.reading
                 self.reading = settled
                 if !was.isOnline, settled.isOnline { await self.theLineCameBack() }
-                if was.isOnline, !settled.isOnline { self.player.theLineWentAway() }
             }
         }
     }

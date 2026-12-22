@@ -845,7 +845,7 @@ private struct SignsOneRealOneDead: StreamSource {
     // resume and not a new start of the same record.
     let rpm = player(Refuses())
     await rpm.play([track("t0")], from: 0, because: .somebodyAskedForIt)
-    #expect(!rpm.failure.blamesTheNetwork)
+    #expect(!rpm.failure.waitingCanFix)
 
     var told = 0
     rpm.onPlaybackChanged = { told += 1 }
@@ -869,7 +869,7 @@ private struct SignsOneRealOneDead: StreamSource {
 @Test func playOverANetworkStopShowsPlayWhileTheRecordOpensAgain() async throws {
     let rpm = player()
     await rpm.play([track("t0")], from: 0, because: .somebodyAskedForIt)
-    #expect(rpm.failure.blamesTheNetwork)
+    #expect(rpm.failure.waitingCanFix)
 
     var shown: [Bool] = []
     rpm.onPlaybackChanged = { shown.append(rpm.wantsToPlay) }

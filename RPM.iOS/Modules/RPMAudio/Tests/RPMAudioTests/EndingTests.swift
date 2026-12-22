@@ -107,7 +107,7 @@ struct EndingTests {
         #expect(refused.worthAnotherGo == false)
 
         let broken = Ending(why: .theStoreRefused(500), reachedItsEnd: false)
-        #expect(broken.failure(heard: 2) == .store)
+        #expect(broken.failure(heard: 2) == .serverFault)
         #expect(broken.worthAnotherGo, "a store that fell over may be back")
     }
 
@@ -243,5 +243,13 @@ struct PrimingTests {
     #expect(stalled.worthAnotherGo)
     #expect(stalled.failure(heard: 30) == .dropped)
     #expect(stalled.failure(heard: 1) == .unreachable)
-    #expect(stalled.failure(heard: 30).blamesTheNetwork)
+    #expect(stalled.failure(heard: 30).waitingCanFix)
+}
+
+/// The store answering a stream with a server error is rpm failing now, which waiting can fix.
+/// An answer about the file (404) is not.
+@Test func aServerErrorOnTheStreamIsAServerFault() {
+    #expect(Ending(why: .theStoreRefused(503), reachedItsEnd: false).failure(heard: 30) == .serverFault)
+    #expect(Ending(why: .theStoreRefused(429), reachedItsEnd: false).failure(heard: 30) == .serverFault)
+    #expect(Ending(why: .theStoreRefused(404), reachedItsEnd: false).failure(heard: 30) == .store)
 }

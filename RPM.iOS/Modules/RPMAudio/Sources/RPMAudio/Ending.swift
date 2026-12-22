@@ -84,7 +84,9 @@ public struct Ending: Sendable, Equatable {
 
         case .theBytesStopped: return PlaybackFailure.ended(heard: seconds)
         case .theBytesStalled: return PlaybackFailure.ended(heard: seconds)
-        case .theStoreRefused(let status): return status == 403 || status == 401 ? .signedIn : .store
+        case .theStoreRefused(let status):
+            if status == 403 || status == 401 { return .signedIn }
+            return PlaybackFailure.isAServerFault(status) ? .serverFault : .store
         case .theBytesWouldNotParse, .theDecoderStopped: return .notPlayable
         case .itWasPutDown: return .none
         }

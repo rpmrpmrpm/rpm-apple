@@ -21,8 +21,13 @@ final class SilentStore: @unchecked Sendable {
     private var served: [String: (body: Data, headers: [String: String])] = [:]
     private var stalling: [String: Int] = [:]
     private var refusing: [String: Int] = [:]
+    private var dropping: [String: Int] = [:]
+    private var wholeOnly: Set<String> = []
     private var held: [CheckedContinuation<Void, Never>] = []
     private(set) var asked: [String] = []
+
+    /// The first byte each request asked for, in order: 0 for a request with no range.
+    private(set) var askedFrom: [(rpmId: String, byte: Int)] = []
     private var port: UInt16 = 0
 
     /// How long each record is. Anything not named here is `fallback` long.
@@ -62,6 +67,28 @@ final class SilentStore: @unchecked Sendable {
     /// mobile reception, as the phone sees it.
     func stalls(_ rpmId: String, after bytes: Int) {
         lock.withLock { stalling[rpmId] = bytes }
+    }
+
+    /// Answers the next request for `rpmId` with its whole length in the header and only the first
+    /// `bytes` of the body, then closes the connection. The phone sees a connection lost part way,
+    /// as when reception goes. Later requests are answered normally.
+    func drops(_ rpmId: String, after bytes: Int) {
+        lock.withLock { dropping[rpmId] = bytes }
+    }
+
+    /// Answers every request for `rpmId` with the whole file and 200, also when a range was asked
+    /// for, as a server that does not support ranges does.
+    func ignoresRanges(_ rpmId: String) {
+        lock.withLock { _ = wholeOnly.insert(rpmId) }
+    }
+
+    /// Answers `rpmId` normally again after ``refuses(_:with:)`` or ``stalls(_:after:)``. A
+    /// connection that is held open stays held until ``letStallsGo()``.
+    func servesAgain(_ rpmId: String) {
+        lock.withLock {
+            _ = refusing.removeValue(forKey: rpmId)
+            _ = stalling.removeValue(forKey: rpmId)
+        }
     }
 
     /// Answers `rpmId` with this status and no body, as the store answers an expired address.
@@ -132,7 +159,24 @@ final class SilentStore: @unchecked Sendable {
             from = Int(range[range.index(after: equals)..<dash]) ?? 0
         }
 
+        if lock.withLock({ wholeOnly.contains(rpmId) }) { from = 0 }
+        lock.withLock { askedFrom.append((rpmId, from)) }
+
         let body = whole.suffix(from: min(from, whole.count))
+
+        if let after = lock.withLock({ dropping.removeValue(forKey: rpmId) }) {
+            var header = from > 0
+                ? "HTTP/1.1 206 Partial Content\r\nContent-Range: bytes \(from)-\(whole.count - 1)/\(whole.count)\r\n"
+                : "HTTP/1.1 200 OK\r\n"
+            header += "Content-Type: audio/wav\r\nAccept-Ranges: bytes\r\nContent-Length: \(body.count)\r\n\r\n"
+            // Cancelled a second after the bytes, so the phone has read them all. A cancel straight
+            // away throws away what the phone has not read yet, and it would get fewer bytes than
+            // the test counts on.
+            await send(connection, Data(header.utf8) + body.prefix(after))
+            try? await Task.sleep(for: .seconds(1))
+            connection.cancel()
+            return
+        }
 
         if let after = lock.withLock({ stalling[rpmId] }) {
             var header = "HTTP/1.1 200 OK\r\nContent-Type: audio/wav\r\nAccept-Ranges: bytes\r\n"

@@ -153,24 +153,33 @@ struct PlayerRecoveryTests {
         #expect(rig.rpm.index == 2)
     }
 
-    /// **A store that keeps failing is not asked a thousand times.** The stream stalls part way,
-    /// and from then on the store answers 503. The outside answers, so the network works and the
-    /// store is the fault: three tries, then the record stands with its sentence, at its place.
-    @Test func aServerFaultStopsAfterThreeTries() async throws {
+    /// A player on a store the test controls, with the waits shortened.
+    private func player(_ store: SilentStore, reach: NetworkReach) -> Player {
+        let rpm = Player(source: SilenceSigned(store: store), shelves: AnyShelf(), copies: NoCopies(),
+                         nearby: NothingNearby(), reach: reach,
+                         levelling: .album, levelsClassical: false, classical: { _ in false },
+                         cover: { _ in nil })
+        rpm.stallAfter = .milliseconds(300)
+        rpm.measureAfter = { _ in .milliseconds(30) }
+        return rpm
+    }
+
+    /// **A store that keeps failing is not asked a thousand times, and the record is kept.** The
+    /// stream stalls part way, and from then on the store answers 503. The outside answers, so
+    /// the network works and rpm is the fault: three tries, then the record waits for rpm at its
+    /// place, with the app kept running, and asks nothing more until the first trial is due.
+    @Test func aServerFaultIsTriedThreeTimesAndThenWaitsForRpm() async throws {
         let store = SilentStore()
         try await store.start()
         defer { store.stop() }
         store.stalls("t0", after: 44 + 2 * 176_400)
 
-        let rpm = Player(source: SilenceSigned(store: store), shelves: AnyShelf(), copies: NoCopies(),
-                         nearby: NothingNearby(), reach: NetworkReach(probe: OutsideSwitch(answering: true)),
-                         levelling: .album, levelsClassical: false, classical: { _ in false },
-                         cover: { _ in nil })
-        rpm.stallAfter = .milliseconds(300)
+        let rpm = player(store, reach: NetworkReach(probe: OutsideSwitch(answering: true)))
+        rpm.trialAfter = { _ in .seconds(60) }
         defer { rpm.stop() }
         let asked = { store.asked.filter { $0 == "t0" }.count }
 
-        await rpm.play([track("t0")], from: 0, because: .somebodyAskedForIt)
+        await rpm.play([track("t0"), track("t1")], from: 0, because: .somebodyAskedForIt)
         try await until("the record to play") { rpm.isPlaying }
         store.refuses("t0", with: 503)
         let before = asked()
@@ -179,9 +188,221 @@ struct PlayerRecoveryTests {
         try await Task.sleep(for: .seconds(3))
         #expect(asked() == before + 3)
         #expect(!rpm.isPlaying)
-        #expect(rpm.trouble != nil)
-        #expect(!rpm.silenceWhileWaiting)
+        #expect(rpm.index == 0, "it went on to the next record")
+        #expect(rpm.failure == .serverFault)
+        #expect(rpm.silenceWhileWaiting)
         #expect(rpm.position.seconds > 1.5, "the place in the record was lost between tries")
+    }
+
+    /// **rpm coming back picks the record up where it stopped**, with nothing pressed.
+    @Test func rpmComingBackPicksTheRecordUpWhereItStopped() async throws {
+        let store = SilentStore()
+        try await store.start()
+        defer { store.stop() }
+        store.stalls("t0", after: 44 + 2 * 176_400)
+
+        let rpm = player(store, reach: NetworkReach(probe: OutsideSwitch(answering: true)))
+        var trials = 0
+        rpm.trialAfter = { _ in trials += 1; return .milliseconds(300) }
+        defer { rpm.stop() }
+
+        await rpm.play([track("t0"), track("t1")], from: 0, because: .somebodyAskedForIt)
+        try await until("the record to play") { rpm.isPlaying }
+        store.refuses("t0", with: 503)
+
+        try await until("the wait for rpm", within: .seconds(12)) { trials > 0 }
+        #expect(rpm.failure == .serverFault)
+        store.servesAgain("t0")
+
+        try await until("the record to play again", within: .seconds(5)) { rpm.isPlaying }
+        #expect(rpm.index == 0)
+        #expect(rpm.position.seconds > 1.5, "the record started again from its top")
+        try await until("the silence to stop") { !rpm.silenceWhileWaiting }
+    }
+
+    /// **A trial that fails keeps the place.** Each trial is a start, and a start begins at the top
+    /// of its record; only a start that worked moves on to the place. After two trials that failed,
+    /// the third still carries on from where the record stopped.
+    @Test func aTrialThatFailsKeepsThePlace() async throws {
+        let store = SilentStore()
+        try await store.start()
+        defer { store.stop() }
+        store.stalls("t0", after: 44 + 2 * 176_400)
+
+        let rpm = player(store, reach: NetworkReach(probe: OutsideSwitch(answering: true)))
+        var counts: [Int] = []
+        rpm.trialAfter = { counts.append($0); return .milliseconds(200) }
+        defer { rpm.stop() }
+
+        await rpm.play([track("t0"), track("t1")], from: 0, because: .somebodyAskedForIt)
+        try await until("the record to play") { rpm.isPlaying }
+        store.refuses("t0", with: 503)
+
+        try await until("two trials that failed", within: .seconds(12)) { counts.count >= 3 }
+        #expect(rpm.position.seconds > 1.5, "the place shown while waiting is not the record's place")
+        store.servesAgain("t0")
+
+        try await until("the record to play again", within: .seconds(5)) { rpm.isPlaying }
+        #expect(rpm.index == 0)
+        #expect(rpm.position.seconds > 1.5, "a trial that failed lost the place")
+    }
+
+    /// Each trial while rpm is down waits longer than the one before: the player counts the trials
+    /// and passes the count to ``Recovery/trialWait(after:share:)``.
+    @Test func rpmTrialsAreCounted() async throws {
+        let store = SilentStore()
+        try await store.start()
+        defer { store.stop() }
+
+        let rpm = player(store, reach: NetworkReach(probe: OutsideSwitch(answering: true)))
+        var counts: [Int] = []
+        rpm.trialAfter = { counts.append($0); return .milliseconds(100) }
+        defer { rpm.stop() }
+
+        store.refuses("t0", with: 503)
+        await rpm.play([track("t0")], from: 0, because: .somebodyAskedForIt)
+
+        try await until("three trials", within: .seconds(10)) { counts.count >= 3 }
+        #expect(Array(counts.prefix(3)) == [0, 1, 2])
+    }
+
+    /// **The wait for rpm ends ten minutes after it began**, although every trial fails and sets the
+    /// failure again. The record then stands with a sentence that does not say it is retrying.
+    @Test func theWaitForRpmEndsAfterItsTimeAlthoughEachTrialFails() async throws {
+        let store = SilentStore()
+        try await store.start()
+        defer { store.stop() }
+
+        let rpm = player(store, reach: NetworkReach(probe: OutsideSwitch(answering: true)))
+        rpm.trialAfter = { _ in .milliseconds(100) }
+        // Three tries first, at 0, 1 and 2 seconds, then trials until the time is up.
+        rpm.stillWaiting = 4.5
+        defer { rpm.stop() }
+        let asked = { store.asked.filter { $0 == "t0" }.count }
+
+        store.refuses("t0", with: 503)
+        await rpm.play([track("t0")], from: 0, because: .somebodyAskedForIt)
+
+        try await until("the wait to end", within: .seconds(10)) { !rpm.silenceWhileWaiting }
+        let after = asked()
+        try await Task.sleep(for: .milliseconds(800))
+        #expect(asked() == after, "a trial was made after the wait ended")
+        #expect(after > 4, "no trial was made")
+        #expect(rpm.failure == .store)
+        #expect(!rpm.isPlaying)
+    }
+
+    /// A start refused by rpm with a server error waits for rpm too, and plays when rpm is back.
+    @Test func aStartThatRpmRefusesPlaysWhenRpmIsBack() async throws {
+        let store = SilentStore()
+        try await store.start()
+        defer { store.stop() }
+
+        let rpm = player(store, reach: NetworkReach(probe: OutsideSwitch(answering: true)))
+        rpm.trialAfter = { _ in .milliseconds(200) }
+        defer { rpm.stop() }
+
+        store.refuses("t0", with: 503)
+        await rpm.play([track("t0"), track("t1")], from: 0, because: .somebodyAskedForIt)
+        #expect(rpm.failure == .serverFault)
+        #expect(rpm.silenceWhileWaiting)
+
+        store.servesAgain("t0")
+        try await until("the record to play", within: .seconds(8)) { rpm.isPlaying }
+        #expect(rpm.index == 0)
+    }
+
+    /// **A trial that cannot reach rpm says rpm is the fault**, not that the phone is offline: Apple's
+    /// pages answered just before it. The connection error alone reads as "No internet connection."
+    @Test func aTrialThatCannotReachRpmSaysRpmIsTheFault() async throws {
+        let store = SilentStore()
+        try await store.start()
+        defer { store.stop() }
+        let source = Unreachable(store: store)
+
+        let rpm = Player(source: source, shelves: AnyShelf(), copies: NoCopies(), nearby: NothingNearby(),
+                         reach: NetworkReach(probe: OutsideSwitch(answering: true)), levelling: .album,
+                         levelsClassical: false, classical: { _ in false }, cover: { _ in nil })
+        rpm.measureAfter = { _ in .milliseconds(30) }
+        var trials = 0
+        rpm.trialAfter = { _ in trials += 1; return .milliseconds(200) }
+        defer { rpm.stop() }
+
+        await rpm.play([track("t0")], from: 0, because: .somebodyAskedForIt)
+        #expect(rpm.failure == .offline)
+
+        try await until("a trial that failed", within: .seconds(8)) { trials >= 2 && !rpm.isBusy }
+        #expect(rpm.failure == .serverFault)
+
+        source.down = false
+        try await until("the record to play", within: .seconds(5)) { rpm.isPlaying }
+    }
+
+    // ── a connection that breaks while the record plays ──
+
+    /// **A connection lost while the record plays is continued at once, from the next byte**, and
+    /// the sound plays on from what had arrived. The second request asks for exactly the byte where
+    /// the first one stopped: a retry by seek would ask for the playing position instead.
+    @Test func aDropWhileTheRecordPlaysIsContinuedWithoutAGap() async throws {
+        let store = SilentStore()
+        try await store.start()
+        defer { store.stop() }
+        let cut = 44 + 3 * 176_400
+        store.lasts(5, for: "t0")
+        store.drops("t0", after: cut)
+
+        let rpm = player(store, reach: NetworkReach(probe: OutsideSwitch(answering: true)))
+        defer { rpm.stop() }
+
+        await rpm.play([track("t0"), track("t1")], from: 0, because: .somebodyAskedForIt)
+        try await until("the rest of the record to be asked for") {
+            store.askedFrom.filter { $0.rpmId == "t0" }.count >= 2
+        }
+
+        #expect(store.askedFrom.filter { $0.rpmId == "t0" }.map(\.byte) == [0, cut])
+        #expect(rpm.isPlaying)
+        #expect(rpm.failure == .none)
+
+        try await until("the next record", within: .seconds(8)) { rpm.index == 1 }
+        #expect(store.askedFrom.filter { $0.rpmId == "t0" }.count == 2)
+    }
+
+    /// **With no network, the record plays on from what it has and nothing is asked for.** When
+    /// the outside answers again, the rest is asked for from the next byte, and the sound did not
+    /// stop.
+    @Test func aDropWithNoNetworkPlaysOnAndContinuesWhenTheOutsideAnswers() async throws {
+        let store = SilentStore()
+        try await store.start()
+        defer { store.stop() }
+        let cut = 44 + 4 * 176_400
+        store.lasts(8, for: "t0")
+        store.stalls("t0", after: cut)
+
+        let outside = OutsideSwitch(answering: true)
+        let reach = NetworkReach(probe: outside)
+        let rpm = player(store, reach: reach)
+        rpm.stallAfter = .seconds(30)
+        defer { rpm.stop() }
+
+        await rpm.play([track("t0"), track("t1")], from: 0, because: .somebodyAskedForIt)
+        try await until("the record to play") { rpm.isPlaying }
+
+        outside.answering = false
+        _ = await reach.measure()
+        store.servesAgain("t0")
+        store.letStallsGo()
+
+        try await Task.sleep(for: .milliseconds(700))
+        #expect(store.askedFrom.filter { $0.rpmId == "t0" }.count == 1, "the store was asked while nobody outside answered")
+        #expect(rpm.isPlaying)
+
+        outside.answering = true
+        try await until("the rest of the record to be asked for", within: .seconds(3)) {
+            store.askedFrom.filter { $0.rpmId == "t0" }.count >= 2
+        }
+        #expect(store.askedFrom.filter { $0.rpmId == "t0" }.last?.byte == cut)
+        #expect(rpm.isPlaying)
+        #expect(rpm.failure == .none)
     }
 
     /// A phone left in a pocket for a long time does not start music by itself when the network
@@ -277,4 +498,27 @@ struct PlayerRecoveryTests {
         #expect(rpm.index == 0, "it went on to the next record")
         #expect(rpm.position.seconds > 1.5, "the place in the record was lost")
     }
+}
+
+/// Signs addresses on the silent store, or fails to connect while `down`, as the sign call does
+/// when rpm's hosts cannot be reached.
+private final class Unreachable: StreamSource, @unchecked Sendable {
+    private let store: SilentStore
+    private let lock = NSLock()
+    private var isDown = true
+
+    init(store: SilentStore) { self.store = store }
+
+    var down: Bool {
+        get { lock.withLock { isDown } }
+        set { lock.withLock { isDown = newValue } }
+    }
+
+    func stream(_ shelf: CloudShelf, rpmId: String,
+                rate: AudioLadder.AskedRate) async throws -> (url: URL, kilobits: Int, kind: StreamKind, life: TimeInterval?) {
+        if down { throw URLError(.cannotConnectToHost) }
+        return (store.address(of: rpmId), rate.kilobits, .stored, nil)
+    }
+
+    func headClips(_ rpmIds: [String]) async throws -> [String: Data] { [:] }
 }

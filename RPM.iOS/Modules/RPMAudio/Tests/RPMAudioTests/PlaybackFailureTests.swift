@@ -41,8 +41,18 @@ struct PlaybackFailureTests {
     }
 
     @Test func anythingElseTheStoreSaidIsTheStore() {
-        #expect(PlaybackFailure.read(RPMError.status(500)) == .store)
+        #expect(PlaybackFailure.read(RPMError.status(404)) == .store)
         #expect(PlaybackFailure.read(RPMError.refused(status: 400, reason: nil)) == .store)
+    }
+
+    /// A server error (5xx) or "too many requests" (429) is rpm failing right now, not an answer
+    /// about the track. Waiting can fix it, and the record waits for rpm.
+    @Test func aServerErrorIsAServerFault() {
+        #expect(PlaybackFailure.read(RPMError.status(500)) == .serverFault)
+        #expect(PlaybackFailure.read(RPMError.status(503)) == .serverFault)
+        #expect(PlaybackFailure.read(RPMError.status(429)) == .serverFault)
+        #expect(PlaybackFailure.read(RPMError.refused(status: 502, reason: nil)) == .serverFault)
+        #expect(PlaybackFailure.serverFault.waitingCanFix)
     }
 
     /// Without unwrapping, these would be read as `.unknown`. The client wraps the error thrown by
@@ -66,7 +76,7 @@ struct PlaybackFailureTests {
 
     /// Every failure that is shown has a message. An empty error line is worse than no line.
     @Test(arguments: [PlaybackFailure.offline, .timeout, .signedIn, .store,
-                      .unreachable, .dropped, .notPlayable, .unknown])
+                      .unreachable, .dropped, .notPlayable, .unknown, .serverFault])
     func everyFailureWorthSayingHasASentence(failure: PlaybackFailure) {
         #expect(failure.said?.isEmpty == false)
     }
@@ -74,7 +84,7 @@ struct PlaybackFailureTests {
     /// Messages must not contain em or en dashes. Such a dash is easy to add by copying text from
     /// a comment.
     @Test(arguments: [PlaybackFailure.offline, .timeout, .signedIn, .store,
-                      .unreachable, .dropped, .notPlayable, .unknown])
+                      .unreachable, .dropped, .notPlayable, .unknown, .serverFault])
     func noSentenceCarriesADash(failure: PlaybackFailure) {
         let said = failure.said ?? ""
         #expect(!said.contains("—"))
@@ -92,14 +102,14 @@ struct PlaybackFailureTests {
 /// switch. A new failure must be added to the switch on purpose, so it cannot fall into the
 /// "waiting will fix it" group by default. A file that the decoder refuses will be refused again.
 @Test func onlyTheFailuresWaitingCanUndoBlameTheNetwork() {
-    #expect(PlaybackFailure.offline.blamesTheNetwork)
-    #expect(PlaybackFailure.timeout.blamesTheNetwork)
-    #expect(PlaybackFailure.unreachable.blamesTheNetwork)
-    #expect(PlaybackFailure.dropped.blamesTheNetwork)
+    #expect(PlaybackFailure.offline.waitingCanFix)
+    #expect(PlaybackFailure.timeout.waitingCanFix)
+    #expect(PlaybackFailure.unreachable.waitingCanFix)
+    #expect(PlaybackFailure.dropped.waitingCanFix)
 
-    #expect(!PlaybackFailure.none.blamesTheNetwork)
-    #expect(!PlaybackFailure.signedIn.blamesTheNetwork)
-    #expect(!PlaybackFailure.store.blamesTheNetwork)
-    #expect(!PlaybackFailure.notPlayable.blamesTheNetwork)
-    #expect(!PlaybackFailure.unknown.blamesTheNetwork)
+    #expect(!PlaybackFailure.none.waitingCanFix)
+    #expect(!PlaybackFailure.signedIn.waitingCanFix)
+    #expect(!PlaybackFailure.store.waitingCanFix)
+    #expect(!PlaybackFailure.notPlayable.waitingCanFix)
+    #expect(!PlaybackFailure.unknown.waitingCanFix)
 }

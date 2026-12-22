@@ -332,7 +332,6 @@ final class AppModel {
                 self.settleTheRate()
 
                 if !was.isOnline, settled.isOnline { await self.theLineCameBack() }
-                if was.isOnline, !settled.isOnline { self.theLineWentAway() }
             }
         }
     }
@@ -364,15 +363,6 @@ final class AppModel {
         // The session continues by itself when there is a network. It cannot sign the tracks
         // that were not asked for yet.
         await downloads.pump()
-    }
-
-    /// The network went away.
-    ///
-    /// **Only what is playing is decided here.** A streamed record stops, and the player holds
-    /// the reason. A record read from the phone continues to play. The root view decides which
-    /// screen to show, and it uses the same reading.
-    private func theLineWentAway() {
-        player.theLineWentAway()
     }
 
     /// The system woke the app to pass on finished downloads.

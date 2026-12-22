@@ -76,6 +76,14 @@ public final class TrackFeed: NSObject, @unchecked Sendable {
     private var task: URLSessionDataTask?
     private var failure: Trouble?
 
+    /// The connection was lost part way, with the system's code, and the decoder's stream was left
+    /// open (see ``broken``). Nil while a request runs, and once the stream has ended.
+    private var lostAt: URLError.Code?
+
+    /// The byte the running request must begin with when it continues a broken stream
+    /// (``Resume/theRest(_:)``). Its answer is checked against it. Nil for every other request.
+    private var restFrom: Int?
+
     /// How many bytes the current request has received. A buffering indicator can use it,
     /// and it shows whether a stall is in the network or in the decoder.
     public private(set) var received = 0
@@ -121,6 +129,11 @@ public final class TrackFeed: NSObject, @unchecked Sendable {
         case theByte(StreamedPcm.Landing)
         case theSecond(Double)
 
+        /// The rest of a stored object after a broken connection, from the first byte that did not
+        /// arrive. **No jump is announced**: the bytes go on exactly where the last ones stopped,
+        /// so the parser and the decoder carry on as if the connection had never broken.
+        case theRest(Int)
+
         /// The address to request. For a range it is the same address. For a live seek it is
         /// the same address with the second added to its existing query. A signed URL
         /// already has a query, and removing it would remove the signature.
@@ -141,8 +154,11 @@ public final class TrackFeed: NSObject, @unchecked Sendable {
 
         /// The range header value. Only the byte case has one.
         var range: String? {
-            guard case .theByte(let landing) = self, landing.byte > 0 else { return nil }
-            return "bytes=\(landing.byte)-"
+            switch self {
+            case .theByte(let landing): return landing.byte > 0 ? "bytes=\(landing.byte)-" : nil
+            case .theRest(let byte): return "bytes=\(byte)-"
+            case .theTop, .theSecond: return nil
+            }
         }
 
         /// Tells the decoder where the next byte to arrive belongs in the record. The top
@@ -153,6 +169,7 @@ public final class TrackFeed: NSObject, @unchecked Sendable {
             case .theTop: break
             case .theByte(let landing): if landing.byte > 0 { pcm.expectAJump(to: landing) }
             case .theSecond(let second): pcm.expectAJump(landingAt: max(0, second))
+            case .theRest: break
             }
         }
 
@@ -160,8 +177,30 @@ public final class TrackFeed: NSObject, @unchecked Sendable {
         /// that is not a byte range: the bytes of a live encode are counted from the first
         /// byte it produced.
         var began: Int {
-            guard case .theByte(let landing) = self else { return 0 }
-            return max(0, Int(landing.byte))
+            switch self {
+            case .theByte(let landing): return max(0, Int(landing.byte))
+            case .theRest(let byte): return byte
+            case .theTop, .theSecond: return 0
+            }
+        }
+
+        /// The byte the answer must begin with, for a request that continues a broken stream.
+        var continues: Int? {
+            guard case .theRest(let byte) = self else { return nil }
+            return byte
+        }
+    }
+
+    /// How long a request may go without bytes before the system ends it with a time-out.
+    ///
+    /// Eight seconds for a stored object, as Media3's `DefaultHttpDataSource` uses for its connect
+    /// and read time-outs: a connection that carries nothing for that long is broken, and the feed
+    /// is continued with a new one while the sound plays on (``broken``). A live encode gets
+    /// twenty, because the encoder starts before its first byte is ready.
+    static func idleLimit(_ kind: StreamKind) -> TimeInterval {
+        switch kind {
+        case .stored: return 8
+        case .live: return 20
         }
     }
 
@@ -205,7 +244,7 @@ public final class TrackFeed: NSObject, @unchecked Sendable {
 
     private func open(_ url: URL, _ resume: Resume) {
         var request = URLRequest(url: resume.address(of: url))
-        request.timeoutInterval = 20
+        request.timeoutInterval = Self.idleLimit(gate.withLock { kind })
         if let range = resume.range { request.setValue(range, forHTTPHeaderField: "Range") }
 
         let settings = URLSessionConfiguration.default
@@ -227,6 +266,8 @@ public final class TrackFeed: NSObject, @unchecked Sendable {
             self.received = 0
             self.complete = false
             self.failure = nil
+            self.lostAt = nil
+            self.restFrom = resume.continues
             self.askedAt = .now
             self.lastBytes = nil
 
@@ -300,7 +341,7 @@ public final class TrackFeed: NSObject, @unchecked Sendable {
     /// request that finished, or one that already failed.
     public func quiet(at now: ContinuousClock.Instant) -> Duration? {
         gate.withLock {
-            guard file == nil, url != nil, !complete, failure == nil,
+            guard file == nil, url != nil, !complete, failure == nil, lostAt == nil,
                   let since = lastBytes ?? askedAt
             else { return nil }
             return since.duration(to: now)
@@ -314,14 +355,55 @@ public final class TrackFeed: NSObject, @unchecked Sendable {
     /// Does nothing for a copy on the phone, or for a request that already ended.
     public func stalled() {
         let task = gate.withLock { () -> URLSessionDataTask? in
-            guard file == nil, !complete, failure == nil else { return nil }
+            guard file == nil, !complete, failure == nil, lostAt == nil else { return nil }
             failure = .stalled
             return self.task
         }
         task?.cancel()
     }
 
+    /// The connection was lost part way through a stored object, and the decoder's stream is still
+    /// open: what arrived plays on, and ``reconnect()`` asks for the rest. Nil while a request runs,
+    /// for a stream that ended, and for a copy on the phone.
+    ///
+    /// **Only a stored object read from the network, once its header has arrived.** A live encode
+    /// cannot be continued from a byte, and a request that broke before the header is a start that
+    /// failed, which the player is waiting to hear about. Those end the stream.
+    public var broken: Trouble? { gate.withLock { lostAt.map { .lost($0) } } }
+
+    /// Asks for the rest of a broken stream, from the first byte that did not arrive, at the same
+    /// address. Does nothing unless the stream is ``broken``: a seek or a stop since then has
+    /// already decided what the feed reads.
+    public func reconnect() {
+        let rest = gate.withLock { () -> (URL, Int)? in
+            guard lostAt != nil, file == nil, let url else { return nil }
+            return (url, began + received)
+        }
+        guard let (url, from) = rest else { return }
+        open(url, .theRest(from))
+    }
+
+    /// Ends a broken stream with the reason of the break, so the player decides as for any
+    /// connection that was lost (``Ending/Why/theBytesStopped``). Does nothing unless the stream is
+    /// ``broken``.
+    public func giveUp() {
+        let lost = gate.withLock { () -> Trouble? in
+            guard let code = lostAt else { return nil }
+            lostAt = nil
+            failure = .lost(code)
+            return failure
+        }
+        if lost != nil { pcm.finish(.theBytesStopped) }
+    }
+
     public func stop() {
+        // A broken stream has no request left to report that it ended, so it is ended here.
+        let wasBroken = gate.withLock { () -> Bool in
+            defer { lostAt = nil }
+            return lostAt != nil
+        }
+        if wasBroken { pcm.finish(.itWasPutDown) }
+
         let (task, session, reading) = gate.withLock { (self.task, self.session, self.reading) }
 
         task?.cancel()
@@ -495,6 +577,16 @@ extension TrackFeed: URLSessionDataDelegate {
             return
         }
 
+        // **A continuation must be the rest of the same file**: 206, from the byte that was asked
+        // for. A server that ignored the range answers 200 with the whole file, and those bytes
+        // appended to the middle of the stream would play the start of the record again.
+        if let from = gate.withLock({ restFrom }), !Self.isTheRest(http, from: from) {
+            gate.withLock { failure = .refused(http.statusCode) }
+            pcm.finish(.theStoreRefused(http.statusCode))
+            completionHandler(.cancel)
+            return
+        }
+
         // A record encoded while it is sent has no length of its own, so the transcoder states
         // it in this header. Without it, a stream the encoder ended early looks like the end of
         // the record. `Double` reads a decimal point whatever the phone's locale is.
@@ -508,6 +600,16 @@ extension TrackFeed: URLSessionDataDelegate {
 
     /// The header a live encode states the whole record's length in, in seconds.
     static let lengthHeader = "X-RPM-Duration"
+
+    /// Whether an answer is the part of the file that starts at `from`: 206 with a `Content-Range`
+    /// of `bytes from-…`.
+    static func isTheRest(_ http: HTTPURLResponse, from: Int) -> Bool {
+        guard http.statusCode == 206,
+              let range = http.value(forHTTPHeaderField: "Content-Range")?.lowercased(),
+              range.hasPrefix("bytes ")
+        else { return false }
+        return range.dropFirst(6).prefix(while: { $0 != "-" }) == Substring(String(from))
+    }
 
     public func urlSession(_ session: URLSession, dataTask: URLSessionDataTask,
                            didReceive data: Data) {
@@ -547,8 +649,11 @@ extension TrackFeed: URLSessionDataDelegate {
         // cancel the request after telling the decoder why. That cancel reaches here, and reading
         // it as a record put down on purpose would end the stream with nothing said and nothing
         // tried again.
+        //
+        // **A stored object that broke after its header is not ended at all** (``broken``): the
+        // player asks for the rest, and the sound plays on from what arrived in the meantime.
+        let started = pcm.ready
         let why = gate.withLock { () -> Ending.Why? in
-            defer { complete = failure == nil }
             switch failure {
             case .stalled?:
                 return .theBytesStalled
@@ -556,9 +661,16 @@ extension TrackFeed: URLSessionDataDelegate {
                 return nil
             case nil:
                 if let error, !cancelled {
-                    failure = .lost((error as? URLError)?.code ?? .unknown)
+                    let code = (error as? URLError)?.code ?? .unknown
+                    if started, file == nil, kind == .stored {
+                        lostAt = code
+                        return nil
+                    }
+                    failure = .lost(code)
                     return .theBytesStopped
                 }
+                // Nothing more is coming, also after a cancel: ``quiet(at:)`` must not count it.
+                complete = true
                 return cancelled ? .itWasPutDown : .theFileRanOut
             }
         }
