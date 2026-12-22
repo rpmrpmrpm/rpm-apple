@@ -277,7 +277,10 @@ public enum LibraryExport {
     }
 
     private static func trim(_ key: CFString, of buffer: CMSampleBuffer, rate: Double) -> Int? {
-        guard let value = CMGetAttachment(buffer, key: key, attachmentModeOut: nil) else { return nil }
+        // The cast cannot fail after the type check; without the check, an attachment of another type
+        // would stop the app.
+        guard let value = CMGetAttachment(buffer, key: key, attachmentModeOut: nil),
+              CFGetTypeID(value) == CFDictionaryGetTypeID() else { return nil }
         let time = CMTimeMakeFromDictionary((value as! CFDictionary))
         return time.isNumeric ? frames(time, rate: rate) : nil
     }
