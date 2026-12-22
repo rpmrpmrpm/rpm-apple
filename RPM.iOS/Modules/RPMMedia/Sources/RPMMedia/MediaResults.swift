@@ -34,6 +34,12 @@ public struct Fingerprint: Sendable, Equatable {
     /// The sub-fingerprints, which the rpm database matches on.
     public let raw: [Int32]
     public let seconds: Double
+
+    public init(text: String, raw: [Int32], seconds: Double) {
+        self.text = text
+        self.raw = raw
+        self.seconds = seconds
+    }
 }
 
 /// How loud a whole track is, by ITU-R BS.1770, measured as the desktop and the browser measure it.
@@ -42,6 +48,11 @@ public struct Loudness: Sendable, Equatable {
     public let lufs: Double
     /// The highest sample or inter-sample value, as a linear amplitude (1.0 is full scale).
     public let truePeak: Double
+
+    public init(lufs: Double, truePeak: Double) {
+        self.lufs = lufs
+        self.truePeak = truePeak
+    }
 }
 
 /// One tag as FFmpeg reads it, with FFmpeg's name for the key ("title", "album_artist", "track").
@@ -107,4 +118,9 @@ public struct FileTags: Sendable, Equatable {
 public struct MediaError: Error, Sendable, Equatable {
     public let code: Int32
     public let message: String
+
+    public init(code: Int32, message: String) {
+        self.code = code
+        self.message = message
+    }
 }

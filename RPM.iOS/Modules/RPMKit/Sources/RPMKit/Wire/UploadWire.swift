@@ -58,6 +58,18 @@ public struct UploadSlot: Decodable, Sendable, Equatable {
     /// Base64.
     public let nonce: String?
     public let ranges: [ByteRange]?
+
+    public init(status: Status, sidecarUrl: URL, expiresInSeconds: Int, blobUrl: URL?, checksumSha256: String?,
+                challengeId: String?, nonce: String?, ranges: [ByteRange]?) {
+        self.status = status
+        self.sidecarUrl = sidecarUrl
+        self.expiresInSeconds = expiresInSeconds
+        self.blobUrl = blobUrl
+        self.checksumSha256 = checksumSha256
+        self.challengeId = challengeId
+        self.nonce = nonce
+        self.ranges = ranges
+    }
 }
 
 /// The catalogue fields complete writes on the account's row, exactly the web's catalogueTags. Fields

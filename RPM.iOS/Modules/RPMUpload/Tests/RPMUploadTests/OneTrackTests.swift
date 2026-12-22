@@ -1,0 +1,402 @@
+import CryptoKit
+import Foundation
+import Testing
+import RPMKit
+import RPMMedia
+@testable import RPMUpload
+
+// One track through the engine, with the web importer's cases ("the upload sequence") and the phone's own.
+
+private func state(_ rig: Rig, _ index: Int = 0) -> TrackState { rig.stored().tracks[index].state }
+
+private func done(_ state: TrackState) -> DoneTrack? {
+    if case .done(let track) = state { return track }
+    return nil
+}
+
+/// The calls after the run's start (the listing and the quota).
+private func steps(_ rig: Rig) -> [String] {
+    rig.log.all.filter { $0 != "ownTracks" && $0 != "quota" }
+}
+
+private func arrival(_ rig: Rig, _ id: UInt64 = 1, track: Int = 1) -> QueuedTrack {
+    let song = libraryTrack(id, track: track)
+    rig.reader.set(song.id) { $0.tags = onArrival(track) }
+    return song
+}
+
+@Test func runsTheStepsInTheDesktopOrderAndCountsTheTrackAtComplete() async throws {
+    let rig = Rig()
+    let song = arrival(rig)
+    rig.reader.set(song.id) { $0.cover = Picture(data: Data([1, 2]), mime: "image/png") }
+    rig.queue([song])
+    let doneAtArt = Locked<Bool?>(nil)
+    rig.cloud.on.change {
+        $0.artSlot = { _ in
+            doneAtArt.value = done(state(rig)) != nil
+            return URL(string: "https://s/art")!
+        }
+    }
+
+    await rig.engine().runForTesting()
+
+    #expect(steps(rig) == [
+        "beginUpload", "PUT https://s/sidecar", "PUT https://s/blob sum", "completeUpload",
+        "artSlot", "PUT https://s/art",
+        "renditionSlot -1", "PUT https://s/rendition/-1", "renditionStored -1",
+        "renditionSlot 128", "PUT https://s/rendition/128", "renditionStored 128",
+        "sendLoudness",
+    ])
+    #expect(doneAtArt.value == true)
+    #expect(done(state(rig))?.known == false)
+    #expect(done(state(rig))?.rpmId == "new-id-1")
+    #expect(rig.reader.closes.value == 1)
+}
+
+@Test func theSidecarAndTheCompleteDescribeTheTrack() async throws {
+    let rig = Rig()
+    let song = arrival(rig, track: 3)
+    rig.reader.set(song.id) { $0.cover = Picture(data: Data([1, 2]), mime: "image/png") }
+    rig.queue([song])
+
+    await rig.engine().runForTesting()
+
+    let begun = try #require(rig.cloud.inits.value.first)
+    #expect(begun.sha256 == String(repeating: "a", count: 64))
+    #expect(begun.canonicalSize == 3)
+    #expect(begun.originalSize == 8)
+    #expect(begun.extension == ".m4a")
+    #expect(begun.relativePath == "ABBA/Arrival/03 - Song.m4a")
+    let sidecar = try decoded(try #require(rig.transfers.sent.value[URL(string: "https://s/sidecar")!]))
+    #expect(sidecar["RpmId"] as? String == "new-id-1")
+    #expect(sidecar["Art"] as? String == "AQI=")
+    let complete = try #require(rig.cloud.completes.value.first)
+    #expect(complete.tags.trackNumber == 3)
+    #expect(complete.relativePath == begun.relativePath)
+    #expect(rig.transfers.sent.value[URL(string: "https://s/blob")!] == Data([1, 2, 3]))
+}
+
+@Test func provesPossessionInsteadOfUploadingWhenTheStoreHasTheBytes() async throws {
+    let rig = Rig()
+    let song = arrival(rig)
+    rig.queue([song])
+    let nonce = Data([7, 7])
+    rig.cloud.on.change { $0.beginUpload = { _ in .challenge(nonce: nonce, ranges: [ByteRange(offset: 1, length: 2)]) } }
+
+    await rig.engine().runForTesting()
+
+    let expected = SHA256.hash(data: Data([7, 7, 2, 3])).map { String(format: "%02x", $0) }.joined()
+    #expect(rig.cloud.proofs.value.map(\.answers) == [[expected]])
+    #expect(!steps(rig).contains { $0.hasPrefix("PUT https://s/blob") })
+    #expect(steps(rig).prefix(4) == ["beginUpload", "PUT https://s/sidecar", "prove", "completeUpload"])
+    #expect(done(state(rig)) != nil)
+}
+
+@Test func doesNotStoreAudioTheAccountHoldsOnTheSameRecordAfterVerifying() async throws {
+    let rig = Rig()
+    rig.queue([arrival(rig)])
+    rig.cloud.on.change { $0.ownTracks = { [stored("old-id")] } }
+
+    await rig.engine().runForTesting()
+
+    #expect(steps(rig) == ["verify old-id"])
+    #expect(done(state(rig))?.rpmId == "old-id")
+    #expect(done(state(rig))?.known == true)
+}
+
+@Test func uploadsWhenTheListingIsStaleAndTheStoreNoLongerHasIt() async throws {
+    let rig = Rig()
+    rig.queue([arrival(rig)])
+    rig.cloud.on.change {
+        $0.ownTracks = { [stored("old-id")] }
+        $0.verify = { _ in ["old-id": false] }
+    }
+
+    await rig.engine().runForTesting()
+
+    #expect(steps(rig).prefix(2) == ["verify old-id", "beginUpload"])
+    #expect(done(state(rig))?.known == false)
+}
+
+@Test func uploadsTheSameAudioOnAnotherRecordAsATrackOfItsOwn() async throws {
+    let rig = Rig()
+    rig.queue([arrival(rig)])
+    rig.cloud.on.change { $0.ownTracks = { [stored("best-of", album: "The Best of ABBA", track: 19)] } }
+
+    await rig.engine().runForTesting()
+
+    #expect(!steps(rig).contains { $0.hasPrefix("verify") })
+    #expect(rig.cloud.inits.value.first?.rpmId == "new-id-1")
+    #expect(done(state(rig))?.known == false)
+}
+
+@Test func takesTheCopyOnThisRecordWhenTheAccountHoldsTheAudioOnTwo() async throws {
+    let rig = Rig()
+    rig.queue([arrival(rig)])
+    rig.cloud.on.change {
+        $0.ownTracks = { [stored("best-of", album: "The Best of ABBA", track: 19), stored("on-arrival")] }
+    }
+
+    await rig.engine().runForTesting()
+
+    #expect(steps(rig) == ["verify on-arrival"])
+    #expect(done(state(rig))?.rpmId == "on-arrival")
+}
+
+@Test func anotherTrackNumberOnARecordOfTheSameNameIsAnotherTrack() async throws {
+    let rig = Rig()
+    rig.queue([arrival(rig, track: 1)])
+    rig.cloud.on.change { $0.ownTracks = { [stored("old-id", track: 7, title: "Tiger")] } }
+
+    await rig.engine().runForTesting()
+
+    #expect(!steps(rig).contains { $0.hasPrefix("verify") })
+    #expect(done(state(rig))?.known == false)
+}
+
+@Test func countsTheSameSongWithinOneSecondAsAlreadyThere() async throws {
+    let rig = Rig()
+    rig.queue([arrival(rig)])
+    rig.cloud.on.change {
+        $0.ownTracks = { [stored("desktop", sha256: String(repeating: "d", count: 64), seconds: 200.6)] }
+    }
+
+    await rig.engine().runForTesting()
+
+    #expect(steps(rig) == ["verify desktop"])
+    #expect(done(state(rig))?.rpmId == "desktop")
+    #expect(done(state(rig))?.known == true)
+}
+
+@Test func findsTheSameAudioTwiceInOneQueue() async throws {
+    let rig = Rig()
+    rig.queue([arrival(rig, 1), arrival(rig, 2)])
+
+    await rig.engine().runForTesting()
+
+    #expect(rig.cloud.inits.value.count == 1)
+    #expect(steps(rig).filter { $0.hasPrefix("verify") } == ["verify new-id-1"])
+    #expect(done(state(rig, 1))?.rpmId == "new-id-1")
+    #expect(done(state(rig, 1))?.known == true)
+}
+
+@Test func keepsAnIdAlreadyInTheFile() async throws {
+    let rig = Rig()
+    let song = arrival(rig)
+    rig.reader.set(song.id) { $0.tags[.rpmId] = .text("0F8FAD5B-D9CB-469F-A165-70867728950E") }
+    rig.queue([song])
+
+    await rig.engine().runForTesting()
+
+    #expect(rig.cloud.inits.value.first?.rpmId == "0f8fad5b-d9cb-469f-a165-70867728950e")
+}
+
+@Test func keepsTheIdChosenBeforeAnInterruptedInit() async throws {
+    let rig = Rig()
+    rig.queue([arrival(rig)])
+    let savedAtInit = Locked<String?>(nil)
+    rig.cloud.on.change {
+        $0.beginUpload = { _ in
+            savedAtInit.value = rig.stored().tracks[0].rpmId
+            return .upload()
+        }
+    }
+
+    await rig.engine().runForTesting()
+
+    #expect(savedAtInit.value == "new-id-1")
+    #expect(rig.cloud.inits.value.first?.rpmId == "new-id-1")
+
+    let again = Rig()
+    var song = arrival(again)
+    song.rpmId = "kept-id"
+    again.queue([song])
+    await again.engine().runForTesting()
+    #expect(again.cloud.inits.value.first?.rpmId == "kept-id")
+}
+
+@Test func sendsTheLibraryDateAddedWithComplete() async throws {
+    let rig = Rig()
+    let now = Int64(rig.clock.date.value.timeIntervalSince1970)
+    let old = libraryTrack(1, track: 1, addedAt: 1_262_304_000)
+    let future = libraryTrack(2, title: "Later", track: 2, addedAt: now + 1000)
+    rig.reader.set(old.id) { $0.tags = onArrival(1) }
+    rig.reader.set(future.id) { $0.tags = onArrival(2, title: "Later") }
+    rig.media.copies.change { $0["Later.m4a"] = (Data([4, 5]), String(repeating: "b", count: 64)) }
+    rig.queue([old, future])
+
+    await rig.engine().runForTesting()
+
+    #expect(rig.cloud.completes.value.map(\.addedAt) == [1_262_304_000, now])
+}
+
+@Test func stopsWithStorageFullBeforeInitWhenTheTrackDoesNotFit() async throws {
+    let rig = Rig()
+    rig.queue([arrival(rig)])
+    rig.cloud.on.change { $0.quota = { .used(99_999_999, of: 100_000_000) } }
+
+    await rig.engine().runForTesting()
+
+    #expect(steps(rig).isEmpty)
+    #expect(state(rig) == .waiting)
+    #expect(rig.stored().neededBytes == 3)
+}
+
+@Test func treatsAnUnlimitedAccountAsHavingRoom() async throws {
+    let rig = Rig()
+    rig.queue([arrival(rig)])
+    rig.cloud.on.change { $0.quota = { .used(100, of: 50, unlimited: true) } }
+
+    await rig.engine().runForTesting()
+
+    #expect(done(state(rig)) != nil)
+}
+
+@Test func turnsA402IntoStorageFull() async throws {
+    let rig = Rig()
+    rig.queue([arrival(rig)])
+    rig.cloud.on.change { $0.beginUpload = { _ in throw RPMError.refused(status: 402, reason: nil) } }
+
+    await rig.engine().runForTesting()
+
+    #expect(rig.cloud.inits.value.count == 1)
+    #expect(state(rig) == .waiting)
+    #expect(rig.stored().neededBytes == 3)
+}
+
+@Test func failsAnUnreadableFileAtOnceWithoutRetrying() async throws {
+    let rig = Rig()
+    rig.queue([arrival(rig)])
+    rig.media.failure.value = MediaError(code: -1_094_995_529, message: "Invalid data found when processing input")
+
+    await rig.engine().runForTesting()
+
+    #expect(state(rig) == .failed(reason: "Cloud_FailUnreadable", permanent: true))
+    #expect(rig.media.canonicalCalls.value == 1)
+}
+
+@Test func triesADroppedUploadAgain() async throws {
+    let rig = Rig()
+    rig.queue([arrival(rig)])
+    let drops = Locked(1)
+    rig.transfers.handler.value = { address in
+        if address.lastPathComponent == "blob", drops.change({ $0 -= 1; return $0 >= 0 }) {
+            throw TransferError.interrupted("The network connection was lost.")
+        }
+    }
+
+    await rig.engine().runForTesting()
+
+    #expect(rig.cloud.inits.value.count == 2)
+    #expect(done(state(rig)) != nil)
+}
+
+@Test func failsATrackWhoseSourceIsGoneAfterThreeTriesAndGoesOn() async throws {
+    let rig = Rig()
+    let gone = arrival(rig, 1)
+    let next = arrival(rig, 2, track: 2)
+    rig.reader.set(gone.id) { $0.failure = NSError(domain: "MPErrorDomain", code: 4) }
+    rig.media.copies.change { $0["Song.m4a"] = (Data([1, 2, 3]), String(repeating: "a", count: 64)) }
+    rig.queue([gone, next])
+
+    await rig.engine().runForTesting()
+
+    #expect(state(rig, 0) == .failed(reason: "Cloud_FailUnknown", permanent: false))
+    #expect(rig.reader.prepares.value.filter { $0 == gone.id }.count == 3)
+    #expect(done(state(rig, 1)) != nil)
+}
+
+@Test func asksForANewAddressWhenTheOldOneHasExpired() async throws {
+    let rig = Rig()
+    rig.queue([arrival(rig)])
+    let calls = Locked(0)
+    rig.cloud.on.change {
+        $0.beginUpload = { _ in
+            let call = calls.change { $0 += 1; return $0 }
+            if call == 1 { rig.clock.advance(900) }
+            return .upload("\(call)")
+        }
+    }
+
+    await rig.engine().runForTesting()
+
+    #expect(rig.cloud.inits.value.count == 2)
+    #expect(steps(rig).filter { $0.hasPrefix("PUT https://s/sidecar") || $0.hasPrefix("PUT https://s/blob") }
+            == ["PUT https://s/sidecar2", "PUT https://s/blob2 sum"])
+}
+
+@Test func countsATrackAsUploadedEvenIfItsTailFails() async throws {
+    let rig = Rig()
+    let song = arrival(rig)
+    rig.reader.set(song.id) { $0.cover = Picture(data: Data([1]), mime: "image/jpeg") }
+    rig.queue([song])
+    rig.cloud.on.change {
+        $0.artSlot = { _ in throw RPMError.status(500) }
+        $0.renditionStored = { _ in throw RPMError.status(500) }
+    }
+
+    await rig.engine().runForTesting()
+
+    #expect(done(state(rig)) != nil)
+    #expect(rig.cloud.inits.value.count == 1)
+}
+
+@Test func sendsTheCoverOncePerAlbumAndNothingOverTwelveMiB() async throws {
+    let rig = Rig()
+    let first = arrival(rig, 1, track: 1)
+    let second = arrival(rig, 2, track: 2)
+    let big = libraryTrack(3, title: "Big", album: "Voulez-Vous")
+    let cover = Picture(data: Data([1, 2]), mime: "image/png")
+    rig.reader.set(first.id) { $0.cover = cover }
+    rig.reader.set(second.id) { $0.cover = cover; $0.tags[.title] = .text("Second") }
+    rig.reader.set(big.id) {
+        $0.tags = onArrival(1, album: "Voulez-Vous", title: "Big")
+        $0.cover = Picture(data: Data(count: 12 * 1024 * 1024 + 1), mime: "image/jpeg")
+    }
+    rig.media.copies.change {
+        $0["Song.m4a"] = (Data([1, 2, 3]), String(repeating: "a", count: 64))
+        $0["Big.m4a"] = (Data([7]), String(repeating: "c", count: 64))
+    }
+    // The second track has its own audio, so it is uploaded and reaches the cover step.
+    rig.reader.set(second.id) { $0.audio = { folder in
+        let file = folder.appendingPathComponent("Second.m4a")
+        try Data([5]).write(to: file)
+        return .file(file, extension: ".m4a")
+    } }
+    rig.media.copies.change { $0["Second.m4a"] = (Data([5]), String(repeating: "e", count: 64)) }
+    rig.queue([first, second, big])
+
+    await rig.engine().runForTesting()
+
+    #expect(rig.cloud.inits.value.count == 3)
+    #expect(steps(rig).filter { $0 == "artSlot" }.count == 1)
+}
+
+@Test func leavesNoWorkFilesBehind() async throws {
+    let rig = Rig()
+    rig.queue([arrival(rig)])
+
+    await rig.engine().runForTesting()
+
+    let left = (try? FileManager.default.contentsOfDirectory(atPath: rig.work.path)) ?? []
+    #expect(left.isEmpty)
+}
+
+@Test func sendsTheDesktopsHashForAFixture() async throws {
+    let fixtures = try #require(Bundle.module.url(forResource: "Fixtures", withExtension: nil))
+    let expected = try #require(try JSONSerialization.jsonObject(
+        with: Data(contentsOf: fixtures.appendingPathComponent("expected.json"))) as? [String: Any])
+    let files = try #require(expected["files"] as? [String: [String: Any]])
+    let hash = try #require(files["aac.m4a"]?["canonical_sha256"] as? String)
+
+    let rig = Rig()
+    let song = arrival(rig)
+    rig.reader.set(song.id) { $0.audio = { _ in .file(fixtures.appendingPathComponent("aac.m4a"), extension: ".m4a") } }
+    rig.queue([song])
+
+    await rig.engine(media: MediaModule.shared).runForTesting()
+
+    #expect(rig.cloud.inits.value.first?.sha256 == hash)
+    #expect(done(state(rig)) != nil)
+    #expect(FileManager.default.fileExists(atPath: fixtures.appendingPathComponent("aac.m4a").path))
+}
