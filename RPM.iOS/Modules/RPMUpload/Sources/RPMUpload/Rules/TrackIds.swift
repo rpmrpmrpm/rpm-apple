@@ -1,4 +1,6 @@
 import Foundation
+import ImageIO
+import RPMMedia
 
 /// The ids a track is stored under, and the ids that must not be sent as MusicBrainz ids.
 public enum TrackIds {
@@ -12,9 +14,20 @@ public enum TrackIds {
         return fileId.lowercased()
     }
 
-    /// Only the cover types the server will sign for; everything else is sent as JPEG.
-    public static func normalizeMime(_ mime: String) -> String {
-        mime == "image/png" || mime == "image/webp" ? mime : "image/jpeg"
+    /// A cover as the server will sign for it. JPEG, PNG and WebP are sent as they are. Any other picture
+    /// (GIF, BMP, TIFF) is sent as a JPEG made from it, so the bytes match the type they are sent as.
+    /// Nil when such a picture cannot be read.
+    public static func signableCover(_ cover: Picture) -> Picture? {
+        if ["image/jpeg", "image/png", "image/webp"].contains(cover.mime) { return cover }
+        guard let source = CGImageSourceCreateWithData(cover.data as CFData, nil),
+              let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { return nil }
+        let jpeg = NSMutableData()
+        guard let destination = CGImageDestinationCreateWithData(jpeg, "public.jpeg" as CFString, 1, nil) else {
+            return nil
+        }
+        CGImageDestinationAddImage(destination, image, [kCGImageDestinationLossyCompressionQuality: 0.9] as CFDictionary)
+        guard CGImageDestinationFinalize(destination) else { return nil }
+        return Picture(data: jpeg as Data, mime: "image/jpeg")
     }
 
     /// Whether an id is one of rpm's own ("rpm-...", any case). Such an id names an entry in rpm's

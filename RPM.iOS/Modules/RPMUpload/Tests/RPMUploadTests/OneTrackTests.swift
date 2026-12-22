@@ -391,6 +391,18 @@ private func arrival(_ rig: Rig, _ id: UInt64 = 1, track: Int = 1) -> QueuedTrac
     #expect(done(state(rig))?.known == false)
 }
 
+@Test func aCoverOfATypeTheServerDoesNotSignIsNotSent() async throws {
+    let rig = Rig()
+    let song = arrival(rig)
+    rig.reader.set(song.id) { $0.cover = Picture(data: Data([1]), mime: "image/gif") }
+    rig.queue([song])
+
+    await rig.run()
+
+    #expect(!rig.log.all.contains("artSlot"))
+    #expect(done(state(rig)) != nil)
+}
+
 @Test func countsATrackAsUploadedEvenIfItsTailFails() async throws {
     let rig = Rig()
     let song = arrival(rig)
