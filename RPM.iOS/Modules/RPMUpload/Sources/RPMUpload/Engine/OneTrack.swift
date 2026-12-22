@@ -51,6 +51,9 @@ extension UploadEngine {
             } catch let failure where Self.isNetwork(failure) && blocker(betweenTracks: false) != nil {
                 // Says nothing about the track.
             } catch {
+                // A cancelled run (only `end()` cancels it) fails no track: the client's cancellation
+                // error is not a `CancellationError`.
+                if Task.isCancelled { try haltIfWanted() }
                 let (key, permanent) = Failure.classify(Self.words(of: error))
                 if permanent || attempt >= Self.tries {
                     change(id) { $0.state = .failed(reason: key, permanent: permanent) }

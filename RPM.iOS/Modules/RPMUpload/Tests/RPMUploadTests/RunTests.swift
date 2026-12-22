@@ -239,6 +239,31 @@ private func isBlob(_ address: URL) -> Bool { address.lastPathComponent == "blob
     #expect(rig.stored().tracks.allSatisfy { $0.state == .waiting })
 }
 
+@Test func endDoesNotWaitForACallInFlight() async throws {
+    let rig = Rig()
+    rig.queue([song(rig, 1)])
+    let engine = rig.engine()
+    let ending = Locked<Task<Void, Never>?>(nil)
+    rig.cloud.on.change { handlers in
+        handlers.completeUpload = { _ in
+            if ending.value == nil { ending.value = Task { await engine.end() } }
+            try await Task.sleep(for: .seconds(30))
+            return .room
+        }
+    }
+    await engine.setPermit(true)
+    await engine.start()
+
+    let end = try await value { ending.value }
+    let clock = ContinuousClock()
+    let started = clock.now
+    await end.value
+
+    #expect(clock.now - started < .seconds(5))
+    #expect(state(rig, "library:1") == .waiting)
+    #expect(rig.stored().tracks.first?.rpmId != nil)
+}
+
 @Test func aTrackStoppedBetweenInitAndCompleteKeepsItsIdOnTheNextRun() async throws {
     let rig = Rig()
     rig.queue([song(rig, 1)])

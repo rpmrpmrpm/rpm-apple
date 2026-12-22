@@ -247,6 +247,9 @@ public actor UploadEngine {
     public func end() async {
         wanted = .ended
         halt()
+        // The JSON call or wait in progress ends now too, so a sign-out does not wait for it. A `complete`
+        // cut off here is found by the track's own id on the next run. A media module call runs to its end.
+        runTask?.cancel()
         await settled()
     }
 
