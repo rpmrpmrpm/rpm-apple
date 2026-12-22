@@ -62,9 +62,11 @@ public final class LibrarySession {
     private var ownAsRead: [CloudAlbum] = []
 
     /// The records shown in place of an own collection that holds no music: the iPhone's starter
-    /// tracks (``StarterTracks``). Empty on the TV, which never shows them. Set once by the head
-    /// after it is built, before the wall is first read.
-    public var starters: [CloudAlbum] = []
+    /// tracks (``StarterTracks``), and whether they may stand in now. ``StarterShelf/none`` on the
+    /// TV, which never shows them. Set once by the head after it is built, before the wall is first
+    /// read. When the answer of ``StarterShelf/standIn`` changes, the head calls
+    /// ``additionsChanged()`` so the shelf is laid out again.
+    public var starters: StarterShelf = .none
 
     /// Shows ``starters`` over an own collection that has music too, to look at a new account's
     /// screens. Only a debug build sets it.
@@ -75,10 +77,10 @@ public final class LibrarySession {
     private var ownReached = false
 
     /// The own shelf as it is shown: `read` with ``additions`` laid over it, or the starter tracks
-    /// in its place. See ``StarterTracks/shown(_:starters:reached:force:)``.
+    /// in its place. See ``StarterTracks/shown(_:starters:reached:standIn:force:)``.
     private func ownShown(_ read: [CloudAlbum]) -> [CloudAlbum] {
-        StarterTracks.shown(additions(read), starters: starters, reached: ownReached,
-                            force: forcesStarters)
+        StarterTracks.shown(additions(read), starters: starters.albums, reached: ownReached,
+                            standIn: starters.standIn(), force: forcesStarters)
     }
 
     /// - Parameter additions: what is added to the own shelf. There is no default. A head with
@@ -375,9 +377,10 @@ public final class LibrarySession {
         redraw()
     }
 
-    /// The result of ``additions`` changed, for example because a computer joined, left, or changed
-    /// its catalogue. The own shelf is laid out again from the last read, and home with it. A
-    /// borrowed shelf is not changed.
+    /// The result of ``additions`` or of ``StarterShelf/standIn`` changed, for example because a
+    /// computer joined, left, or changed its catalogue, or the first upload from the phone was
+    /// chosen. The own shelf is laid out again from the last read, and home with it. A borrowed
+    /// shelf is not changed.
     public func additionsChanged() async {
         guard viewing.isOwn, standing == .showing else { return }
         albums = ownShown(ownAsRead)
@@ -936,7 +939,7 @@ public final class LibrarySession {
         // Checked after the `await`: the own shelf may have left the wall during it.
         if shelf.isOwn, viewing.isOwn, reached, !ownReached {
             ownReached = true
-            if !starters.isEmpty, ownAsRead.isEmpty {
+            if !starters.albums.isEmpty, ownAsRead.isEmpty {
                 albums = ownShown(ownAsRead)
                 redraw()
             }

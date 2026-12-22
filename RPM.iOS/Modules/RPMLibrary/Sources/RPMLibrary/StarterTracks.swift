@@ -4,7 +4,7 @@ import RPMKit
 /// The three records that ship inside the iPhone app, the desktop's starter tracks (`StarterMusic`
 /// there): Connect by Northern Palaces, Satie's first Gymnopédie, and the first movement of the
 /// Moonlight Sonata played by Paul Pitman for Musopen. A person whose own collection holds no
-/// music sees them in its place (``shown(_:starters:reached:force:)``), so a new account has
+/// music sees them in its place (``shown(_:starters:reached:standIn:force:)``), so a new account has
 /// something to play, and the welcome has a song to spin. The Android phone ships the same three.
 ///
 /// **The cloud never sees them.** They are not in the cloud's catalogue, so every write that names
@@ -98,20 +98,22 @@ public enum StarterTracks {
     }
 
     /// The own shelf as it is shown: `albums` as read, or `starters` in their place when the store
-    /// answered (`reached`) and the collection holds no tracks.
+    /// answered (`reached`), the collection holds no tracks, and the starters may stand in.
     ///
     /// - Parameters:
     ///   - starters: what the app ships. Empty on the Apple TV, which then always shows `albums`.
     ///   - reached: whether the store has answered for the own shelf. A read that failed gives no
     ///     records too, and that is not an empty collection: the wall says it could not be read.
+    ///   - standIn: false once the person chose to upload music from this phone. The empty
+    ///     collection then stays empty while the first tracks are on their way.
     ///   - force: shows `starters` over a collection that has music, to look at a new account's
     ///     screens. Only a debug build asks for it.
     public static func shown(_ albums: [CloudAlbum], starters: [CloudAlbum], reached: Bool,
-                             force: Bool = false) -> [CloudAlbum] {
+                             standIn: Bool, force: Bool = false) -> [CloudAlbum] {
         guard !starters.isEmpty else { return albums }
         if force { return starters }
         let empty = albums.allSatisfy { $0.tracks.isEmpty }
-        return empty && reached ? starters : albums
+        return empty && reached && standIn ? starters : albums
     }
 
     // ── the rows ──
@@ -140,5 +142,24 @@ public enum StarterTracks {
         let track = CloudTrack(rpmId: prefix + name, relativePath: folder + name + "/" + name + ".m4a",
                                title: title, artist: artist, album: album, tags: tags)
         return Record(name: name, hasDisc: hasDisc, track: track)
+    }
+}
+
+/// What a head hands the session to stand in for an empty own collection: the records it ships,
+/// and whether they may stand in now.
+public struct StarterShelf: Sendable {
+    /// The records. Empty for ``none``.
+    public let albums: [CloudAlbum]
+
+    /// Asked each time the own shelf is laid out. The iPhone answers false once an upload from the
+    /// phone exists for the signed-in account, so the starters never stand in after that.
+    public let standIn: @MainActor @Sendable () -> Bool
+
+    /// No records: the Apple TV, which never shows them.
+    public static let none = StarterShelf(albums: [], standIn: { false })
+
+    public init(albums: [CloudAlbum], standIn: @escaping @MainActor @Sendable () -> Bool) {
+        self.albums = albums
+        self.standIn = standIn
     }
 }

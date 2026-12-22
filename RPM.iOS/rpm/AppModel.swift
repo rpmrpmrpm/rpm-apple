@@ -166,6 +166,10 @@ final class AppModel {
     /// The account ``uploads`` belongs to.
     @ObservationIgnored private var uploadsAccount: String?
 
+    /// The account whose own shelf is on the wall. Set before the wall is read, so the starter tracks
+    /// are decided for the right account the first time the shelf is laid out (`StarterShelf`).
+    @ObservationIgnored private var shelfAccount: String?
+
     /// How many times an account has been forgotten in this launch. ``show(ground:)`` reads it first
     /// and makes the centre only if no sign-out began while it ran: the account it read is then
     /// leaving.
@@ -409,9 +413,6 @@ final class AppModel {
                                  listPlays: listPlays, playDevice: PlayDevice(store: .standard),
                                  additions: LibrarySession.nothingAdded)
 
-        // The three records that stand in for an own collection with no music (`StarterTracks`).
-        session.starters = StarterTracks.albums
-
         #if DEBUG
         // Shows the starter tracks over the person's music, as a new account sees them, to look at
         // those screens without signing out. Debug builds only, and only when the environment sets
@@ -481,6 +482,14 @@ final class AppModel {
 
         // The rate is read off the quota, so a quota read settles it again.
         session.onQuotaRead = { [weak self] in self?.settleTheRate() }
+
+        // The three records that stand in for an own collection with no music (`StarterTracks`),
+        // only while this phone has no upload for the account. With no account known they may stand
+        // in, which shows nothing: the own shelf is not read then.
+        session.starters = StarterShelf(albums: StarterTracks.albums, standIn: { [weak self] in
+            guard let account = self?.shelfAccount else { return true }
+            return !UploadStore.exists(account: account, in: URL.applicationSupportDirectory)
+        })
 
         // AVFoundation does not tell the lock screen what this app's player is
         // doing: the lock screen shows what it was last given. So a pause that it was not told
@@ -917,6 +926,7 @@ final class AppModel {
         let ending = uploads
         uploads = nil
         uploadsAccount = nil
+        shelfAccount = nil
         await ending?.end()
 
         // The dot goes grey at once on a sign-out, while the token still works. A session the server ended has no
@@ -996,6 +1006,8 @@ final class AppModel {
         // Read before the first suspension: a sign-out at any point after this keeps the centre from
         // being made for the account that is leaving.
         let signOutsBefore = forgotten
+        let account = await auth.current?.userId
+        if forgotten == signOutsBefore { shelfAccount = account }
         await session.show(rule) {
             LaunchClock.mark("records on screen")
 
@@ -1012,7 +1024,7 @@ final class AppModel {
         // also runs when the quota read failed, so that the rate then follows the network alone.
         settleTheRate()
 
-        if let account = await auth.current?.userId, forgotten == signOutsBefore {
+        if let account, forgotten == signOutsBefore {
             startUploads(for: account)
         }
 

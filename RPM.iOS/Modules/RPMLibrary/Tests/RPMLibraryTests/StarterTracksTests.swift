@@ -20,28 +20,45 @@ struct StarterTracksTests {
     // ── when they are shown ──
 
     @Test func anEmptyCollectionTheStoreAnsweredForShowsThem() {
-        #expect(StarterTracks.shown([], starters: starters, reached: true).map(\.key) == starters.map(\.key))
+        #expect(StarterTracks.shown([], starters: starters, reached: true, standIn: true).map(\.key) == starters.map(\.key))
     }
 
     @Test func oneSongOfTheirOwnTakesThemAway() {
-        #expect(StarterTracks.shown(mine, starters: starters, reached: true).map(\.key) == mine.map(\.key))
+        #expect(StarterTracks.shown(mine, starters: starters, reached: true, standIn: true).map(\.key) == mine.map(\.key))
     }
 
     /// A read that failed gives no records too, and that is not an empty collection.
     @Test func aCollectionThatCouldNotBeReadDoesNotShowThem() {
-        #expect(StarterTracks.shown([], starters: starters, reached: false).isEmpty)
+        #expect(StarterTracks.shown([], starters: starters, reached: false, standIn: true).isEmpty)
     }
 
     /// The Apple TV hands the session no starter tracks, so an empty collection stays empty there.
     @Test func anAppThatShipsNoneShowsNone() {
-        #expect(StarterTracks.shown([], starters: [], reached: true).isEmpty)
-        #expect(StarterTracks.shown([], starters: [], reached: true, force: true).isEmpty)
+        #expect(StarterTracks.shown([], starters: [], reached: true, standIn: true).isEmpty)
+        #expect(StarterTracks.shown([], starters: [], reached: true, standIn: true, force: true).isEmpty)
+    }
+
+    /// Once the person uploads from this phone, the starter tracks do not stand in, even while the
+    /// collection is still empty and the first tracks are on their way.
+    @Test func startersDoNotStandInOnceAnUploadExists() {
+        #expect(StarterTracks.shown([], starters: starters, reached: true, standIn: false).isEmpty)
+        #expect(StarterTracks.shown(mine, starters: starters, reached: true, standIn: false).map(\.key)
+                == mine.map(\.key))
+    }
+
+    @Test func forceStillShowsThem() {
+        #expect(StarterTracks.shown([], starters: starters, reached: true, standIn: false, force: true)
+                .map(\.key) == starters.map(\.key))
+    }
+
+    @Test func aShelfOfNoneNeverStandsIn() {
+        #expect(StarterShelf.none.albums.isEmpty)
     }
 
     @Test func thePreviewShowsThemOverMusic() {
-        #expect(StarterTracks.shown(mine, starters: starters, reached: true, force: true).map(\.key)
+        #expect(StarterTracks.shown(mine, starters: starters, reached: true, standIn: true, force: true).map(\.key)
                 == starters.map(\.key))
-        #expect(StarterTracks.shown(mine, starters: starters, reached: false, force: true).map(\.key)
+        #expect(StarterTracks.shown(mine, starters: starters, reached: false, standIn: true, force: true).map(\.key)
                 == starters.map(\.key))
     }
 

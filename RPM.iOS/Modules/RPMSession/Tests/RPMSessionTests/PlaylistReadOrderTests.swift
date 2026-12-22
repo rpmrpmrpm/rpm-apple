@@ -175,7 +175,7 @@ struct PlaylistReadOrderTests {
         let source = HeldSource(tracks: [])
         await source.release()
         let session = try await makeSession(source: source, cloud: StubCloud())
-        session.starters = StarterTracks.albums
+        session.starters = StarterShelf(albums: StarterTracks.albums, standIn: { true })
 
         await session.show(.nextLaunch) {}
 
@@ -190,7 +190,7 @@ struct PlaylistReadOrderTests {
         let source = HeldSource(tracks: [])
         await source.release()
         let session = try await makeSession(source: source, cloud: StubCloud())
-        session.starters = StarterTracks.albums
+        session.starters = StarterShelf(albums: StarterTracks.albums, standIn: { true })
 
         await session.show(.nextLaunch) {}
         #expect(StarterTracks.isStarterShelf(session.albums))
@@ -201,10 +201,29 @@ struct PlaylistReadOrderTests {
         #expect(session.albums.flatMap(\.tracks).map(\.rpmId) == ["t0"])
     }
 
+    /// The first upload from the phone takes the starter tracks away at once, before any track of
+    /// it is in the collection. The wall stays as it was.
+    @Test func anUploadTakesTheStarterTracksAway() async throws {
+        let source = HeldSource(tracks: [])
+        await source.release()
+        let session = try await makeSession(source: source, cloud: StubCloud())
+        let uploaded = Flag()
+        session.starters = StarterShelf(albums: StarterTracks.albums, standIn: { !uploaded.on })
+
+        await session.show(.nextLaunch) {}
+        #expect(StarterTracks.isStarterShelf(session.albums))
+
+        uploaded.on = true
+        await session.additionsChanged()
+
+        #expect(session.albums.isEmpty)
+        #expect(session.wallStanding == .showing)
+    }
+
     /// A read that failed is not an empty collection: the wall says it could not be read.
     @Test func aCollectionThatCouldNotBeReadDoesNotShowTheStarterTracks() async throws {
         let session = try await makeSession(source: FailingSource(), cloud: StubCloud())
-        session.starters = StarterTracks.albums
+        session.starters = StarterShelf(albums: StarterTracks.albums, standIn: { true })
 
         await session.show(.nextLaunch) {}
 
@@ -232,7 +251,7 @@ struct PlaylistReadOrderTests {
         let source = HeldSource(tracks: ids.map(track))
         await source.release()
         let session = try await makeSession(source: source, cloud: StubCloud())
-        session.starters = StarterTracks.albums
+        session.starters = StarterShelf(albums: StarterTracks.albums, standIn: { true })
         session.forcesStarters = true
 
         await session.show(.nextLaunch) {}
@@ -332,6 +351,12 @@ struct PlaylistReadOrderTests {
 }
 
 /// The tracks that only a computer on the home network holds, as the TV adds them.
+/// A switch a test turns, read by a closure on the main actor.
+@MainActor
+private final class Flag {
+    var on = false
+}
+
 @MainActor
 private final class HomeNetwork {
     var tracks: [CloudTrack] = []
