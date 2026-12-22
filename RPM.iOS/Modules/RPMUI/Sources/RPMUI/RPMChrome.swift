@@ -81,12 +81,16 @@ public struct RPMChrome: View {
         }
         // The new-music card stands 8 points above the strip or the mini player, and above the
         // upload's ring while it shows. It is drawn over the page and takes no height, as the ring.
+        // The alignment guide is on the ZStack, not on the card: SwiftUI ignores a guide that is set
+        // inside an `if`, and the card then covers the chrome.
         .overlay(alignment: .top) {
-            if let newMusic {
-                NewMusicCardView(offer: newMusic, ring: playing ? upload : nil)
-                    .frame(maxWidth: sideways ? SideLayout.miniMost : .infinity)
-                    .alignmentGuide(.top) { $0[.bottom] + 8 }
+            ZStack {
+                if let newMusic {
+                    NewMusicCardView(offer: newMusic, ring: playing ? upload : nil)
+                        .frame(maxWidth: sideways ? SideLayout.miniMost : .infinity)
+                }
             }
+            .alignmentGuide(.top) { $0[.bottom] + 8 }
         }
         .frame(maxWidth: .infinity)
         .padding(.leading, sideways ? SideLayout.room + Self.edge : Self.edge)
