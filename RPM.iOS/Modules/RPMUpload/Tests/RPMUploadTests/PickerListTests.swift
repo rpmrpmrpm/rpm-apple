@@ -129,3 +129,14 @@ private func wallAlbum(_ titles: [String], album: String = "The Book of Secrets"
                                      playlistId: nil, entries: [])])
     #expect(list.footer(tracks: ["library:4"], playlists: ["p1"]).tracks == Loc.get("Upload_TracksSize", "3", SizeText.of(300)))
 }
+
+// The picker keeps the person's ticks when the library changes while it is open, and builds a new list.
+// A tick of a song that left the library must not be counted or uploaded.
+@Test func aTickOfASongThatLeftTheLibraryIsNotCountedOrUploaded() {
+    let after = PickerList(items: [item(1), item(2)], playlists: [], held: nil)
+
+    let ticks: Set<String> = ["library:1", "library:3"]
+
+    #expect(after.queued(tracks: ticks, playlists: []).map(\.id) == ["library:1"])
+    #expect(after.footer(tracks: ticks, playlists: []).tracks == Loc.get("Upload_TracksSizeOne", SizeText.of(100)))
+}
