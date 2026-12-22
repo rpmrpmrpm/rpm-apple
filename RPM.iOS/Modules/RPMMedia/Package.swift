@@ -15,8 +15,8 @@ let mediaC: Target = FileManager.default.fileExists(atPath: localBuild)
     ? .binaryTarget(name: "RPMMediaC", path: "Binary/RPMMediaC.xcframework")
     : .binaryTarget(
         name: "RPMMediaC",
-        url: "https://github.com/rpmrpmrpm/rpm-apple/releases/download/media-1/RPMMediaC.xcframework.zip",
-        checksum: "0b2519419f0e6b62762b45e68dcbb0d77b34e0a3fcd195f89cde95ff7a9da6e3"
+        url: "https://github.com/rpmrpmrpm/rpm-apple/releases/download/media-2/RPMMediaC.xcframework.zip",
+        checksum: "29b17b717438818267a0af48310ab375ece97617acccf82c20185acbb7b658ac"
     )
 
 let package = Package(
