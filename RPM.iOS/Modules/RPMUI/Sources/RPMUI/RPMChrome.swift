@@ -1,30 +1,45 @@
 import SwiftUI
 import RPMAudio
 import RPMArt
+import RPMUpload
 
 /// The foot of the app: what is playing, and where to go.
 ///
 /// Two floating Liquid Glass shapes over the page: the mini player as a capsule, and the tabs as
 /// a capsule under it. There is no solid bar behind them. The page scrolls underneath and shows
 /// through the glass. Before iOS 26 the same two shapes use the app's frost (`RPMFrost`).
+///
+/// An upload from the phone takes the mini player's place while nothing plays (``UploadStrip``).
+/// While music plays it is a round key above the mini player's right end (``UploadRing``).
 public struct RPMChrome: View {
     private let player: Player
     private let art: CoverArt?
     private let onOpen: () -> Void
+    /// The upload of the signed-in account, nil while no account is signed in.
+    private let upload: UploadCentre?
+    private let onUpload: () -> Void
 
     @Binding private var showing: RPMTab
 
     /// Called for a tap on the tab that is already shown. See ``RPMTabBar``.
     private let onAgain: (RPMTab) -> Void
 
+    /// - Parameters:
+    ///   - upload: the upload, or nil while no account is signed in. There is no default: a chrome
+    ///     built without it would hide a running upload.
+    ///   - onUpload: opens the upload sheet.
     public init(player: Player, art: CoverArt?, showing: Binding<RPMTab>,
+                upload: UploadCentre?,
                 onAgain: @escaping (RPMTab) -> Void,
-                onOpen: @escaping () -> Void) {
+                onOpen: @escaping () -> Void,
+                onUpload: @escaping () -> Void) {
         self.player = player
         self.art = art
         self._showing = showing
+        self.upload = upload
         self.onAgain = onAgain
         self.onOpen = onOpen
+        self.onUpload = onUpload
     }
 
     /// Whether the pages are on their side. The tabs are then in the rail at the leading edge
@@ -37,9 +52,19 @@ public struct RPMChrome: View {
                 MiniPlayer(player: player, art: art, onOpen: onOpen)
                     .rpmGlass(Capsule())
                     .coachTarget(.miniPlayer)
+                    // The upload's key stands above the right end. It is drawn over the page and
+                    // takes no height, so the pages keep the room the chrome gives them.
+                    .overlay(alignment: .topTrailing) {
+                        if let upload {
+                            UploadRing(centre: upload, open: onUpload)
+                                .offset(y: -(UploadRing.edge + UploadRing.gap))
+                        }
+                    }
                     // On its side it floats along the foot of the pages, beside the rail, no wider
                     // than ``SideLayout/miniMost``.
                     .frame(maxWidth: sideways ? SideLayout.miniMost : .infinity)
+            } else if let upload {
+                UploadStrip(centre: upload, widest: sideways ? SideLayout.miniMost : .infinity, open: onUpload)
             }
 
             if !sideways {

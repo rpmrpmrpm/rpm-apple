@@ -286,6 +286,12 @@ struct RootView: View {
     @State private var celebrating: [String] = []
     @State private var supportingFromNudge = false
 
+    /// The upload sheet (``UploadSheet``), from the upload strip and the ring key. Get more storage in
+    /// it closes it and opens the subscription sheet after it, because one sheet cannot open over the
+    /// other from here.
+    @State private var showingUpload = false
+    @State private var storageAfterUpload = false
+
     /// This process's launch number for the supporter pop-up, once ``countLaunch()`` has counted it. 0 before that.
     @MainActor private static var launchNumber = 0
 
@@ -737,7 +743,20 @@ struct RootView: View {
                           tickets: model.who == nil ? nil : { await model.diagnostics.tickets() },
                           onClose: { feedback = nil })
         }
-        // The subscription sheet from the supporter pop-up's Become a supporter, as from the settings page's key.
+        .sheet(isPresented: $showingUpload, onDismiss: {
+            guard storageAfterUpload else { return }
+            storageAfterUpload = false
+            supportingFromNudge = true
+        }) {
+            if let uploads = model.uploads {
+                UploadSheet(centre: uploads, quota: model.quota,
+                            getStorage: { storageAfterUpload = true },
+                            choose: nil,
+                            showCollection: { tab = .library })
+            }
+        }
+        // The subscription sheet from the supporter pop-up's Become a supporter, as from the settings page's key,
+        // and from Get more storage in the upload sheet.
         .sheet(isPresented: $supportingFromNudge, onDismiss: { Task { await model.syncSupport() } }) {
             if let account = model.supporterAccount {
                 SupporterSheet(account: account, onPurchase: { await model.purchased($0) })
@@ -1306,8 +1325,10 @@ struct RootView: View {
     private var chromeBar: some View {
         RPMChrome(player: model.player, art: model.playingArt,
                   showing: Binding(get: { tab }, set: { tab = $0 }),
+                  upload: model.uploads,
                   onAgain: { backToFirstPage(of: $0) },
-                  onOpen: { playing.raise() })
+                  onOpen: { playing.raise() },
+                  onUpload: { showingUpload = true })
     }
 
     /// What the shell does when the player changes: it rests the rooms after a pause, lets go of

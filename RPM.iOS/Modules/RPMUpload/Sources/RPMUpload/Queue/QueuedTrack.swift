@@ -75,10 +75,19 @@ public struct QueuedTrack: Codable, Sendable, Equatable, Identifiable {
         self.state = .waiting
     }
 
+    /// The music library song a track id names, or nil for a picked file. The screens use it to show
+    /// the song's cover.
+    public static func libraryPersistentID(of id: String) -> UInt64? {
+        guard id.hasPrefix(libraryPrefix) else { return nil }
+        return UInt64(id.dropFirst(libraryPrefix.count))
+    }
+
+    private static let libraryPrefix = "library:"
+
     public static func id(for origin: TrackOrigin) -> String {
         switch origin {
         case .library(let persistentID):
-            return "library:\(persistentID)"
+            return libraryPrefix + String(persistentID)
         case .file(let bookmark):
             var hash = SHA256()
             hash.update(data: bookmark.data)

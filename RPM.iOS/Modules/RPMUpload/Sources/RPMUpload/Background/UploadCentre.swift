@@ -23,6 +23,9 @@ import UIKit
     public private(set) var done: [UploadSnapshot.Done] = []
     /// The pick's albums that still have tracks waiting.
     public private(set) var albums: UploadAlbums = .none
+    /// The time left at the measured rate, nil until there is a rate (``RateMeter``). Measured here and
+    /// not in the sheet, so the sheet has it as soon as it opens.
+    public private(set) var secondsLeft: Double?
 
     @ObservationIgnored private var watcher: Task<Void, Never>?
     @ObservationIgnored private var active = false
@@ -37,6 +40,8 @@ import UIKit
     /// slow read cannot put older rows over newer ones.
     @ObservationIgnored private var rowsAsked = 0
     @ObservationIgnored private var wall = WallRefresh()
+    @ObservationIgnored private var meter = RateMeter()
+    @ObservationIgnored private let origin = ContinuousClock.now
     private let refreshWall: @MainActor () async -> Void
     @ObservationIgnored private var ended = false
 
@@ -141,6 +146,9 @@ import UIKit
         holdBackgroundTime(for: next)
         let before = snapshot
         if next != before { snapshot = next }
+        meter.note(sent: next.sentBytes, at: .now - origin)
+        let left = meter.secondsLeft(next.bytesLeft)
+        if left != secondsLeft { secondsLeft = left }
         guard seenFirst else {
             seenFirst = true
             readRows()

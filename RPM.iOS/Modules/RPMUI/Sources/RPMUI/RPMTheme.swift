@@ -944,6 +944,18 @@ public enum Glyph {
     /// A tick, for the row that is already the current choice.
     public static let check = "\u{f00c}"
 
+    /// The upload from this phone: the strip's sleeve while it starts, and the ring key.
+    public static let upload = "\u{f0ee}"
+
+    /// The upload waits for Wi-Fi or for a connection.
+    public static let wifi = "\u{f1eb}"
+
+    /// A problem that stops the upload, such as a full store.
+    public static let warning = "\u{f071}"
+
+    /// Try again.
+    public static let again = "\u{f01e}"
+
     /// The download key on an album page, and the other two glyphs for its three states.
     public static let download = "\u{f019}"
     public static let downloaded = "\u{f058}"

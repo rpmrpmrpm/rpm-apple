@@ -64,27 +64,27 @@ public struct MiniPlayer: View {
     }
 
     /// The strip's height: the row, the bar under it, and the space around both.
-    private static let strip: CGFloat = 62
+    static let strip: CGFloat = 62
 
     /// The height of the row of sleeve and keys, and the space above it.
-    private static let rowHeight: CGFloat = 40
-    private static let aboveRow: CGFloat = 9
+    static let rowHeight: CGFloat = 40
+    static let aboveRow: CGFloat = 9
 
     /// The progress bar's thickness.
-    private static let bar: CGFloat = 2
+    static let bar: CGFloat = 2
 
     /// The distance from the side of the strip to the sleeve's left edge.
-    private static let sleeveInset: CGFloat = 15
+    static let sleeveInset: CGFloat = 15
 
     /// The distance from each side of the strip to the nearest end of the bar. `RPMChrome`
     /// draws the strip on a capsule. Its bottom border is straight between the two curves,
     /// which start half the strip's height in from each side. The bar covers only that
     /// straight part.
-    private static let barInset: CGFloat = strip / 2
+    static let barInset: CGFloat = strip / 2
 
     /// The gap between the row and the bar: the height that is left in the strip, because
     /// nothing is under the bar.
-    private static let barGap: CGFloat = strip - aboveRow - rowHeight - bar
+    static let barGap: CGFloat = strip - aboveRow - rowHeight - bar
 
     /// The sleeve, the two lines of text and the keys.
     private var row: some View {
@@ -235,39 +235,48 @@ private struct MiniProgress: View {
         // the bar and the gap above it, and the row would sit 6.5 points lower than for a track.
         GeometryReader { box in
             if player.station == nil {
-                let played = box.size.width * through
-
-                // Only the played part is drawn. Nothing is drawn behind the rest, because
-                // the bar sits on the card's bottom border, the line it grows along.
-                //
-                // It looks like light inside the glass, not a line on top of it. It fades
-                // in from transparent over its first `fade` points, so its left end joins
-                // the border smoothly. It is slightly transparent so the border shows
-                // through, and its colour spills into the glass around it.
-                Capsule()
-                    .fill(LinearGradient(
-                        stops: [
-                            .init(color: ink.color.opacity(0), location: 0),
-                            .init(color: ink.color.opacity(Self.lit),
-                                  location: min(0.5, Self.fade / max(played, 1))),
-                            .init(color: ink.color.opacity(Self.lit), location: 1),
-                        ],
-                        startPoint: .leading, endPoint: .trailing))
-                    .frame(width: played, alignment: .leading)
-                    .shadow(color: ink.color.opacity(Self.spill), radius: 3)
+                StripBand(width: box.size.width * through, color: ink.color, lit: StripBand.lit, glows: true)
             }
         }
     }
-
-    /// The opacity of the line, the length in points over which its left end fades in, and
-    /// the opacity of the shadow that spills its colour into the glass around it.
-    private static let lit = 0.92
-    private static let fade: CGFloat = 16
-    private static let spill = 0.55
 
     /// From 0 to 1. It is 0 while a track is still opening and its length is not known.
     private var through: Double {
         guard player.duration > .zero else { return 0 }
         return min(1, max(0, player.position.seconds / player.duration.seconds))
+    }
+}
+
+/// The line on the bottom border of a strip on the chrome's capsule: the mini player's progress and
+/// the upload strip's. Only the part that is through is drawn. Nothing is drawn behind the rest,
+/// because the line sits on the card's bottom border, the line it grows along.
+///
+/// It looks like light inside the glass, not a line on top of it. It fades in from transparent over
+/// its first ``fade`` points, so its left end joins the border smoothly. It is slightly transparent
+/// so the border shows through, and when it glows its colour spills into the glass around it.
+struct StripBand: View {
+    let width: CGFloat
+    let color: Color
+    /// The line's opacity: ``lit`` for a line that is lit, less for one that waits.
+    let lit: Double
+    let glows: Bool
+
+    /// The opacity of a lit line, the length in points over which its left end fades in, and the
+    /// opacity of the shadow that spills its colour into the glass around it.
+    nonisolated static let lit = 0.92
+    nonisolated static let fade: CGFloat = 16
+    nonisolated static let spill = 0.55
+
+    var body: some View {
+        Capsule()
+            .fill(LinearGradient(
+                stops: [
+                    .init(color: color.opacity(0), location: 0),
+                    .init(color: color.opacity(lit), location: min(0.5, Self.fade / max(width, 1))),
+                    .init(color: color.opacity(lit), location: 1),
+                ],
+                startPoint: .leading, endPoint: .trailing))
+            .frame(width: width, alignment: .leading)
+            .shadow(color: color.opacity(glows ? Self.spill : 0), radius: 3)
     }
 }

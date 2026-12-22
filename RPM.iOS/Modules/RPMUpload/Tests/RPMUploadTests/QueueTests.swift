@@ -282,3 +282,14 @@ private func doneTrack(_ rpmId: String) -> TrackState {
     let tracks = [picked("c.flac"), picked("a.flac"), picked("b.flac")]
     #expect(UploadOrder.arrange(tracks).map(\.name) == ["c.flac", "a.flac", "b.flac"])
 }
+
+@Test func aLibraryTracksIdGivesItsSongBack() {
+    let id = QueuedTrack.id(for: .library(persistentID: 1_234_567_890_123))
+    #expect(QueuedTrack.libraryPersistentID(of: id) == 1_234_567_890_123)
+}
+
+@Test func aFilesIdGivesNoSong() {
+    let id = QueuedTrack.id(for: .file(FileBookmark(data: Data([1]), child: nil)))
+    #expect(QueuedTrack.libraryPersistentID(of: id) == nil)
+    #expect(QueuedTrack.libraryPersistentID(of: "library:x") == nil)
+}
