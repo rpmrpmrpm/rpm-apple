@@ -3,6 +3,9 @@ import AVFoundation
 import Foundation
 import MediaPlayer
 
+/// MediaPlayer gave no answer for the music library (no access, for example). This is not an empty library.
+public struct MusicLibraryUnreadable: Error {}
+
 /// The phone's music library: its songs, its playlists, and when it changes.
 public final class MusicLibrary: Sendable {
     public init() {}
@@ -17,8 +20,9 @@ public final class MusicLibrary: Sendable {
 
     /// Every song, read off the main thread: a large library takes seconds.
     public func items() async throws -> [LibraryItem] {
-        await Task.detached(priority: .userInitiated) {
-            (MPMediaQuery.songs().items ?? []).map(LibraryItem.init(_:))
+        try await Task.detached(priority: .userInitiated) {
+            guard let items = MPMediaQuery.songs().items else { throw MusicLibraryUnreadable() }
+            return items.map(LibraryItem.init(_:))
         }.value
     }
 
@@ -26,8 +30,9 @@ public final class MusicLibrary: Sendable {
     /// A playlist that holds none of them is left out. MediaPlayer gives no folders, so every playlist
     /// is at the top.
     public func playlists(of queued: Set<String>) async throws -> [QueuedPlaylist] {
-        await Task.detached(priority: .userInitiated) {
-            let lists = (MPMediaQuery.playlists().collections ?? []).compactMap { $0 as? MPMediaPlaylist }
+        try await Task.detached(priority: .userInitiated) {
+            guard let collections = MPMediaQuery.playlists().collections else { throw MusicLibraryUnreadable() }
+            let lists = collections.compactMap { $0 as? MPMediaPlaylist }
             return lists.compactMap { list -> QueuedPlaylist? in
                 guard !list.playlistAttributes.contains(.genius) else { return nil }
                 let members = list.items.map { QueuedTrack.id(for: .library(persistentID: $0.persistentID)) }
@@ -97,7 +102,7 @@ extension LibraryItem {
             explicit: media.isExplicitItem, duration: media.playbackDuration, plays: media.playCount,
             lastPlayedAt: media.lastPlayedDate.map { Int64($0.timeIntervalSince1970) } ?? 0,
             addedAt: Int64(media.dateAdded.timeIntervalSince1970),
-            fileExtension: url.map { "." + $0.pathExtension } ?? "", estimatedBytes: 0)
+            fileExtension: url.map { "." + $0.pathExtension.lowercased() } ?? "", estimatedBytes: 0)
         self.init(persistentID: media.persistentID, assetURL: url, isProtected: media.hasProtectedAsset,
                   isCloudItem: media.isCloudItem, albumPersistentID: media.albumPersistentID, facts: facts)
     }
