@@ -47,7 +47,7 @@ public actor UploadEngine {
     var sizeInProgress: Int64?
 
     /// What the person, the system and the app have asked for. The run reads it at every checkpoint.
-    var wanted: Wanted
+    var wanted: Wanted { didSet { publish() } }
     /// Whether a new track may start: the app is in the foreground, or a continued task runs.
     var permit = false
     var runTask: Task<Void, Never>?
@@ -100,8 +100,15 @@ public actor UploadEngine {
     public nonisolated var snapshots: AsyncStream<UploadSnapshot> { feed.stream() }
 
     public func snapshot() -> UploadSnapshot {
-        UploadSnapshot.of(queue, phase: phase, current: current, sentBytes: sentDone + inFlight, inFlight: inFlight,
+        UploadSnapshot.of(queue, phase: shownPhase, current: current, sentBytes: sentDone + inFlight, inFlight: inFlight,
                           quota: quota, continuing: continuing)
+    }
+
+    /// A pause shows at once. The run itself stops only at its next checkpoint, after the step in progress
+    /// (an export, a canonical copy or a JSON call), and `phase` says what it does until then.
+    var shownPhase: UploadSnapshot.Phase {
+        if case .paused(let reason) = wanted { return .paused(reason) }
+        return phase
     }
 
     func publish() {

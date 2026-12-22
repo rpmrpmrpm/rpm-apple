@@ -129,6 +129,28 @@ private func isBlob(_ address: URL) -> Bool { address.lastPathComponent == "blob
     #expect(!rig.stored().pausedByPerson)
 }
 
+@Test func aPauseShowsAtOnceWhileTheStepInProgressFinishes() async throws {
+    let rig = Rig()
+    rig.queue([song(rig, 1)])
+    let engine = rig.engine()
+    let release = Locked(false)
+    rig.cloud.on.change { $0.beginUpload = { _ in
+        while !release.value { try await Task.sleep(for: .milliseconds(2)) }
+        return .upload()
+    } }
+    await engine.setPermit(true)
+    await engine.start()
+    _ = try await value { rig.cloud.inits.value.isEmpty ? nil : true }
+
+    await engine.pause()
+    #expect(await engine.snapshot().phase == .paused(.person))
+
+    release.value = true
+    await engine.settled()
+    #expect(await engine.snapshot().phase == .paused(.person))
+    #expect(state(rig, "library:1") == .waiting)
+}
+
 @Test func aCompleteThatAnsweredIsKeptWhenPauseArrivesDuringIt() async throws {
     let rig = Rig()
     rig.queue([song(rig, 1), song(rig, 2)])
