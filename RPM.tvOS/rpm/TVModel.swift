@@ -444,13 +444,15 @@ final class TVModel {
     /// check uses the current standing and not a note that was made when the request failed.
     /// Nothing on the screen is removed while the requests run.
     private func theLineCameBack() async {
+        // First, so a record waiting for the network does not also wait for the reads below.
+        player.theLineCameBack()
+
         if case .trouble = session.wallStanding { await session.refresh() }
         if case .trouble = session.playlistStanding { await session.rereadPlaylists() }
         if session.quota == nil { await session.readQuota(.nextLaunch) }
         // The account's own collection is always a row, so an empty list means that the read
         // failed.
         if session.shelfRows.isEmpty { await session.readShares() }
-        player.theLineCameBack()
     }
 
     /// Whether the account is a supporter of rpm. It is nil until the quota is read.

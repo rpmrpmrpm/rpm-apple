@@ -371,6 +371,18 @@ public final class PcmEngine: @unchecked Sendable {
         return isPlaying && gate.withLock { inFlight == 0 && !coming.isEmpty }
     }
 
+    /// Sound is coming out: the node runs and has something in front of it.
+    ///
+    /// **Not the same as ``isPlaying``**, which is the node's own flag and stays true after the
+    /// last source has left: the node keeps running with nothing in front of it. Read alone, a
+    /// record that failed or ran out would count as playing. This is false while ``starved``
+    /// and after everything handed over has been heard, which is the state ``ranOut`` reports.
+    public var playsSomething: Bool {
+        guard isPlaying, !starved else { return false }
+        guard gate.withLock({ toTheRoom == nil }) else { return true }
+        return gate.withLock { inFlight > 0 || !coming.isEmpty }
+    }
+
     /// Takes the finished source off the front, and remembers why it finished.
     ///
     /// Every way a source leaves the queue goes through here: it drained, or its decoder gave up.

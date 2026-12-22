@@ -380,6 +380,25 @@ struct GaplessTests {
         engine.stop()
     }
 
+    /// **A node that runs with nothing in front of it plays nothing.** The node's own flag stays
+    /// true after the last source has left. The player reads ``PcmEngine/playsSomething``, so a
+    /// record that ran out or failed is not shown as playing, and a network sentence is not
+    /// cleared by a tick that thinks the music came back.
+    @Test func aNodeWithNothingLeftPlaysNothing() async throws {
+        let engine = PcmEngine(normalize: NormalizeContext())
+
+        let empty = OSAllocatedUnfairLock(initialState: false)
+        engine.ranOut = { _ in empty.withLock { $0 = true } }
+
+        try engine.play(try tone(), id: 1, loudness: .unmeasured, because: .somebodyAskedForIt)
+        try await until("the record to play") { engine.playsSomething }
+        try await until("the end of the record") { empty.withLock { $0 } }
+
+        #expect(engine.isPlaying, "the node stopped by itself, so this test checks nothing")
+        #expect(!engine.playsSomething)
+        engine.stop()
+    }
+
     /// A seek whose request fails at once, as it does while the phone is offline. Nothing is
     /// played, and the position must stay where the seek sent it. **The player tries again from
     /// the position**, so a position that falls to zero here starts the song again from the top

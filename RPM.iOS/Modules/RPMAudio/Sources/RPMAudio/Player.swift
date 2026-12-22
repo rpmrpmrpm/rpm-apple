@@ -330,22 +330,26 @@ public final class Player {
         // **On the property, not at the six places that write it.** When the last
         // network failure happened is a fact about the failure, and a line that every
         // caller has to remember to write is a line one of them will forget.
-        didSet { failedAt = failure.blamesTheNetwork ? Date() : nil }
+        // The wait for the network starts here for the same reason. See ``waitForTheNetwork()``.
+        didSet {
+            failedAt = failure.blamesTheNetwork ? Date() : nil
+            if failure.blamesTheNetwork { waitForTheNetwork() }
+        }
     }
 
-    /// When the current failure happened, or nil when the current failure is not one the
-    /// network could fix.
+    /// When the current network failure happened, or nil when nobody waits for the network:
+    /// the failure is not one the network could fix, or the person paused or stopped, or the
+    /// wait gave up (see ``stopWaiting()``).
     private var failedAt: Date?
 
     /// How long after a record stopped for lack of a network it is still the record
-    /// the listener is waiting for.
+    /// the listener is waiting for. Internal so a test can shorten it.
     ///
-    /// There is a limit on purpose. A train that goes into a tunnel and comes out two
-    /// minutes later is a short break, and starting the music again is what anybody would
-    /// want. A phone that has been in a pocket since the morning is different: music
-    /// that starts by itself in a meeting because the Wi-Fi came back is something
-    /// nobody asked for.
-    private static let stillWaiting: TimeInterval = 120
+    /// There is a limit on purpose. A drive through an area with no reception can take
+    /// several minutes, and starting the music again is what anybody would want. A phone
+    /// that has been in a pocket since the morning is different: music that starts by
+    /// itself in a meeting because the Wi-Fi came back is something nobody asked for.
+    var stillWaiting: TimeInterval = 600
 
     /// What the record is being levelled by, for anything that wants to report it.
     public private(set) var levelling: NormalizeDecision = .none
@@ -1082,6 +1086,10 @@ public final class Player {
         // **Before the network, not after it.** The screen shows what was tapped. A title
         // that waited for a header to arrive would leave the player showing the last
         // record for as long as the store takes to answer.
+        //
+        // A start begins at the top of its record, also when it is the record already
+        // current. ``pickUpWhereItStopped()`` moves it on after the start.
+        position = .zero
         settle(on: from)
 
         // A start is Play for the key and the lock screen (see ``wantsToPlay``), and the open
@@ -1203,23 +1211,30 @@ public final class Player {
     /// Where a record that stopped for lack of a network had got to. See ``theLineWentAway()``.
     private var stoppedAt: Duration?
 
-    /// The network came back, and a record is standing here that stopped because it was gone.
+    /// iOS reports a network path again, and a record may be waiting for it. It is measured at
+    /// once instead of at the waiting loop's next round.
     ///
     /// Only the failures that waiting can fix are handled, and only while somebody could still
-    /// be waiting: see ``blamesTheNetwork`` and ``stillWaiting``. Everything else is left as
-    /// it is, with its sentence still on the screen.
+    /// be waiting: see ``waitsForTheNetwork``. Everything else is left as it is, with its
+    /// sentence still on the screen.
     public func theLineCameBack() {
-        guard !isPlaying, failure.blamesTheNetwork,
-              let stopped = failedAt,
-              Date().timeIntervalSince(stopped) < Self.stillWaiting
-        else { return }
+        guard waitsForTheNetwork else { return }
 
-        // A fresh three attempts. The budget this track spent was spent against a network that
-        // is not the one it is about to be asked of. Keeping it would mean that a record that
+        // A fresh three tries. The tries this record used were used against a network that
+        // is not the one it is about to be asked of. Keeping them would mean that a record that
         // stumbled twice underground never plays again.
         retries.forget()
 
-        Task { await pickUpWhereItStopped() }
+        waitForTheNetwork()
+        Task { await measureAndTry() }
+    }
+
+    /// The app came to the screen. A record that waits for the network is measured at once:
+    /// the person is looking at it.
+    public func askTheNetworkNow() {
+        guard waitsForTheNetwork else { return }
+        waitForTheNetwork()
+        Task { await measureAndTry() }
     }
 
     /// The network went away while a streamed record was playing.
@@ -1236,6 +1251,13 @@ public final class Player {
               isPlaying || isBusy
         else { return }
 
+        standStill(because: .offline)
+    }
+
+    /// Stops a streamed record that cannot go on for lack of a network, and keeps its place,
+    /// so the waiting loop (or Play) can carry on from there. Setting a failure the network can
+    /// fix starts the wait (see ``failure``).
+    private func standStill(because why: PlaybackFailure) {
         // First, so an open still in progress cannot start the record after this.
         generation += 1
 
@@ -1248,10 +1270,141 @@ public final class Player {
         starting = false
         opening = false
         recovering = false
-        failure = .offline
+        failure = why
         trouble = failure.said
 
         playbackChanged()
+    }
+
+    // ── waiting for the network ──
+
+    /// Whether a record stands for lack of a network and the person still waits for it. The
+    /// waiting loop and the path report read this. Nothing stores "waiting": a start, a stop, a
+    /// pause, a record that plays again and the end of ``stillWaiting`` each make it false.
+    private var waitsForTheNetwork: Bool {
+        guard let since = failedAt, current != nil, station == nil, failure.blamesTheNetwork
+        else { return false }
+        return Date().timeIntervalSince(since) < stillWaiting
+    }
+
+    /// Whether nothing is on its way to the engine: no start is opening and the engine holds
+    /// nothing. A try is made only then, so a seek or a start in flight is not doubled.
+    private var standsStill: Bool {
+        !starting && holding == .nothing && current != nil && failure.blamesTheNetwork
+    }
+
+    /// The wait before each measurement, by round, counted from 0. Internal so a test can
+    /// shorten it.
+    var measureAfter: (Int) -> Duration = Recovery.probeWait(round:)
+
+    /// The waiting loop, with a number so that a loop that is ending cannot clear the loop that
+    /// replaced it. Nil when no loop runs.
+    private var networkWait: (id: Int, task: Task<Void, Never>)?
+    private var networkWaits = 0
+
+    /// A try that waits its turn (``Recovery/wait(after:)``). Kept so a pause or a stop can
+    /// take it back: the engine holds nothing then, so the pause alone would not stop it.
+    private var laterTry: Task<Void, Never>?
+
+    /// Silence while the waiting loop runs.
+    ///
+    /// **iOS suspends an app in the background that makes no sound**, and the engine stopped
+    /// with the record. Without this the wait would end when the screen locked, and only a key
+    /// press, which wakes the app, would bring the music back. On a phone the silence also makes
+    /// the lock screen show the record as playing (see ``CastKeepAlive``). That is what the
+    /// person asked for, and its pause key ends the wait.
+    private let waitingAwake = CastKeepAlive()
+
+    /// Whether the silence of the wait is on.
+    var silenceWhileWaiting: Bool { waitingAwake.wanted }
+
+    /// Starts the waiting loop if a record waits for the network and no loop runs.
+    private func waitForTheNetwork() {
+        guard networkWait == nil, waitsForTheNetwork else { return }
+
+        networkWaits += 1
+        let mine = networkWaits
+        waitingAwake.start()
+        Self.log.notice("waiting for the network")
+
+        let task = Task { [weak self] in
+            await self?.keepMeasuring()
+            self?.waitEnded(mine)
+        }
+        networkWait = (mine, task)
+    }
+
+    /// Measures after 1, 2, 3 and 4 seconds and then every 5 (``Recovery/probeWait(round:)``),
+    /// and tries when somebody outside answers. Each round reads the state again.
+    private func keepMeasuring() async {
+        var round = 0
+        while waitsForTheNetwork, !Task.isCancelled {
+            try? await Task.sleep(for: measureAfter(round))
+            round += 1
+            guard waitsForTheNetwork, !Task.isCancelled else { return }
+            await measureAndTry()
+        }
+    }
+
+    private func waitEnded(_ which: Int) {
+        guard networkWait?.id == which else { return }
+        networkWait = nil
+        waitingAwake.stop()
+        Self.log.notice("stopped waiting for the network")
+    }
+
+    /// The person stopped waiting: a pause or a stop. The silence stops now, not at the loop's
+    /// next round, so the lock screen shows the pause at once. The failure and its sentence stay.
+    private func stopWaiting() {
+        failedAt = nil
+        laterTry?.cancel()
+        laterTry = nil
+        networkWait?.task.cancel()
+        networkWait = nil
+        waitingAwake.stop()
+    }
+
+    /// One measurement, and a try when somebody outside answers (see ``Recovery``). The loop
+    /// calls this on each round, and a path report or the app coming to the screen calls it at
+    /// once.
+    ///
+    /// **Two calls at once are safe.** The state is read again after every await, and a try sets
+    /// ``starting`` before its first await, so the second call finds that the record no longer
+    /// stands still and does nothing.
+    private func measureAndTry() async {
+        guard waitsForTheNetwork, standsStill, let rpmId = current?.rpmId else { return }
+
+        // The probe is not asked while the phone has no path: it could not answer.
+        let pathOnline = reach.path.isOnline
+        let answered = pathOnline ? await reach.measure().answered : false
+
+        guard waitsForTheNetwork, standsStill, current?.rpmId == rpmId else { return }
+
+        let tries = retries.used(rpmId) + 1
+        let step = Recovery.step(networkCanFix: true, pathOnline: pathOnline,
+                                 outsideAnswered: answered, tries: tries)
+        Self.log.notice("""
+            waiting for the network: path \(pathOnline ? "up" : "down", privacy: .public), \
+            outside \(answered ? "answered" : "did not answer", privacy: .public), \
+            tries used \(tries - 1): \(String(describing: step), privacy: .public)
+            """)
+
+        switch step {
+        case .waitForTheNetwork:
+            return
+
+        case .giveUp:
+            // The outside answers and the record still fails: the fault is not the phone's
+            // network. The sentence stays and nothing more is tried.
+            failedAt = nil
+
+        case .tryAgain(let after):
+            if after > .zero { try? await Task.sleep(for: after) }
+            guard waitsForTheNetwork, standsStill, current?.rpmId == rpmId,
+                  retries.mayRetry(rpmId)
+            else { return }
+            await pickUpWhereItStopped()
+        }
     }
 
     /// The first position from `from` that can be played now: any of them while the
@@ -1500,8 +1653,7 @@ public final class Player {
     /// stood. Offline, that finds the next record on the phone, or reports that the phone
     /// is offline.
     private func reopensWhatStopped() -> Bool {
-        guard !starting, holding == .nothing, current != nil, failure.blamesTheNetwork
-        else { return false }
+        guard standsStill else { return false }
 
         Task { await pickUpWhereItStopped() }
         return true
@@ -1520,6 +1672,8 @@ public final class Player {
     /// Pause, meaning pause. Pressed while a track is still opening, it is remembered
     /// and applied the moment the source arrives.
     public func pause() {
+        // A record that waited for the network is not waited for any more.
+        stopWaiting()
         apply(transport.pause(starting: starting, loaded: holding))
     }
 
@@ -1676,6 +1830,7 @@ public final class Player {
     /// opening when stop was pressed would arrive afterwards and start playing on its own.
     public func stop() {
         generation += 1
+        stopWaiting()
         transport.forgotten()
         leaveTheRadio()
         reconnects = 0
@@ -2915,14 +3070,14 @@ public final class Player {
         // reads zero as nothing to scrub. Everything else about it is the engine's
         // answer, the same as a record's.
         guard !onTheRadio else {
-            isPlaying = sound.isPlaying && !sound.starved
+            isPlaying = sound.playsSomething
             opening = engineIsOpening
             tellTheLockScreen(if: was)
             return
         }
 
         position = .seconds(sound.position)
-        isPlaying = sound.isPlaying && !sound.starved
+        isPlaying = sound.playsSomething
 
         // **A record that is coming out of the speaker has no network trouble.** The sentences
         // for a drop say that it is retrying, and the retry is a seek, which plays on with no
@@ -2944,9 +3099,29 @@ public final class Player {
         // because there is not yet enough to start on. Both are the correct answer to
         // why nothing is coming out.
         opening = engineIsOpening
+        cutAStalledRequest()
 
         tellTheLockScreen(if: was)
         noteTheFirstSound(isPlaying)
+    }
+
+    /// How long the sound may wait with no bytes arriving before the request is ended and the
+    /// record asked for again. Internal so a test can shorten it.
+    var stallAfter: Duration = .seconds(5)
+
+    /// **A connection that stays open and carries nothing is cut short.** Weak reception gives
+    /// no error, only no bytes, and the request would otherwise wait for its own time-out. When
+    /// the sound waits for bytes and none have come for ``stallAfter``, the feed ends with
+    /// ``Ending/Why/theBytesStalled`` and ``queueRanOut(_:)`` decides what follows.
+    ///
+    /// Two reads on the tick while the sound waits, and nothing while it plays.
+    private func cutAStalledRequest() {
+        guard opening, !starting, let at = index, nearbyFeeds[at] == nil, let feed = feeds[at],
+              let quiet = feed.quiet(at: .now), quiet >= stallAfter
+        else { return }
+
+        Self.log.notice("no bytes for \(quiet.seconds, format: .fixed(precision: 1))s while the sound waits; ending the request")
+        feed.stalled()
     }
 
     /// Whether the engine is waiting for enough to start on, or has run dry.
@@ -3154,21 +3329,51 @@ public final class Player {
         // player that goes quiet for three attempts and then admits it gave up tells
         // the listener nothing for the whole time they were wondering. The sentence
         // for each failure worth repeating already says that it is trying again.
-        if ending.worthAnotherGo, let at = index, queue.indices.contains(at),
-           retries.mayRetry(queue[at].rpmId) {
+        //
+        // **What happens next is decided from facts** (``Recovery``): whether the phone has a
+        // path, whether a host outside rpm answered, and how many tries the record has had.
+        if ending.worthAnotherGo, let at = index, queue.indices.contains(at) {
+            let rpmId = queue[at].rpmId
 
-            // From where it stopped. **A downloaded stream's seek already does this**: the
-            // same record asked for again from another byte, which is exactly what
-            // reopening means here.
-            if seek(to: position) != nil {
-                playbackChanged()
+            // A try that got bytes worked, so the record has a fresh count, as in Media3.
+            if feeds[at]?.gotBytes == true { retries.progressed(rpmId) }
+
+            // `now` is closed for a while after nobody outside answered. Before the first
+            // measurement it reads the path alone, so the first try goes at once, and a
+            // measurement runs beside it for the failure after.
+            let pathOnline = reach.path.isOnline
+            let outsideAnswered = reach.now.isOnline
+            let tries = retries.used(rpmId) + 1
+            let step = Recovery.step(networkCanFix: true, pathOnline: pathOnline,
+                                     outsideAnswered: outsideAnswered, tries: tries)
+            Self.log.notice("""
+                path \(pathOnline ? "up" : "down", privacy: .public), \
+                gate \(outsideAnswered ? "open" : "closed", privacy: .public), \
+                tries used \(tries - 1): \(String(describing: step), privacy: .public)
+                """)
+
+            switch step {
+            case .waitForTheNetwork:
+                standStill(because: .offline)
                 return
+
+            case .tryAgain(let after):
+                reach.doubt()
+                _ = retries.mayRetry(rpmId)
+                if tryAgain(at: at, after: after) { return }
+
+            case .giveUp:
+                break
             }
         }
 
-        // It stopped, and there is nothing left to try. An album is not a wall that
-        // the user has to press stop to get past, so the queue carries on, with the reason for
-        // the gap left on the screen behind it.
+        nothingLeftToTry()
+    }
+
+    /// A record stopped, and there is nothing left to try.
+    private func nothingLeftToTry() {
+        // An album is not a wall that the user has to press stop to get past, so the queue
+        // carries on, with the reason for the gap left on the screen behind it.
         if hasNext, let at = index {
             carryOn(after: at)
             return
@@ -3181,6 +3386,28 @@ public final class Player {
         isPlaying = false
         opening = false
         playbackChanged()
+    }
+
+    /// Opens the record at `at` again from where it stopped, now or after `after`. **A downloaded
+    /// stream's seek already does this**: the same record asked for again from another byte,
+    /// which is exactly what reopening means here. False when the record cannot be reopened.
+    private func tryAgain(at: Int, after: Duration) -> Bool {
+        guard after > .zero else {
+            guard seek(to: position) != nil else { return false }
+            playbackChanged()
+            return true
+        }
+
+        let mine = generation
+        let got = position
+        laterTry?.cancel()
+        laterTry = Task { [weak self] in
+            try? await Task.sleep(for: after)
+            guard let self, !Task.isCancelled, mine == generation, index == at else { return }
+            laterTry = nil
+            if seek(to: got) != nil { playbackChanged() } else { nothingLeftToTry() }
+        }
+        return true
     }
 
     /// Whether the feed at `at` reads a linked track from the cloud through an address that is
@@ -3223,6 +3450,12 @@ public final class Player {
     /// tapped, when its address comes back, and when the engine reaches it), so
     /// everything here is safe to set again and the announcement is not repeated.
     private func settle(on at: Int) {
+        // **A new record starts at its top; the same record keeps its place.** The engine
+        // reports the record it already plays after a seek, and that report reaches the main
+        // actor before the tick reads the engine again. Set to zero there, the position would
+        // be zero when a run-out landed in that gap, and the try after it would start the song
+        // over (see ``queueRanOut(_:)``).
+        if index != at { position = .zero }
         index = at
 
         // The session reaches back to wherever the playing position has actually been. Pressing
@@ -3230,7 +3463,6 @@ public final class Player {
         // part of the session and is not something that was skipped.
         earliest = min(earliest, at)
 
-        position = .zero
         duration = queue.indices.contains(at) ? queue[at].duration : .zero
 
         // Taken from the signature this item was built from and not from `kilobits`,
@@ -3583,6 +3815,7 @@ public final class Player {
     /// dropped. A player that is never released does not need this; one that is
     /// replaced does.
     public func close() {
+        stopWaiting()
         ticking?.cancel()
         ticking = nil
         watching = []

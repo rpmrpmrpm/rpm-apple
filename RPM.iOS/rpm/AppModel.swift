@@ -347,6 +347,10 @@ final class AppModel {
     /// Nothing here removes what is on the screen. Each read leaves the standing unchanged
     /// until it has an answer, so a second failure is not visible.
     private func theLineCameBack() async {
+        // First, so a record waiting for the network does not also wait for the reads below,
+        // which can take seconds each on a weak network.
+        player.theLineCameBack()
+
         if case .trouble = wallStanding { await refresh() }
         if case .trouble = playlistStanding { await rereadPlaylists() }
 
@@ -356,8 +360,6 @@ final class AppModel {
 
         // The user's own shelf is always a row, so an empty list means that the read failed.
         if shelfRows.isEmpty { await readShares() }
-
-        player.theLineCameBack()
 
         // The session continues by itself when there is a network. It cannot sign the tracks
         // that were not asked for yet.
@@ -1124,6 +1126,8 @@ final class AppModel {
             onScreen = true
             // iOS can leave out a network report while rpm is in the background.
             reach.refresh()
+            // A record that waits for the network is measured now, not at the next round.
+            player.askTheNetworkNow()
             uploads?.sceneBecameActive()
             // The person may have bought, synced or downloaded music, or changed the access in Settings.
             if uploads != nil { Task { await self.phoneMusic.read() } }

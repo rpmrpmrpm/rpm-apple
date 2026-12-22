@@ -38,6 +38,11 @@ import os
 /// So it has to be **off while the sound is paused**, and `PcmEngine.pause` turns it off. The
 /// silence exists to carry audio off the phone, and a paused cast carries none. If it kept
 /// running, the lock screen would show the pause key for ever, even though the rate did reach it.
+///
+/// **The player uses a second one while a record waits for the network** (`Player.waitingAwake`).
+/// The engine stopped with the record, so without silence iOS would suspend the app when the
+/// screen locks, and the record would not carry on when the network comes back. The same rule
+/// applies: it runs only while the person still wants the record, and a pause turns it off.
 final class CastKeepAlive: @unchecked Sendable {
     private static let log = Logger(subsystem: "com.rpm.player", category: "cast")
 

@@ -362,6 +362,28 @@ struct QuietFeedTests {
         feed.stop()
     }
 
+    /// Whether the request got any bytes. A try that got bytes worked, and the player gives the
+    /// record a fresh count of tries for it.
+    @Test func aRequestKnowsWhetherItGotBytes() async throws {
+        let store = SilentStore()
+        try await store.start()
+        defer { store.stop() }
+        store.stalls("none", after: 0)
+        store.stalls("some", after: 20_000)
+
+        let empty = TrackFeed()
+        empty.start(store.address(of: "none"), kind: .stored)
+        let fed = TrackFeed()
+        fed.start(store.address(of: "some"), kind: .stored)
+        try await until("the first bytes") { fed.received >= 20_000 }
+        try await Task.sleep(for: .milliseconds(200))
+
+        #expect(fed.gotBytes)
+        #expect(!empty.gotBytes)
+        empty.stop()
+        fed.stop()
+    }
+
     /// A copy on the phone does not wait for a network, so it is never quiet.
     @Test func aCopyOnThePhoneIsNeverQuiet() async throws {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("quiet-\(UUID().uuidString).wav")

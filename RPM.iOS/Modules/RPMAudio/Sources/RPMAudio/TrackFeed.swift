@@ -165,6 +165,14 @@ public final class TrackFeed: NSObject, @unchecked Sendable {
         }
     }
 
+    /// Whether the current request has received any bytes. A try that got bytes worked, and the
+    /// player gives the record a fresh count of tries for it (`Retries.progressed`).
+    public var gotBytes: Bool { gate.withLock { received > 0 } }
+
+    /// Whether this feed reads from an address on the network, and not from a copy on this
+    /// device. A seek or a reconnect asks that address again.
+    public var readsTheNetwork: Bool { gate.withLock { file == nil && url != nil } }
+
     /// Starts reading the record from the beginning. Returns as soon as the request is
     /// sent. The bytes arrive later, and the decoder is what callers wait for.
     ///
@@ -175,10 +183,6 @@ public final class TrackFeed: NSObject, @unchecked Sendable {
     /// - Parameter kind: whether these bytes are a stored object or an encode in progress.
     ///   Required, with no default: it decides what a seek does, and a wrong value makes
     ///   the position indicator move while the music does not.
-    /// Whether this feed reads from an address on the network, and not from a copy on this
-    /// device. A seek or a reconnect asks that address again.
-    public var readsTheNetwork: Bool { gate.withLock { file == nil && url != nil } }
-
     public func start(_ url: URL, kind: StreamKind) {
         gate.withLock { self.kind = kind }
         open(url, .theTop)
