@@ -29,13 +29,14 @@ public struct LibraryReader: TrackReader {
         switch audio {
         case .file(let url, _), .rawMP3(let url, _): file = url
         }
-        let tags = FileTagReader.tags(try await media.tags(of: file)).overlaid(by: item.facts)
+        let size = (try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize).flatMap { $0 } ?? 0
+        var tags = FileTagReader.tags(try await media.tags(of: file)).overlaid(by: item.facts)
+        if case .rawMP3 = audio { tags = tags.withLengthOfRawFrames(seconds: item.facts.duration, bytes: Int64(size)) }
         var cover = await LibraryExport.embeddedPicture(of: asset)
         if cover == nil, let image = artwork?.image(at: CGSize(width: 1200, height: 1200)),
            let jpeg = image.jpegData(compressionQuality: 0.9) {
             cover = Picture(data: jpeg, mime: "image/jpeg")
         }
-        let size = (try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize).flatMap { $0 } ?? 0
         return PreparedTrack(audio: audio, originalSize: Int64(size), tags: tags, cover: cover, close: {})
     }
 }

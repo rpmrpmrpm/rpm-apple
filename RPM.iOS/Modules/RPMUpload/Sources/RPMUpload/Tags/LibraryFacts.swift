@@ -84,4 +84,16 @@ extension TrackTags {
         if tags.real(.durationSeconds) <= 0 && facts.duration > 0 { tags[.durationSeconds] = .real(facts.duration) }
         return tags
     }
+
+    /// For MP3 frames without their header (`PreparedAudio.rawMP3`). FFmpeg then works the length out
+    /// from the first frame's bit rate, which is wrong for a VBR file: 30 seconds with a quiet start read
+    /// as 124. The library's length is used instead, and the bit rate is the frames' size over it. With no
+    /// length from the library, the tags are left as they are.
+    public func withLengthOfRawFrames(seconds: Double, bytes: Int64) -> TrackTags {
+        guard seconds > 0 else { return self }
+        var tags = self
+        tags[.durationSeconds] = .real(seconds)
+        tags[.bitrateKbps] = .whole(Int((Double(bytes) * 8 / seconds / 1000).rounded()))
+        return tags
+    }
 }

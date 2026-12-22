@@ -151,3 +151,17 @@ private func facts(title: String? = nil, albumArtist: String? = nil, track: Int 
     #expect(tags.text(.title) == "Killah")
     #expect(tags.whole(.advisory) == 1)
 }
+
+@Test func rawMP3FramesTakeTheLibrarysLengthAndTheBitRateFromIt() {
+    // Measured with FFmpeg 8.1.3: a 30 s LAME V0 file with 5 s of silence at the start, without its
+    // header, reads as 124.42 s at 32 kbit/s. The frames are 497,679 bytes.
+    let fromFFmpeg = TrackTags([.title: .text("Quiet start"), .durationSeconds: .real(124.42), .bitrateKbps: .whole(32)])
+
+    let tags = fromFFmpeg.withLengthOfRawFrames(seconds: 30, bytes: 497_679)
+
+    #expect(tags.real(.durationSeconds) == 30)
+    #expect(tags.whole(.bitrateKbps) == 133)
+    #expect(tags.text(.title) == "Quiet start")
+    // A library that gives no length leaves FFmpeg's values.
+    #expect(fromFFmpeg.withLengthOfRawFrames(seconds: 0, bytes: 497_679).real(.durationSeconds) == 124.42)
+}
