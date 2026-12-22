@@ -612,6 +612,20 @@ fail:
 }
 #endif
 
+RmDecoder *rm_open_path(const char *path, int sample_rate)
+{
+    clear_error();
+    av_log_set_callback(log_to_last_error);
+
+    RmDecoder *d = new_decoder(sample_rate);
+    if (!d) {
+        add_error("Out of memory");
+        return NULL;
+    }
+    d->source = -1;
+    return finish_open(d, path);
+}
+
 double rm_duration(const RmDecoder *d)
 {
     return d->format->duration == AV_NOPTS_VALUE ? 0 : d->format->duration / (double)AV_TIME_BASE;

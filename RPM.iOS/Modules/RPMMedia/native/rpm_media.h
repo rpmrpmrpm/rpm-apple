@@ -29,6 +29,9 @@ typedef struct RmDecoder RmDecoder;
 RmDecoder *rm_open(int source, const char *name, int sample_rate);
 #endif
 
+// Opens a file by its path. Otherwise the same as rm_open. Returns NULL with the words in rpm_last_error().
+RmDecoder *rm_open_path(const char *path, int sample_rate);
+
 // The length of the track in seconds, or 0 when the file does not say.
 double rm_duration(const RmDecoder *decoder);
 
@@ -86,6 +89,21 @@ int rm_fingerprint_frames(const RmFingerprint *fingerprint);
 double rm_fingerprint_seconds(const RmFingerprint *fingerprint);
 
 void rm_fingerprint_close(RmFingerprint *fingerprint);
+
+// How loud a whole file is, by ITU-R BS.1770, and its true peak, measured at 48 kHz as the desktop and
+// the browser measure it (native/rpm_loudness.c).
+typedef struct {
+    // Integrated loudness in LUFS.
+    double lufs;
+    // The highest sample or inter-sample value, as a linear amplitude (1.0 is full scale).
+    double true_peak;
+    // 0 when the file holds no block above the absolute gate (silence, or too short). lufs is then not
+    // a number to use.
+    int has_signal;
+} RmLoudness;
+
+// Measures path and fills out. Returns 0, or a negative FFmpeg error with the words in rpm_last_error().
+int rm_loudness(const char *path, RmLoudness *out);
 
 #ifdef __cplusplus
 }

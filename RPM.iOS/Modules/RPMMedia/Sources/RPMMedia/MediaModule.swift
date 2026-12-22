@@ -35,6 +35,58 @@ public final class MediaModule: Sendable {
         }
     }
 
+    /// Writes a rendition of file: AAC-LC at the given rate in a faststart MP4, 44.1 kHz stereo, as rpm
+    /// cloud streams it. seconds of 0 means the whole track, otherwise its first seconds.
+    public func rendition(of file: URL, to output: URL, kilobits: Int, seconds: Double) async throws {
+        try await run {
+            let decoder = try Self.open(file, sampleRate: 44100)
+            defer { rm_close(decoder) }
+            let code = output.withUnsafeFileSystemRepresentation { out in
+                rm_encode(decoder, out, Int32(kilobits), seconds)
+            }
+            if code < 0 {
+                let error = Self.lastError(code: code)
+                try? FileManager.default.removeItem(at: output)
+                throw error
+            }
+        }
+    }
+
+    /// How many stereo frames file decodes to at sampleRate, with the encoder's padding removed.
+    public func decodedFrames(of file: URL, sampleRate: Int) async throws -> Int {
+        try await run {
+            let decoder = try Self.open(file, sampleRate: sampleRate)
+            defer { rm_close(decoder) }
+            let frames: Int32 = 4096
+            var samples = [Float](repeating: 0, count: Int(frames) * 2)
+            var total = 0
+            while true {
+                let got = samples.withUnsafeMutableBufferPointer { rm_read_pcm(decoder, $0.baseAddress, frames) }
+                if got < 0 { throw Self.lastError(code: got) }
+                if got == 0 { return total }
+                total += Int(got)
+            }
+        }
+    }
+
+    /// The loudness of file, or nil when it holds nothing above the absolute gate (silence, or too short).
+    public func loudness(of file: URL) async throws -> Loudness? {
+        try await run {
+            var measured = RmLoudness()
+            let code = file.withUnsafeFileSystemRepresentation { path in rm_loudness(path, &measured) }
+            if code < 0 { throw Self.lastError(code: code) }
+            guard measured.has_signal != 0 else { return nil }
+            return Loudness(lufs: measured.lufs, truePeak: measured.true_peak)
+        }
+    }
+
+    /// Opens file for decoding. Runs on the queue; the caller closes the decoder.
+    private static func open(_ file: URL, sampleRate: Int) throws -> OpaquePointer {
+        let decoder = file.withUnsafeFileSystemRepresentation { path in rm_open_path(path, Int32(sampleRate)) }
+        guard let decoder else { throw lastError(code: -1) }
+        return decoder
+    }
+
     // MARK: - The canonical copy
 
     private static let mp4Family: Set<String> = ["m4a", "mp4", "m4b"]

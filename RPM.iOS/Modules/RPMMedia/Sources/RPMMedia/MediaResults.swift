@@ -18,6 +18,14 @@ public struct Fingerprint: Sendable, Equatable {
     public let seconds: Double
 }
 
+/// How loud a whole track is, by ITU-R BS.1770, measured as the desktop and the browser measure it.
+public struct Loudness: Sendable, Equatable {
+    /// Integrated loudness.
+    public let lufs: Double
+    /// The highest sample or inter-sample value, as a linear amplitude (1.0 is full scale).
+    public let truePeak: Double
+}
+
 /// A call the media module could not complete. code is FFmpeg's negative error number; message is what
 /// FFmpeg said.
 public struct MediaError: Error, Sendable, Equatable {
