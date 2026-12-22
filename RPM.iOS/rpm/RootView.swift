@@ -679,7 +679,7 @@ struct RootView: View {
                 }
                 if let page = people.last {
                     PersonScreen(page: page, model: model, notices: nil,
-                                 onBack: { people.removeLast() },
+                                 onBack: { people.back(from: page) },
                                  onOpenPerson: { openPerson($0) },
                                  onOpenAlbum: { album in showingMe = false; people = []; openAlbum(album) },
                                  faces: sampleFaces, coverFor: reviewCover)
@@ -1577,7 +1577,7 @@ struct RootView: View {
                 .restsWhileCovered()
                 .footRoom(chrome, .insideAStack)
                 .navigationDestination(for: OpenList.self) { open in
-                    page(open, back: { lists.removeLast() })
+                    page(open, back: { lists.back(from: open) })
                         .toolbar(.hidden, for: .navigationBar)
                         .restsWhileCovered()
                         .footRoom(chrome, .insideAStack)
@@ -1693,10 +1693,10 @@ struct RootView: View {
                              onTune: { model.tune($0) },
                              onSave: { model.save($0) },
                              onOpenGroup: { radioPath.append(.group($0.id)) },
-                             onBack: { if !radioPath.isEmpty { radioPath.removeLast() } })
+                             onBack: { radioPath.back(from: .group(id)) })
         } else {
             // The group is gone from the rules: the page closes itself.
-            Color.clear.onAppear { if !radioPath.isEmpty { radioPath.removeLast() } }
+            Color.clear.onAppear { radioPath.back(from: .group(id)) }
         }
     }
 
@@ -1718,7 +1718,7 @@ struct RootView: View {
                   },
                   onTune: { model.tune($0) },
                   onSave: { model.save($0) },
-                  onBack: { radioPath.removeLast() })
+                  onBack: { radioPath.back(from: .tuner) })
     }
 
     /// The feed tab. The first time it opens it shows what the groove is, and offers to set up a profile
@@ -2037,20 +2037,20 @@ struct RootView: View {
                         openArtist: { genrePath.append(.artist($0.name)) },
                         openList: { genrePath.append(.list($0)) },
                         openGenre: { genrePath.append(.genre($0)) },
-                        back: { genrePath.removeLast() })
+                        back: { genrePath.back(from: step) })
 
         case .artist(let name):
             artistPage(named: name, open: { genrePath.append(.album($0.key)) },
                        openArtist: { genrePath.append(.artist($0.name)) },
-                       back: { genrePath.removeLast() })
+                       back: { genrePath.back(from: step) })
 
         case .list(let open):
-            page(open, back: { genrePath.removeLast() })
+            page(open, back: { genrePath.back(from: step) })
                 .toolbar(.hidden, for: .navigationBar)
 
         case .album(let key):
             if let album = model.albums.first(where: { $0.key == key }) {
-                page(album, back: { genrePath.removeLast() },
+                page(album, back: { genrePath.back(from: step) },
                      open: { genrePath.append(.album($0.key)) },
                      openArtist: { genrePath.append(.artist($0.name)) })
             } else {
@@ -2066,7 +2066,7 @@ struct RootView: View {
         switch step {
         case .album(let key):
             if let album = model.albums.first(where: { $0.key == key }) {
-                page(album, back: { homePath.removeLast() },
+                page(album, back: { homePath.back(from: step) },
                      open: { homePath.append(.album($0.key)) },
                      openArtist: { homePath.append(.artist($0.name)) })
             } else {
@@ -2077,10 +2077,10 @@ struct RootView: View {
         case .artist(let name):
             artistPage(named: name, open: { homePath.append(.album($0.key)) },
                        openArtist: { homePath.append(.artist($0.name)) },
-                       back: { homePath.removeLast() })
+                       back: { homePath.back(from: step) })
 
         case .list(let open):
-            page(open, back: { homePath.removeLast() })
+            page(open, back: { homePath.back(from: step) })
                 .toolbar(.hidden, for: .navigationBar)
         }
     }
@@ -2285,11 +2285,11 @@ struct RootView: View {
         case .artist(let name):
             artistPage(named: name, open: { path.wrappedValue.append(.album($0.key)) },
                        openArtist: { path.wrappedValue.append(.artist($0.name)) },
-                       back: { path.wrappedValue.removeLast() })
+                       back: { path.wrappedValue.back(from: step) })
 
         case .album(let key):
             if let album = model.albums.first(where: { $0.key == key }) {
-                page(album, back: { path.wrappedValue.removeLast() },
+                page(album, back: { path.wrappedValue.back(from: step) },
                      open: { path.wrappedValue.append(.album($0.key)) },
                      openArtist: { path.wrappedValue.append(.artist($0.name)) })
             } else {
@@ -2303,10 +2303,10 @@ struct RootView: View {
                         openArtist: { path.wrappedValue.append(.artist($0.name)) },
                         openList: { path.wrappedValue.append(.list($0)) },
                         openGenre: { path.wrappedValue.append(.genre($0)) },
-                        back: { path.wrappedValue.removeLast() })
+                        back: { path.wrappedValue.back(from: step) })
 
         case .list(let open):
-            page(open, back: { path.wrappedValue.removeLast() })
+            page(open, back: { path.wrappedValue.back(from: step) })
                 .toolbar(.hidden, for: .navigationBar)
         }
     }
