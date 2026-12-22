@@ -89,6 +89,47 @@ private func picked(_ name: String) -> QueuedTrack {
     #expect(isFolder.boolValue)
 }
 
+@Test func aQueueANewerAppWroteIsLeftAlone() throws {
+    let where_ = try folder()
+    let uploads = where_.appendingPathComponent("uploads")
+    try FileManager.default.createDirectory(at: uploads, withIntermediateDirectories: true)
+    let file = uploads.appendingPathComponent("acc-1.json")
+    let newer = Data(#"{"version":2,"account":"acc-1","shelves":[]}"#.utf8)
+    try newer.write(to: file)
+
+    let store = UploadStore(folder: where_, account: "acc-1")
+    #expect(store.load() == UploadQueue(account: "acc-1"))
+    var queue = UploadQueue(account: "acc-1")
+    queue.tracks = [song("Jóga", id: 1)]
+    store.save(queue)
+
+    #expect(try Data(contentsOf: file) == newer)
+    #expect(!FileManager.default.fileExists(atPath: file.appendingPathExtension("unreadable").path))
+}
+
+@Test func aQueueWithoutTheLaterFieldsIsRead() throws {
+    let where_ = try folder()
+    let uploads = where_.appendingPathComponent("uploads")
+    try FileManager.default.createDirectory(at: uploads, withIntermediateDirectories: true)
+    try Data(#"{"account":"acc-1","tracks":[]}"#.utf8).write(to: uploads.appendingPathComponent("acc-1.json"))
+
+    let queue = UploadStore(folder: where_, account: "acc-1").load()
+
+    #expect(queue == UploadQueue(account: "acc-1"))
+    #expect(!FileManager.default.fileExists(atPath: uploads.appendingPathComponent("acc-1.json.unreadable").path))
+}
+
+@Test func theQueueIsWrittenWithItsVersion() throws {
+    let where_ = try folder()
+    var queue = UploadQueue(account: "acc-1")
+    queue.tracks = [song("Jóga", id: 1)]
+    UploadStore(folder: where_, account: "acc-1").save(queue)
+
+    let file = where_.appendingPathComponent("uploads/acc-1.json")
+    let written = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
+    #expect(written["version"] as? Int == UploadQueue.version)
+}
+
 @Test func existsOnlyWhenAQueueWasMade() throws {
     let where_ = try folder()
     #expect(!UploadStore.exists(account: "acc-1", in: where_))

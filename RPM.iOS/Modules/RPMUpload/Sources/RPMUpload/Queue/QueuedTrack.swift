@@ -1,5 +1,6 @@
 import CryptoKit
 import Foundation
+import RPMKit
 
 /// A picked file, as a security-scoped bookmark: the file's own, or a picked folder's with the path of
 /// the file under it.
@@ -116,7 +117,14 @@ public struct QueuedPlaylist: Codable, Sendable, Equatable {
 }
 
 /// Everything one account has queued for upload from this phone.
+///
+/// A field added later is read with `decodeIfPresent` and a default, so a queue that an earlier version
+/// wrote is still read. A change that an earlier version could not read raises `version`; such a version
+/// then leaves the file alone (`StoreFile.WrittenByNewerApp`) instead of moving it aside.
 public struct UploadQueue: Codable, Sendable, Equatable {
+    /// The form this version writes, and the newest it reads.
+    public static let version = 1
+
     public let account: String
     public var tracks: [QueuedTrack]
     public var playlists: [QueuedPlaylist]
@@ -127,6 +135,10 @@ public struct UploadQueue: Codable, Sendable, Equatable {
     /// The size of the track that met a full store, so the run knows how much room it waits for.
     public var neededBytes: Int64?
 
+    private enum CodingKeys: String, CodingKey {
+        case version, account, tracks, playlists, overMobileData, pausedByPerson, neededBytes
+    }
+
     public init(account: String) {
         self.account = account
         self.tracks = []
@@ -134,5 +146,29 @@ public struct UploadQueue: Codable, Sendable, Equatable {
         self.overMobileData = false
         self.pausedByPerson = false
         self.neededBytes = nil
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let stored = try decoder.container(keyedBy: CodingKeys.self)
+        if try stored.decodeIfPresent(Int.self, forKey: .version) ?? 1 > Self.version {
+            throw StoreFile.WrittenByNewerApp()
+        }
+        account = try stored.decode(String.self, forKey: .account)
+        tracks = try stored.decodeIfPresent([QueuedTrack].self, forKey: .tracks) ?? []
+        playlists = try stored.decodeIfPresent([QueuedPlaylist].self, forKey: .playlists) ?? []
+        overMobileData = try stored.decodeIfPresent(Bool.self, forKey: .overMobileData) ?? false
+        pausedByPerson = try stored.decodeIfPresent(Bool.self, forKey: .pausedByPerson) ?? false
+        neededBytes = try stored.decodeIfPresent(Int64.self, forKey: .neededBytes)
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var stored = encoder.container(keyedBy: CodingKeys.self)
+        try stored.encode(Self.version, forKey: .version)
+        try stored.encode(account, forKey: .account)
+        try stored.encode(tracks, forKey: .tracks)
+        try stored.encode(playlists, forKey: .playlists)
+        try stored.encode(overMobileData, forKey: .overMobileData)
+        try stored.encode(pausedByPerson, forKey: .pausedByPerson)
+        try stored.encodeIfPresent(neededBytes, forKey: .neededBytes)
     }
 }

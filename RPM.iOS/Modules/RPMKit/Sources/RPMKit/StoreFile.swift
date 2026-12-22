@@ -11,6 +11,9 @@ import Foundation
 /// - A file that could not be read is left alone, and is not written this session.
 /// - A file that was read and does not parse is moved aside as `<name>.unreadable`, so it can be
 ///   looked at, and the store starts empty. If it cannot be moved it is not written over either.
+/// - A file that a newer version of the app wrote in a form this one cannot read (`parse` throws
+///   `WrittenByNewerApp`) is left where it is and not written this session, so going back to an
+///   older app loses nothing.
 public enum StoreFile {
     public struct Read<Value> {
         /// What the file held, or nil for any of the three ways of holding nothing.
@@ -18,6 +21,11 @@ public enum StoreFile {
 
         /// False when the file is there and must not be written over this session.
         public let mayWrite: Bool
+    }
+
+    /// Thrown by `parse` for a file in a form that only a newer version of the app can read.
+    public struct WrittenByNewerApp: Error {
+        public init() {}
     }
 
     public static func load<Value>(_ file: URL, parse: (Data) throws -> Value) -> Read<Value> {
@@ -34,6 +42,8 @@ public enum StoreFile {
 
         do {
             return Read(value: try parse(data), mayWrite: true)
+        } catch is WrittenByNewerApp {
+            return Read(value: nil, mayWrite: false)
         } catch {
             let aside = file.appendingPathExtension("unreadable")
             do {

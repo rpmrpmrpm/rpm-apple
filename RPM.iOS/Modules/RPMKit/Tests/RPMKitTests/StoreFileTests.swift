@@ -44,6 +44,22 @@ struct StoreFileTests {
         #expect(FileManager.default.fileExists(atPath: aside.path))
     }
 
+    /// A newer app wrote it in a form this one cannot read: kept where it is and not written over, so going
+    /// back to an older app loses nothing.
+    @Test func aFileANewerAppWroteIsLeftAlone() throws {
+        let at = file()
+        let aside = at.appendingPathExtension("unreadable")
+        defer { try? FileManager.default.removeItem(at: at) }
+        try Data("[1]".utf8).write(to: at)
+
+        let read: StoreFile.Read<[Int]> = StoreFile.load(at) { _ in throw StoreFile.WrittenByNewerApp() }
+
+        #expect(read.value == nil)
+        #expect(!read.mayWrite)
+        #expect(FileManager.default.fileExists(atPath: at.path))
+        #expect(!FileManager.default.fileExists(atPath: aside.path))
+    }
+
     /// There, and could not be read this time: not written over.
     @Test func aFileThatCouldNotBeReadMayNotBeWritten() throws {
         let at = file()
