@@ -150,6 +150,7 @@ public actor UploadEngine {
         if !startedBefore {
             startedBefore = true
             continuing = leftByEarlierLaunch
+            clearWork()
         }
         if queue.pausedByPerson {
             wanted = .paused(.person)
@@ -316,6 +317,7 @@ public actor UploadEngine {
     }
 
     private func run() async {
+        clearWork()
         // Made before the first wait, so no change is missed.
         let changes = network.changes
         let listener = Task { [weak self] in
@@ -378,6 +380,12 @@ public actor UploadEngine {
         case .run, .ended:
             break
         }
+    }
+
+    /// Removes the work folders of tracks that are not in progress: those of an earlier launch that ended
+    /// during a track. Called only while no track is in progress.
+    private func clearWork() {
+        try? FileManager.default.removeItem(at: work)
     }
 
     /// The account's listing, asked again after 5, 10, 20 and then every 60 seconds while it fails, and

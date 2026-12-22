@@ -509,6 +509,18 @@ private func arrival(_ rig: Rig, _ id: UInt64 = 1, track: Int = 1) -> QueuedTrac
     #expect(left.isEmpty)
 }
 
+@Test func clearsWorkFilesAnEarlierLaunchLeft() async throws {
+    let rig = Rig()
+    let left = rig.work.appendingPathComponent("0011223344556677", isDirectory: true)
+    try FileManager.default.createDirectory(at: left, withIntermediateDirectories: true)
+    try Data([1, 2, 3]).write(to: left.appendingPathComponent("canonical.m4a"))
+    rig.queue([arrival(rig)])
+
+    await rig.run()
+
+    #expect(!FileManager.default.fileExists(atPath: left.path))
+}
+
 @Test func sendsTheDesktopsHashForAFixture() async throws {
     let fixtures = try #require(Bundle.module.url(forResource: "Fixtures", withExtension: nil))
     let expected = try #require(try JSONSerialization.jsonObject(
