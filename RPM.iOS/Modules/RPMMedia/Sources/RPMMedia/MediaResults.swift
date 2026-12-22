@@ -1,0 +1,26 @@
+import Foundation
+
+/// A canonical copy: the audio of a file with every tag removed and nothing re-encoded, as the desktop
+/// app makes it. Its SHA-256 is the key of the blob in rpm cloud.
+public struct CanonicalCopy: Sendable, Equatable {
+    public let url: URL
+    /// Lower-case hex.
+    public let sha256: String
+    public let size: Int64
+}
+
+/// The Chromaprint fingerprint of a whole file, as the desktop's fpcalc gives it.
+public struct Fingerprint: Sendable, Equatable {
+    /// The compressed form, in the base64 that AcoustID reads.
+    public let text: String
+    /// The sub-fingerprints, which the rpm database matches on.
+    public let raw: [Int32]
+    public let seconds: Double
+}
+
+/// A call the media module could not complete. code is FFmpeg's negative error number; message is what
+/// FFmpeg said.
+public struct MediaError: Error, Sendable, Equatable {
+    public let code: Int32
+    public let message: String
+}
