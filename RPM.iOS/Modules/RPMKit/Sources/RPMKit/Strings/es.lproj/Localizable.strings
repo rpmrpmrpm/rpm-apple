@@ -9621,7 +9621,7 @@
 "Upload_BackgroundTitle" = "Subiendo a la nube de rpm";
 
 /* iPhone: line under Upload_BackgroundTitle in the system progress notice. {0} tracks done, {1} in total. */
-"Upload_BackgroundCount" = "%1$@ de %2$@ canciones";
+"Upload_BackgroundCount" = "%1$@ de %2$@ pistas";
 
 /* Phone apps: added in parentheses after the name of a playlist uploaded from the phone when rpm cloud already has a playlist with that name, for example 'Road trip (this phone)'. Lowercase, because it follows the name. */
 "Upload_PlaylistLabel" = "este teléfono";
