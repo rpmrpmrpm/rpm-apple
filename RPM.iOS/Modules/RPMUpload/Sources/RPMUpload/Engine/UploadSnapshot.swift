@@ -122,6 +122,11 @@ public struct UploadSnapshot: Sendable, Equatable {
     public let overMobileData: Bool
     public let source: Source
 
+    /// No upload: what the screens show before the engine's first snapshot.
+    public static let idle = UploadSnapshot(phase: .idle, total: 0, uploaded: 0, known: 0, failed: [], current: nil,
+                                            sentBytes: 0, bytesLeft: 0, quota: nil, continuing: false,
+                                            overMobileData: false, source: .none)
+
     public init(phase: Phase, total: Int, uploaded: Int, known: Int, failed: [Failed], current: Current?,
                 sentBytes: Int64, bytesLeft: Int64, quota: CloudQuota?, continuing: Bool, overMobileData: Bool,
                 source: Source) {

@@ -168,7 +168,30 @@ final class AppModel {
 
     /// The account whose own shelf is on the wall. Set before the wall is read, so the starter tracks
     /// are decided for the right account the first time the shelf is laid out (`StarterShelf`).
-    @ObservationIgnored private var shelfAccount: String?
+    @ObservationIgnored private var shelfAccount: String? {
+        didSet {
+            guard shelfAccount != oldValue else { return }
+            uploadsWithoutAsking = shelfAccount.map { UserDefaults.standard.bool(forKey: Self.withoutAskingKey($0)) } ?? false
+            newMusic = []
+        }
+    }
+
+    /// The music on this phone and the files picked, for the welcome's music step, Add music and the
+    /// check for new music.
+    let phoneMusic = PhoneMusic()
+
+    /// New songs on the phone that rpm offers to upload: the card's tracks. Empty when there is no card.
+    private(set) var newMusic: [RPMUpload.LibraryItem] = []
+
+    /// "Upload new music without asking", per account, off until the person turns it on.
+    var uploadsWithoutAsking = false {
+        didSet {
+            guard let shelfAccount, uploadsWithoutAsking != oldValue else { return }
+            UserDefaults.standard.set(uploadsWithoutAsking, forKey: Self.withoutAskingKey(shelfAccount))
+        }
+    }
+
+    private static func withoutAskingKey(_ account: String) -> String { "upload.withoutAsking." + account }
 
     /// How many times an account has been forgotten in this launch. ``show(ground:)`` reads it first
     /// and makes the centre only if no sign-out began while it ran: the account it read is then
@@ -480,8 +503,15 @@ final class AppModel {
         // without one.
         equalizer.start()
 
-        // The rate is read off the quota, so a quota read settles it again.
-        session.onQuotaRead = { [weak self] in self?.settleTheRate() }
+        // The rate is read off the quota, so a quota read settles it again. The upload hears every
+        // answer too: one with room starts a run that stopped at a full store again.
+        session.onQuotaRead = { [weak self] in
+            self?.settleTheRate()
+            self?.passQuotaToUpload()
+        }
+
+        // Each read of the phone's music library may find new songs to offer.
+        phoneMusic.onRead = { [weak self] in self?.checkNewMusic() }
 
         // The three records that stand in for an own collection with no music (`StarterTracks`),
         // only while this phone has no upload for the account. With no account known they may stand
@@ -927,6 +957,7 @@ final class AppModel {
         uploads = nil
         uploadsAccount = nil
         shelfAccount = nil
+        newMusic = []
         await ending?.end()
 
         // The dot goes grey at once on a sign-out, while the token still works. A session the server ended has no
@@ -977,12 +1008,88 @@ final class AppModel {
         // Each client sends only under its own account. See ``AccountTokens``.
         let client = RPMCloudClient(transport: Transport(
             base: Self.api, tokens: AccountTokens(auth: auth, userId: account), reach: reach))
+        // The own shelf is read again as tracks land, so a record shows once its first track is in
+        // rpm cloud. A borrowed shelf on the wall is left alone.
         let centre = UploadCentre(account: account, cloud: client, network: reach,
                                   folder: URL.applicationSupportDirectory,
-                                  playlistLabel: Loc.get("Upload_PlaylistLabel"))
+                                  playlistLabel: Loc.get("Upload_PlaylistLabel"),
+                                  refreshWall: { [weak self] in
+                                      guard let self, self.session.viewing.isOwn else { return }
+                                      await self.session.refresh()
+                                  })
         uploads = centre
         uploadsAccount = account
         if onScreen { centre.sceneBecameActive() }
+        passQuotaToUpload()
+        Task { await self.phoneMusic.read() }
+    }
+
+    /// Passes the account's quota to the upload, when both are known.
+    private func passQuotaToUpload() {
+        guard let quota = session.quota, let uploads else { return }
+        Task { await uploads.quotaChanged(quota) }
+    }
+
+    // ── uploads from the phone ──
+
+    /// Starts an upload: the only way the screens start one. The starter tracks leave the wall at once,
+    /// because they stand in only while no upload from this phone exists (`StarterShelf`).
+    func upload(_ tracks: [QueuedTrack], playlists: [QueuedPlaylist]) async {
+        guard let uploads, !tracks.isEmpty else { return }
+        await uploads.upload(tracks, playlists: playlists)
+        await session.additionsChanged()
+    }
+
+    /// The library songs a screen showed when the person pressed Upload or Skip. They are not offered
+    /// as new music later, picked or not.
+    func noteSeen(_ items: [RPMUpload.LibraryItem]) {
+        guard let shelfAccount else { return }
+        NewMusic(folder: URL.applicationSupportDirectory, account: shelfAccount).noteSeen(items)
+        let seen = Set(items.map(\.persistentID))
+        newMusic.removeAll { seen.contains($0.persistentID) }
+    }
+
+    /// Upload on the new-music card.
+    func uploadNewMusic() async {
+        let items = newMusic
+        guard !items.isEmpty else { return }
+        // Noted before the first suspension, so a check that runs meanwhile does not offer them again.
+        noteSeen(items)
+        await upload(await phoneMusic.queued(items), playlists: [])
+    }
+
+    /// Not now on the new-music card: these songs are not offered again. Songs that arrive later are.
+    func notNow() {
+        noteSeen(newMusic)
+    }
+
+    /// Looks for songs on the phone that rpm has not asked about and the account does not hold. Only
+    /// while the own collection is on the wall and read, because the songs it holds come from it; and
+    /// not while the welcome is open, which asks itself (``NewMusicCard/offer(fresh:listingRead:welcomeOpen:uploadsWithoutAsking:)``).
+    private func checkNewMusic() {
+        guard let shelfAccount, uploads != nil, phoneMusic.access == .granted, let items = phoneMusic.items else {
+            newMusic = []
+            return
+        }
+        let listingRead = session.standing == .showing && session.viewing.isOwn && session.wallStanding == .showing
+        let own = session.albums.flatMap(\.tracks).filter { !StarterTracks.isStarter($0.rpmId) }
+        let fresh = listingRead
+            ? NewMusic(folder: URL.applicationSupportDirectory, account: shelfAccount)
+                .fresh(in: items, holdings: Holdings(tracks: own))
+            : []
+        switch NewMusicCard.offer(fresh: fresh.count, listingRead: listingRead,
+                                  welcomeOpen: !FirstRun.shared.welcomed,
+                                  uploadsWithoutAsking: uploadsWithoutAsking) {
+        case .none:
+            newMusic = []
+        case .card:
+            newMusic = fresh
+        case .uploadNow:
+            // Noted at once, so the next check does not upload them a second time.
+            newMusic = []
+            noteSeen(fresh)
+            Task { await self.upload(await self.phoneMusic.queued(fresh), playlists: []) }
+        }
     }
 
     /// The app came to the screen or left it. On the screen the upload may start tracks; in the
@@ -992,6 +1099,8 @@ final class AppModel {
         case .active:
             onScreen = true
             uploads?.sceneBecameActive()
+            // The person may have bought, synced or downloaded music, or changed the access in Settings.
+            if uploads != nil { Task { await self.phoneMusic.read() } }
         case .background:
             onScreen = false
             uploads?.sceneEnteredBackground()

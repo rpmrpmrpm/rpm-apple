@@ -4,13 +4,25 @@ public struct FilePickResult: Sendable, Equatable {
     public let tracks: [QueuedTrack]
     /// Audio files rpm cloud cannot store, so they were not queued.
     public let refused: Int
-    /// The size of the queued files.
-    public let bytes: Int64
+    /// The size of each queued file, by track id.
+    public let sizes: [String: Int64]
 
-    public init(tracks: [QueuedTrack], refused: Int, bytes: Int64) {
+    public init(tracks: [QueuedTrack], refused: Int, sizes: [String: Int64]) {
         self.tracks = tracks
         self.refused = refused
-        self.bytes = bytes
+        self.sizes = sizes
+    }
+
+    /// The size of the queued files.
+    public var bytes: Int64 { sizes.values.reduce(0, +) }
+
+    /// This pick and a later one. A file of `later` that is queued here already is left out, so its size
+    /// is counted once.
+    public func adding(_ later: FilePickResult) -> FilePickResult {
+        let fresh = later.tracks.filter { sizes[$0.id] == nil }
+        var all = sizes
+        for track in fresh { all[track.id] = later.sizes[track.id] ?? 0 }
+        return FilePickResult(tracks: tracks + fresh, refused: refused + later.refused, sizes: all)
     }
 }
 
@@ -28,7 +40,7 @@ public enum FilePick {
     public static func tracks(from urls: [URL]) throws -> FilePickResult {
         var tracks: [QueuedTrack] = []
         var refused = 0
-        var bytes: Int64 = 0
+        var sizes: [String: Int64] = [:]
 
         func take(_ name: String, size: Int64, bookmark: FileBookmark) {
             guard !name.hasPrefix(".") else { return }
@@ -38,8 +50,10 @@ public enum FilePick {
                 refused += 1
                 return
             }
-            tracks.append(QueuedTrack(origin: .file(bookmark), name: name, facts: nil))
-            bytes += size
+            let track = QueuedTrack(origin: .file(bookmark), name: name, facts: nil)
+            guard sizes[track.id] == nil else { return }
+            tracks.append(track)
+            sizes[track.id] = size
         }
 
         for url in urls {
@@ -55,7 +69,7 @@ public enum FilePick {
                 take((path as NSString).lastPathComponent, size: size, bookmark: FileBookmark(data: data, child: path))
             }
         }
-        return FilePickResult(tracks: tracks, refused: refused, bytes: bytes)
+        return FilePickResult(tracks: tracks, refused: refused, sizes: sizes)
     }
 
     /// The regular files under a folder, as paths relative to it, sorted. Folders whose names start with

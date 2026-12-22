@@ -1,5 +1,6 @@
 #if os(iOS)
 import Foundation
+import Observation
 import RPMKit
 import RPMMedia
 import UIKit
@@ -10,16 +11,39 @@ import UIKit
 /// - In the background a track that has started finishes: its PUT in the background session, its JSON
 ///   calls in the time `beginBackgroundTask` holds. No new track starts, unless a continued processing
 ///   task runs (iOS 26), which the person starts with Upload or Resume.
-@MainActor public final class UploadCentre {
+///
+/// The screens read ``snapshot``, ``done`` and ``albums``. The wall is read again as tracks land
+/// (``WallRefresh``), so a record appears once its first track is in rpm cloud.
+@MainActor @Observable public final class UploadCentre {
     public let engine: UploadEngine
-    private var watcher: Task<Void, Never>?
-    private var active = false
-    private var backgroundTime: UIBackgroundTaskIdentifier = .invalid
-    /// A `ContinuedUpload` on iOS 26.
-    private var continued: AnyObject?
-    private var continuedHoldsPermit = false
 
-    public init(account: String, cloud: any UploadCloud, network: NetworkReach, folder: URL, playlistLabel: String) {
+    /// The engine's newest snapshot, ``UploadSnapshot/idle`` until the first.
+    public private(set) var snapshot: UploadSnapshot = .idle
+    /// The pick's tracks that are in rpm cloud, the newest first.
+    public private(set) var done: [UploadSnapshot.Done] = []
+    /// The pick's albums that still have tracks waiting.
+    public private(set) var albums: UploadAlbums = .none
+
+    @ObservationIgnored private var watcher: Task<Void, Never>?
+    @ObservationIgnored private var active = false
+    @ObservationIgnored private var backgroundTime: UIBackgroundTaskIdentifier = .invalid
+    /// A `ContinuedUpload` on iOS 26.
+    @ObservationIgnored private var continued: AnyObject?
+    @ObservationIgnored private var continuedHoldsPermit = false
+    /// False until the first snapshot, which is where counting starts: tracks done before it did not
+    /// land in this launch.
+    @ObservationIgnored private var seenFirst = false
+    /// Counts the reads of ``done`` and ``albums``. A read applies only while it is the newest, so a
+    /// slow read cannot put older rows over newer ones.
+    @ObservationIgnored private var rowsAsked = 0
+    @ObservationIgnored private var wall = WallRefresh()
+    private let refreshWall: @MainActor () async -> Void
+    @ObservationIgnored private var ended = false
+
+    /// - Parameter refreshWall: reads the own shelf again. Called while tracks land, see ``WallRefresh``.
+    public init(account: String, cloud: any UploadCloud, network: NetworkReach, folder: URL, playlistLabel: String,
+                refreshWall: @escaping @MainActor () async -> Void) {
+        self.refreshWall = refreshWall
         let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
         let work = UploadStore.file(account: account, in: caches.appendingPathComponent("rpm-upload"), suffix: "")
         engine = UploadEngine(account: account, cloud: cloud, media: MediaModule.shared,
@@ -53,10 +77,11 @@ import UIKit
         backgroundTime = UIApplication.shared.beginBackgroundTask(withName: "rpm upload") { [weak self] in
             MainActor.assumeIsolated { self?.endBackgroundTime() }
         }
-        // Nothing may change after this, so the current snapshot is read once.
+        // Nothing may change after this, so the current snapshot is read once. It only settles the
+        // background time: the screens take snapshots from the watcher alone, in their order.
         Task { [weak self] in
             let snapshot = await engine.snapshot()
-            self?.saw(snapshot)
+            self?.holdBackgroundTime(for: snapshot)
         }
     }
 
@@ -80,6 +105,11 @@ import UIKit
         await engine.endPick()
     }
 
+    /// A quota answer from elsewhere in the app. One with room starts a run that met a full store again.
+    public func quotaChanged(_ quota: CloudQuota) async {
+        await engine.quotaChanged(quota)
+    }
+
     /// Resume was pressed. As `upload`, the task is asked for after the engine has taken it.
     public func resume() async {
         await engine.resume()
@@ -100,16 +130,75 @@ import UIKit
 
     /// Sign-out: the engine stops and nothing more is sent.
     public func end() async {
+        ended = true
         watcher?.cancel()
         if #available(iOS 26, *) { (continued as? ContinuedUpload)?.finish(success: false) }
         endBackgroundTime()
         await engine.end()
     }
 
-    private func saw(_ snapshot: UploadSnapshot) {
-        // The background time is held until the track in progress is through.
+    private func saw(_ next: UploadSnapshot) {
+        holdBackgroundTime(for: next)
+        let before = snapshot
+        if next != before { snapshot = next }
+        guard seenFirst else {
+            seenFirst = true
+            readRows()
+            return
+        }
+
+        let landedBefore = before.uploaded + before.known
+        let landed = next.uploaded + next.known
+        if landed != landedBefore || next.total != before.total || next.failed.count != before.failed.count {
+            readRows()
+        }
+        let finished = next.phase == .finished && before.phase != .finished
+        if landed > landedBefore || finished {
+            step(wall.landed(finished: finished, now: .now))
+        }
+    }
+
+    /// The background time is held until the track in progress is through.
+    private func holdBackgroundTime(for snapshot: UploadSnapshot) {
         if backgroundTime != .invalid, snapshot.current == nil || ProgressUnits.settled(snapshot.phase) {
             endBackgroundTime()
+        }
+    }
+
+    /// Reads ``done`` and ``albums`` from the engine. They change only when a track lands, fails or is
+    /// added, not with each snapshot, because the queue can hold thousands of tracks.
+    private func readRows() {
+        rowsAsked += 1
+        let asked = rowsAsked
+        let engine = engine
+        Task { [weak self] in
+            let done = await engine.doneRows()
+            let albums = await engine.albums()
+            guard let self, self.rowsAsked == asked else { return }
+            if self.done != done { self.done = done }
+            if self.albums != albums { self.albums = albums }
+        }
+    }
+
+    /// Runs what ``WallRefresh`` asks for. Nothing runs after ``end()``: the wall then belongs to the
+    /// next account, or to none.
+    private func step(_ next: WallRefresh.Next) {
+        guard !ended else { return }
+        switch next {
+        case .none:
+            break
+        case .read:
+            Task { [weak self] in
+                guard let self else { return }
+                await self.refreshWall()
+                self.step(self.wall.readEnded(now: .now))
+            }
+        case .wait(let duration):
+            Task { [weak self] in
+                try? await Task.sleep(for: duration)
+                guard let self else { return }
+                self.step(self.wall.waited(now: .now))
+            }
         }
     }
 

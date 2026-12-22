@@ -25,7 +25,7 @@ public actor SizeBook {
                 for item in missing {
                     if Task.isCancelled { break }
                     let bytes = max(0, await measure(item))
-                    await self.keep(bytes, for: item.persistentID)
+                    self.keep(bytes, for: item.persistentID)
                     total += bytes
                     continuation.yield(total)
                 }

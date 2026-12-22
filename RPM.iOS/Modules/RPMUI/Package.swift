@@ -23,12 +23,14 @@ let package = Package(
         .package(path: "../RPMSession"),
         // The room, the record, the wait mark and the spectrum, which the TV draws too.
         .package(path: "../RPMSharedUI"),
+        // The upload from this phone: its state, and the music library and files it reads.
+        .package(path: "../RPMUpload"),
     ],
     targets: [
         .target(
             name: "RPMUI",
             dependencies: ["RPMKit", "RPMLibrary", "RPMDesign", "RPMArt", "RPMAudio",
-                           "RPMCast", "RPMRadio", "RPMStages", "RPMSession", "RPMSharedUI"],
+                           "RPMCast", "RPMRadio", "RPMStages", "RPMSession", "RPMSharedUI", "RPMUpload"],
             // The label is the same file the desktop paints, not a new drawing.
             // The record itself is in RPMSharedUI. The brand font is here for the two
             // glyphs the sign-in buttons show, and it is registered at runtime rather

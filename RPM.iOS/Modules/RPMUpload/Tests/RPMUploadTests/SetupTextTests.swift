@@ -46,9 +46,9 @@ private let count = LibraryCount(readable: 1284, protected: 312, notDownloaded: 
 
 @Test func filesLine() {
     #expect(SetupText.filesLine(nil) == nil)
-    #expect(SetupText.filesLine(FilePickResult(tracks: [], refused: 2, bytes: 0)) == nil)
-    let picked = FilePickResult(tracks: [QueuedTrack(origin: .file(FileBookmark(data: Data([1]), child: nil)), name: "a.flac",
-                                                     facts: nil)], refused: 0, bytes: 2_000_000)
+    #expect(SetupText.filesLine(FilePickResult(tracks: [], refused: 2, sizes: [:])) == nil)
+    let track = QueuedTrack(origin: .file(FileBookmark(data: Data([1]), child: nil)), name: "a.flac", facts: nil)
+    let picked = FilePickResult(tracks: [track], refused: 0, sizes: [track.id: 2_000_000])
     #expect(SetupText.filesLine(picked) == Loc.get("Upload_TracksSizeOne", SizeText.of(2_000_000)))
 }
 

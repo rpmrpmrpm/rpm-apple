@@ -110,3 +110,26 @@ private func workFolder() throws -> URL {
     #expect(library.prepares.value == [song.id])
     #expect(files.prepares.value == [file.id])
 }
+
+@Test func aSecondPickAddsItsFiles() throws {
+    let root = try pickedFolder()
+    let first = try FilePick.tracks(from: [root.appendingPathComponent("a.mp3")])
+    let second = try FilePick.tracks(from: [root.appendingPathComponent("sub/b.flac"), root.appendingPathComponent("c.ape")])
+
+    let both = first.adding(second)
+
+    #expect(both.tracks.map(\.name) == ["a.mp3", "b.flac"])
+    #expect(both.refused == 1)
+    #expect(both.bytes == first.bytes + second.bytes)
+}
+
+@Test func aFilePickedAgainIsCountedOnce() throws {
+    let root = try pickedFolder()
+    let first = try FilePick.tracks(from: [root.appendingPathComponent("a.mp3")])
+    let again = try FilePick.tracks(from: [root.appendingPathComponent("a.mp3")])
+
+    let both = first.adding(again)
+
+    #expect(both.tracks.map(\.id) == first.tracks.map(\.id))
+    #expect(both.bytes == first.bytes)
+}
