@@ -49,7 +49,8 @@ public struct UploadSlot: Decodable, Sendable, Equatable {
 
     public let status: Status
     public let sidecarUrl: URL
-    /// How long the addresses may be used, counted from the answer.
+    /// How long the addresses may be used, counted from when the server signed them. A caller that
+    /// counts from when it sent the request stays on the safe side.
     public let expiresInSeconds: Int
     public let blobUrl: URL?
     /// Base64 SHA-256 of the blob, sent back as x-amz-checksum-sha256.

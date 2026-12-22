@@ -15,8 +15,9 @@ public struct CanonicalCopy: Sendable, Equatable {
     }
 }
 
-/// The encoder delay and padding of an MP3, in samples, as AVFoundation reports them for the frames it
-/// gives (the first and last sample buffers' trim attachments).
+/// The encoder delay and padding of an MP3, in samples. The start is the first sample buffer's trim
+/// attachment. The end is the last end trim that AVFoundation attaches to any buffer; when it attaches
+/// none, as for a VBR file, the end is the samples the frames hold beyond the file's duration.
 public struct GaplessTrims: Sendable, Equatable {
     public let start: Int
     public let end: Int
