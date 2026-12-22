@@ -224,3 +224,14 @@ struct PrimingTests {
         #expect(abs(landing.second - 1.438) < 0.03, "landed at \(landing.second)s")
     }
 }
+
+/// A stall that the player cut short is worth another go, and says the same to the listener as a
+/// connection that closed.
+@Test func theBytesStalledIsWorthAnotherGo() {
+    let stalled = Ending(why: .theBytesStalled, reachedItsEnd: false)
+
+    #expect(stalled.worthAnotherGo)
+    #expect(stalled.failure(heard: 30) == .dropped)
+    #expect(stalled.failure(heard: 1) == .unreachable)
+    #expect(stalled.failure(heard: 30).blamesTheNetwork)
+}

@@ -19,6 +19,9 @@ final class SilentStore: @unchecked Sendable {
     private var listener: NWListener?
     private var lengths: [String: Double] = [:]
     private var served: [String: (body: Data, headers: [String: String])] = [:]
+    private var stalling: [String: Int] = [:]
+    private var refusing: [String: Int] = [:]
+    private var held: [CheckedContinuation<Void, Never>] = []
     private(set) var asked: [String] = []
     private var port: UInt16 = 0
 
@@ -49,7 +52,31 @@ final class SilentStore: @unchecked Sendable {
         for await said in ready.stream { lock.withLock { port = said }; break }
     }
 
-    func stop() { listener?.cancel() }
+    func stop() {
+        listener?.cancel()
+        letStallsGo()
+    }
+
+    /// Answers `rpmId` with the first `bytes` of its record and then sends nothing more, with the
+    /// connection held open. This is a network that is still connected and carries no data: weak
+    /// mobile reception, as the phone sees it.
+    func stalls(_ rpmId: String, after bytes: Int) {
+        lock.withLock { stalling[rpmId] = bytes }
+    }
+
+    /// Answers `rpmId` with this status and no body, as the store answers an expired address.
+    func refuses(_ rpmId: String, with status: Int) {
+        lock.withLock { refusing[rpmId] = status }
+    }
+
+    /// Ends every connection that ``stalls(_:after:)`` is holding open.
+    func letStallsGo() {
+        let waking = lock.withLock { () -> [CheckedContinuation<Void, Never>] in
+            defer { held = [] }
+            return held
+        }
+        for continuation in waking { continuation.resume() }
+    }
 
     func lasts(_ seconds: Double, for rpmId: String) {
         lock.withLock { lengths[rpmId] = seconds }
@@ -78,6 +105,12 @@ final class SilentStore: @unchecked Sendable {
         let waitFor = lock.withLock { slowBy }
         if waitFor > .zero { try? await Task.sleep(for: waitFor) }
 
+        if let status = lock.withLock({ refusing[rpmId] }) {
+            await send(connection, Data("HTTP/1.1 \(status) Refused\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".utf8))
+            connection.cancel()
+            return
+        }
+
         if let (body, extra) = lock.withLock({ served[rpmId] }) {
             var header = "HTTP/1.1 200 OK\r\nContent-Type: audio/aac\r\n"
             for (name, value) in extra { header += "\(name): \(value)\r\n" }
@@ -100,6 +133,18 @@ final class SilentStore: @unchecked Sendable {
         }
 
         let body = whole.suffix(from: min(from, whole.count))
+
+        if let after = lock.withLock({ stalling[rpmId] }) {
+            var header = "HTTP/1.1 200 OK\r\nContent-Type: audio/wav\r\nAccept-Ranges: bytes\r\n"
+            header += "Content-Length: \(body.count)\r\n\r\n"
+            await send(connection, Data(header.utf8) + body.prefix(after))
+            await withCheckedContinuation { (go: CheckedContinuation<Void, Never>) in
+                lock.withLock { held.append(go) }
+            }
+            connection.cancel()
+            return
+        }
+
         var header = from > 0
             ? "HTTP/1.1 206 Partial Content\r\nContent-Range: bytes \(from)-\(whole.count - 1)/\(whole.count)\r\n"
             : "HTTP/1.1 200 OK\r\n"

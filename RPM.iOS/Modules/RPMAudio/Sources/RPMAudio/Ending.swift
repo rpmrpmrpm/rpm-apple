@@ -27,6 +27,9 @@ public struct Ending: Sendable, Equatable {
 
         /// The connection closed before the file was complete, for example in a tunnel or a lift.
         case theBytesStopped
+        /// The connection stayed open and nothing arrived while the sound needed it, so the player
+        /// cut it short. This is weak reception as the phone sees it: no error, only no bytes.
+        case theBytesStalled
 
         /// The store answered, but the response was not a track. Status 403 means an expired
         /// signature, which is a session problem and not a fault.
@@ -80,6 +83,7 @@ public struct Ending: Sendable, Equatable {
             return reachedItsEnd ? .none : PlaybackFailure.ended(heard: seconds)
 
         case .theBytesStopped: return PlaybackFailure.ended(heard: seconds)
+        case .theBytesStalled: return PlaybackFailure.ended(heard: seconds)
         case .theStoreRefused(let status): return status == 403 || status == 401 ? .signedIn : .store
         case .theBytesWouldNotParse, .theDecoderStopped: return .notPlayable
         case .itWasPutDown: return .none
@@ -96,6 +100,7 @@ public struct Ending: Sendable, Equatable {
         switch why {
         case .theFileRanOut: return !reachedItsEnd
         case .theBytesStopped: return true
+        case .theBytesStalled: return true
         case .theStoreRefused(let status): return !(status == 401 || status == 403)
         case .theBytesWouldNotParse, .theDecoderStopped, .itWasPutDown: return false
         }
@@ -109,6 +114,7 @@ public struct Ending: Sendable, Equatable {
         switch why {
         case .theFileRanOut: what = "the file ran out"
         case .theBytesStopped: what = "the bytes stopped"
+        case .theBytesStalled: what = "no bytes came for a while"
         case .theStoreRefused(let status): what = "the store said \(status)"
         case .theBytesWouldNotParse: what = "the bytes would not parse"
         case .theDecoderStopped: what = "the decoder stopped"

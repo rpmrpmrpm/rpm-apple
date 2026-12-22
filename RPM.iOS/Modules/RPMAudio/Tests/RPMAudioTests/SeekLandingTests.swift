@@ -54,8 +54,13 @@ struct SeekLandingTests {
     }
 
     /// The whole record has arrived, as it has a few seconds after a record starts, because the
-    /// download is not paced. Every chunk size, down to one byte, where every packet is split.
-    @Test(arguments: [1, 7, 1000, 100_000])
+    /// download is not paced. Chunks of 7 bytes split every packet of the fixture.
+    ///
+    /// **The smallest chunk is 7 bytes, not 1.** Apple's parser answers `memFullErr` (-108) when
+    /// a FLAC frame arrives in a run of pieces of 6 bytes or fewer, while a single small piece
+    /// anywhere is read correctly. A network does not deliver a body in pieces that small, so
+    /// a smaller chunk tests the parser, not this code.
+    @Test(arguments: [7, 1000, 100_000])
     func aSeekInWhatHasArrivedLandsOnTheSecondItReports(chunk: Int) throws {
         let bytes = try fixture()
         let source = StreamedPcm()
@@ -77,6 +82,21 @@ struct SeekLandingTests {
         let expected = Self.noiseBegins - landing.second
         #expect(abs(heard - expected) < Self.allowance,
                 "the noise began \(heard) s after the seek, expected \(expected) s")
+    }
+
+    /// A network can deliver a piece of one byte between large ones. It is read like any other,
+    /// at the first frame header (byte 8288 of the fixture) and in the middle of the noise.
+    @Test(arguments: [8288, 8290, 20000])
+    func aSinglePieceOfOneByteIsRead(at: Int) throws {
+        let bytes = try fixture()
+        let source = StreamedPcm()
+        try source.take(bytes[..<at])
+        try source.take(bytes[at..<(at + 1)])
+        try source.take(bytes[(at + 1)...])
+        source.finish(.theFileRanOut)
+
+        let heard = try #require(try untilTheNoise(source), "no noise in the record")
+        #expect(abs(heard - Self.noiseBegins) < Self.allowance)
     }
 
     /// A second the download has not reached yet is still the parser's estimate, and says so.

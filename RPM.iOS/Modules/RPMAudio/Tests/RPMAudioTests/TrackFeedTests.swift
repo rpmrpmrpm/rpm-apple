@@ -329,3 +329,106 @@ struct SeekTests {
         #expect(ended == .theRecordFinished)
     }
 }
+
+/// A network that is still connected and carries nothing: weak mobile reception, as the phone sees
+/// it. Nothing fails, so the feed has to say how long it has been quiet, and be told to give up.
+@Suite("A connection that carries nothing", .serialized)
+struct QuietFeedTests {
+
+    private func until(_ what: String, _ ready: @Sendable () -> Bool) async throws {
+        for _ in 0..<100 {
+            if ready() { return }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        Issue.record("gave up waiting: \(what)")
+    }
+
+    /// How long since the last bytes is a fact the feed knows, and the stall check reads it.
+    @Test func quietCountsFromTheLastBytes() async throws {
+        let store = SilentStore()
+        try await store.start()
+        defer { store.stop() }
+        store.stalls("slow", after: 20_000)
+
+        let feed = TrackFeed()
+        feed.start(store.address(of: "slow"), kind: .stored)
+        try await until("the first bytes") { feed.received >= 20_000 }
+
+        try await Task.sleep(for: .milliseconds(300))
+
+        let quiet = try #require(feed.quiet(at: .now))
+        #expect(quiet >= .milliseconds(250), "no bytes since the first piece")
+        #expect(feed.trouble == nil, "a quiet connection has not failed")
+        feed.stop()
+    }
+
+    /// A copy on the phone does not wait for a network, so it is never quiet.
+    @Test func aCopyOnThePhoneIsNeverQuiet() async throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("quiet-\(UUID().uuidString).wav")
+        try SilentRecord.of(seconds: 2).write(to: file)
+        defer { try? FileManager.default.removeItem(at: file) }
+
+        let feed = TrackFeed()
+        feed.start(file: file)
+        try await until("the copy to be read") { feed.complete }
+
+        #expect(feed.quiet(at: .now) == nil)
+    }
+
+    /// **A stall is its own fact.** It is not a closed connection and not something put down on
+    /// purpose, so it ends the decoder's stream with its own reason, which is worth another go.
+    @Test func aStalledFeedEndsWithItsOwnReason() async throws {
+        let store = SilentStore()
+        try await store.start()
+        defer { store.stop() }
+        store.stalls("slow", after: 20_000)
+
+        let feed = TrackFeed()
+        feed.start(store.address(of: "slow"), kind: .stored)
+        try await until("the first bytes") { feed.received >= 20_000 }
+
+        feed.stalled()
+
+        // The decoder is told when the cancelled request reports back, on the session's queue.
+        for _ in 0..<100 where !feed.pcm.drained {
+            while try feed.pcm.read() != nil {}
+            if feed.pcm.drained { break }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        try #require(feed.pcm.drained, "the stream did not end")
+
+        #expect(feed.trouble == .stalled)
+        #expect(feed.pcm.ending.why == .theBytesStalled)
+        #expect(feed.pcm.ending.worthAnotherGo)
+        #expect(!feed.complete)
+    }
+
+    /// **A refusal keeps its reason.** The request is cancelled after the store refused it, and the
+    /// cancel must not turn the refusal into a record put down on purpose: that ending says nothing
+    /// and is never tried again.
+    @Test func aRefusalKeepsItsReasonAfterTheRequestEnds() async throws {
+        let store = SilentStore()
+        try await store.start()
+        defer { store.stop() }
+        store.refuses("gone", with: 403)
+
+        let feed = TrackFeed()
+        feed.start(store.address(of: "gone"), kind: .stored)
+        try await until("the refusal") { feed.trouble != nil }
+        try await Task.sleep(for: .milliseconds(200))
+
+        #expect(feed.trouble == .refused(403))
+        #expect(feed.pcm.ending.why == .theStoreRefused(403))
+    }
+
+    /// A connection that could not be made is a fact about the network, with the system's own code,
+    /// and not a refusal by the store.
+    @Test func aConnectionThatCannotBeMadeIsLostNotRefused() async throws {
+        let feed = TrackFeed()
+        feed.start(try #require(URL(string: "http://127.0.0.1:1/nothing")), kind: .stored)
+
+        try await until("the failure") { feed.trouble != nil }
+
+        #expect(feed.trouble == .lost(.cannotConnectToHost))
+    }
+}

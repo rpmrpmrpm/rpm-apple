@@ -1084,6 +1084,10 @@ public final class Player {
         // record for as long as the store takes to answer.
         settle(on: from)
 
+        // A start is Play for the key and the lock screen (see ``wantsToPlay``), and the open
+        // below can take many seconds, so they are told now and not when it ends.
+        playbackChanged()
+
         // Taken now, with the track the feed is about to be opened for. After the awaits
         // below the queue may have been edited, and `queue[from]` could be another track
         // or past the end.
@@ -3466,10 +3470,15 @@ public final class Player {
                 // and the session keeps the feed.
                 feed.stop()
                 letGo(feed, at: at)
+                // Each fact maps to what it means for the listener. A connection that failed is
+                // read by its system code, so a network that is down blames the network and is
+                // tried again when it comes back, rather than being reported as the store's fault.
                 switch why {
-                case .refused(403): return .failed(.signedIn)
-                case .notDecodedHere: return .failed(.notPlayable)
-                case .refused, .dropped: return .failed(.store)
+                case .refused(401), .refused(403): return .failed(.signedIn)
+                case .refused: return .failed(.store)
+                case .notDecodedHere, .unreadable: return .failed(.notPlayable)
+                case .lost(let code): return .failed(PlaybackFailure.read(URLError(code)))
+                case .stalled: return .failed(.unreachable)
                 }
             }
 

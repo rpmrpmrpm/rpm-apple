@@ -841,8 +841,11 @@ private struct SignsOneRealOneDead: StreamSource {
 /// control over silence, with the clock still running.
 @MainActor
 @Test func pausingSaysSoToWhateverIsDrawingTheKey() async {
-    let rpm = player()
+    // A start that fails for a reason other than the network, so Play below is a plain
+    // resume and not a new start of the same record.
+    let rpm = player(Refuses())
     await rpm.play([track("t0")], from: 0, because: .somebodyAskedForIt)
+    #expect(!rpm.failure.blamesTheNetwork)
 
     var told = 0
     rpm.onPlaybackChanged = { told += 1 }
@@ -856,6 +859,27 @@ private struct SignsOneRealOneDead: StreamSource {
     // test the harness, not the player.
     rpm.resume()
     #expect(told == 2)
+}
+
+/// Play pressed over a record that stopped for lack of a network opens the record again. The lock
+/// screen must show Play while that start is under way, not only when it ends: an open can take
+/// many seconds on a weak network, and a key that shows Pause all that time looks like nothing
+/// happened.
+@MainActor
+@Test func playOverANetworkStopShowsPlayWhileTheRecordOpensAgain() async throws {
+    let rpm = player()
+    await rpm.play([track("t0")], from: 0, because: .somebodyAskedForIt)
+    #expect(rpm.failure.blamesTheNetwork)
+
+    var shown: [Bool] = []
+    rpm.onPlaybackChanged = { shown.append(rpm.wantsToPlay) }
+
+    rpm.resume()
+
+    for _ in 0..<200 where !shown.contains(true) {
+        try await Task.sleep(for: .milliseconds(10))
+    }
+    #expect(shown.first == true)
 }
 
 /// A key pressed on a player with nothing loaded changes no sound. It still changes the key,

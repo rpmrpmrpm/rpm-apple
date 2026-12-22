@@ -13,11 +13,24 @@ import os
 public final class TrackFeed: NSObject, @unchecked Sendable {
     private static let log = Logger(subsystem: "com.rpm.player", category: "audio")
 
+    /// Why a feed stopped, as the code that saw it reports it. Each case is a fact, not a guess about
+    /// the cause: the player decides what a fact means (see `Recovery`).
     public enum Trouble: Error, Equatable {
         /// The store answered with an error instead of a track. An expired signature gives
         /// a 403, which looks the same.
         case refused(Int)
-        case dropped
+
+        /// The connection failed, with the system's own code: it could not be made, it timed out,
+        /// or it was lost part way. Nothing here says whether the network or the store is at fault.
+        case lost(URLError.Code)
+
+        /// The bytes arrived and the decoder would not take them, or the copy on the phone could
+        /// not be read. More bytes of the same file will not help.
+        case unreadable
+
+        /// The connection stayed open and no bytes came while the sound needed them, so the player
+        /// cut it short (``stalled()``).
+        case stalled
 
         /// The bytes are a format this device does not decode, for example E-AC-3 in an `.m4a`
         /// (``StreamedPcm/Trouble/notDecodedHere``). The download stops at the header. It is not
@@ -27,7 +40,7 @@ public final class TrackFeed: NSObject, @unchecked Sendable {
 
     /// The trouble to record when the decoder refused a piece of the bytes.
     private static func trouble(of error: any Error) -> Trouble {
-        (error as? StreamedPcm.Trouble) == .notDecodedHere ? .notDecodedHere : .dropped
+        (error as? StreamedPcm.Trouble) == .notDecodedHere ? .notDecodedHere : .unreadable
     }
 
     /// The decoded audio. It is available at once, so the engine can be given it before
@@ -69,6 +82,12 @@ public final class TrackFeed: NSObject, @unchecked Sendable {
 
     /// The byte offset where the running request was asked to start.
     private var began = 0
+
+    /// When the running request was sent, and when its last bytes arrived. Together they say how
+    /// long the connection has been quiet (``quiet(at:)``). One clock read per piece of data, under
+    /// the lock that piece already takes.
+    private var askedAt: ContinuousClock.Instant?
+    private var lastBytes: ContinuousClock.Instant?
 
     /// How far into the **file** the download has reached, in bytes.
     ///
@@ -202,6 +221,8 @@ public final class TrackFeed: NSObject, @unchecked Sendable {
             self.received = 0
             self.complete = false
             self.failure = nil
+            self.askedAt = .now
+            self.lastBytes = nil
 
             return old
         }
@@ -266,6 +287,32 @@ public final class TrackFeed: NSObject, @unchecked Sendable {
 
             return landing.second
         }
+    }
+
+    /// How long the network request has gone without bytes: since the last piece arrived, or since
+    /// it was sent when none has. Nil when there is nothing to wait for: a copy on the phone, a
+    /// request that finished, or one that already failed.
+    public func quiet(at now: ContinuousClock.Instant) -> Duration? {
+        gate.withLock {
+            guard file == nil, url != nil, !complete, failure == nil,
+                  let since = lastBytes ?? askedAt
+            else { return nil }
+            return since.duration(to: now)
+        }
+    }
+
+    /// The connection is open and carries nothing while the sound needs it. The request is cut
+    /// short and the decoder's stream ends with ``Ending/Why/theBytesStalled``, so the player decides
+    /// what to do now instead of waiting for the request's own timeout.
+    ///
+    /// Does nothing for a copy on the phone, or for a request that already ended.
+    public func stalled() {
+        let task = gate.withLock { () -> URLSessionDataTask? in
+            guard file == nil, !complete, failure == nil else { return nil }
+            failure = .stalled
+            return self.task
+        }
+        task?.cancel()
     }
 
     public func stop() {
@@ -403,7 +450,7 @@ public final class TrackFeed: NSObject, @unchecked Sendable {
         pouring.withLock {
             guard stillReading(read) else { return }
             gate.withLock {
-                if failing { failure = .dropped }
+                if failing { failure = .unreadable }
                 complete = !failing && why == .theFileRanOut
             }
             pcm.finish(why)
@@ -460,7 +507,10 @@ extension TrackFeed: URLSessionDataDelegate {
                            didReceive data: Data) {
         guard stillPulling(dataTask) else { return }
 
-        gate.withLock { received += data.count }
+        gate.withLock {
+            received += data.count
+            lastBytes = .now
+        }
 
         do { try pcm.take(data) }
         catch {
@@ -482,17 +532,31 @@ extension TrackFeed: URLSessionDataDelegate {
         // pressed next.
         let cancelled = (error as? URLError)?.code == .cancelled
 
-        if error != nil, !cancelled {
-            gate.withLock { failure = .dropped }
+        // **Whatever arrived is still worth decoding**, so the decoder is told that the stream is
+        // over and the data is kept. **It is also told which ending this is.** A socket that closed
+        // half way through a record must not look like a record that finished, or the queue would
+        // move on to the next song.
+        //
+        // **A reason already given stands.** A refusal and a decoder that would not take the bytes
+        // cancel the request after telling the decoder why. That cancel reaches here, and reading
+        // it as a record put down on purpose would end the stream with nothing said and nothing
+        // tried again.
+        let why = gate.withLock { () -> Ending.Why? in
+            defer { complete = failure == nil }
+            switch failure {
+            case .stalled?:
+                return .theBytesStalled
+            case .some:
+                return nil
+            case nil:
+                if let error, !cancelled {
+                    failure = .lost((error as? URLError)?.code ?? .unknown)
+                    return .theBytesStopped
+                }
+                return cancelled ? .itWasPutDown : .theFileRanOut
+            }
         }
-
-        gate.withLock { complete = failure == nil }
-
-        // Whatever arrived is still worth decoding, so the decoder is told that the stream is
-        // over and the data is kept. **The decoder is also told which of the three endings
-        // this is.** A socket that closed half way through a record must not look like a
-        // record that finished, or the queue would move on to the next song.
-        pcm.finish(cancelled ? .itWasPutDown : error == nil ? .theFileRanOut : .theBytesStopped)
+        if let why { pcm.finish(why) }
 
         // **The session is ended with its request.** Each session carries one request, and a
         // session holds its delegate, which is this feed, until it is invalidated. A session
