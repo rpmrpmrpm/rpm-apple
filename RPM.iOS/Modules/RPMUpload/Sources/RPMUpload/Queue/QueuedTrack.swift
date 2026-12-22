@@ -1,0 +1,138 @@
+import CryptoKit
+import Foundation
+
+/// A picked file, as a security-scoped bookmark: the file's own, or a picked folder's with the path of
+/// the file under it.
+public struct FileBookmark: Codable, Sendable, Equatable {
+    public let data: Data
+    /// The path under the folder, or nil when the bookmark is the file's own.
+    public let child: String?
+
+    public init(data: Data, child: String?) {
+        self.data = data
+        self.child = child
+    }
+}
+
+/// Where a queued track's audio comes from.
+public enum TrackOrigin: Codable, Sendable, Equatable {
+    /// A song in the phone's music library.
+    case library(persistentID: UInt64)
+    /// A file picked from Files.
+    case file(FileBookmark)
+}
+
+/// A track the run has finished with: uploaded, or found already in the account.
+public struct DoneTrack: Codable, Sendable, Equatable {
+    public let rpmId: String
+    public let sha256: String
+    /// True when the account already held it and nothing was uploaded.
+    public let known: Bool
+    /// The stored copy, so a later track with the same audio finds it.
+    public let copy: StoredCopy
+    public let song: SongKey?
+    /// Whether the track's play count from the music library has been sent.
+    public var playsSent: Bool
+
+    public init(rpmId: String, sha256: String, known: Bool, copy: StoredCopy, song: SongKey?, playsSent: Bool) {
+        self.rpmId = rpmId
+        self.sha256 = sha256
+        self.known = known
+        self.copy = copy
+        self.song = song
+        self.playsSent = playsSent
+    }
+}
+
+public enum TrackState: Codable, Sendable, Equatable {
+    case waiting
+    case done(DoneTrack)
+    /// `reason` is a strings key. A permanent failure is not tried again.
+    case failed(reason: String, permanent: Bool)
+}
+
+public struct QueuedTrack: Codable, Sendable, Equatable, Identifiable {
+    /// "library:<persistentID>", or "file:" and the SHA-256 of the bookmark and the path under it, so the
+    /// same song or file added twice is one track.
+    public let id: String
+    public let origin: TrackOrigin
+    /// The file name, used for the title when the tags have none.
+    public let name: String
+    /// What the music library says; nil for a picked file.
+    public var facts: LibraryFacts?
+    /// Chosen before cloud/upload/init and kept across launches, so a track the app was stopped in the
+    /// middle of is sent again under the same id.
+    public var rpmId: String?
+    public var state: TrackState
+
+    public init(origin: TrackOrigin, name: String, facts: LibraryFacts?) {
+        self.id = Self.id(for: origin)
+        self.origin = origin
+        self.name = name
+        self.facts = facts
+        self.rpmId = nil
+        self.state = .waiting
+    }
+
+    public static func id(for origin: TrackOrigin) -> String {
+        switch origin {
+        case .library(let persistentID):
+            return "library:\(persistentID)"
+        case .file(let bookmark):
+            var hash = SHA256()
+            hash.update(data: bookmark.data)
+            if let child = bookmark.child {
+                hash.update(data: Data([0]))
+                hash.update(data: Data(child.utf8))
+            }
+            return "file:" + hash.finalize().map { String(format: "%02x", $0) }.joined()
+        }
+    }
+}
+
+/// A playlist from the music library, made again in rpm cloud once its tracks are there.
+public struct QueuedPlaylist: Codable, Sendable, Equatable {
+    /// The library's id for the playlist.
+    public let sourceId: String
+    public let name: String
+    /// The folders it sits in, outermost first.
+    public let folder: [String]
+    /// QueuedTrack ids in the playlist's order, with repeats.
+    public let members: [String]
+    /// The playlist's id in rpm cloud, once it is made.
+    public var playlistId: String?
+    /// The rpm ids written to it so far.
+    public var entries: [String]
+
+    public init(sourceId: String, name: String, folder: [String], members: [String], playlistId: String?,
+                entries: [String]) {
+        self.sourceId = sourceId
+        self.name = name
+        self.folder = folder
+        self.members = members
+        self.playlistId = playlistId
+        self.entries = entries
+    }
+}
+
+/// Everything one account has queued for upload from this phone.
+public struct UploadQueue: Codable, Sendable, Equatable {
+    public let account: String
+    public var tracks: [QueuedTrack]
+    public var playlists: [QueuedPlaylist]
+    /// The person allowed uploads over mobile data.
+    public var overMobileData: Bool
+    /// The person paused the queue; it does not start by itself.
+    public var pausedByPerson: Bool
+    /// The size of the track that met a full store, so the run knows how much room it waits for.
+    public var neededBytes: Int64?
+
+    public init(account: String) {
+        self.account = account
+        self.tracks = []
+        self.playlists = []
+        self.overMobileData = false
+        self.pausedByPerson = false
+        self.neededBytes = nil
+    }
+}

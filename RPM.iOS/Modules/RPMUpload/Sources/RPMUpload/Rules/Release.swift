@@ -2,7 +2,7 @@ import Foundation
 import RPMKit
 
 /// One copy of a recording that the account stores, with where it sits on its record. 0 is "not known".
-public struct StoredCopy: Sendable, Equatable {
+public struct StoredCopy: Codable, Sendable, Equatable {
     public let rpmId: String
     /// The record, as `Release.of` gives it. Nil when the copy has no album name.
     public let release: String?
