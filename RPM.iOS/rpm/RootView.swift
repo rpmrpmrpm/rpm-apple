@@ -777,9 +777,11 @@ struct RootView: View {
                     PhonePicker(music: model.phoneMusic, held: pick.held, mode: .replaceWaiting(pick.library),
                                 leave: { choosing = nil },
                                 upload: { tracks, playlists in
-                                    // The files that wait are kept: the picker does not list them.
-                                    await model.choose(tracks + pick.files, playlists: playlists)
+                                    // Noted before the first suspension, so a check meanwhile does not
+                                    // offer these songs. The files that wait are kept: the picker does
+                                    // not list them.
                                     model.noteSeen(model.phoneMusic.items ?? [])
+                                    await model.choose(tracks + pick.files, playlists: playlists)
                                     choosing = nil
                                 })
                     .uploadSheetFace()
@@ -789,8 +791,10 @@ struct RootView: View {
         .sheet(item: $addingMusic) { ask in
             AddMusicSheet(music: model.phoneMusic, quota: model.quota, held: ask.held,
                           uploadPicked: { tracks, playlists in
-                              await model.upload(tracks, playlists: playlists)
+                              // Noted before the first suspension, so a check meanwhile does not offer
+                              // these songs.
                               model.noteSeen(model.phoneMusic.items ?? [])
+                              await model.upload(tracks, playlists: playlists)
                           },
                           uploadFiles: { await model.upload($0, playlists: []) })
         }

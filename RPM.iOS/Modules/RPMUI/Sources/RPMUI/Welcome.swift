@@ -328,13 +328,15 @@ public struct Welcome: View {
         startedUpload = true
         queueing = true
         if let sample, StarterTracks.isStarter(sample.album) { self.sample = nil }
+        // Noted and taken before the first suspension: the welcome can end while the library is put
+        // together, and the check for new music must not offer these songs then.
+        let files = music.files?.tracks ?? []
+        music.forgetFiles()
+        seen(music.items ?? [])
         forward(from: .music)
         Task {
             let tracks = library ? await music.queuedLibrary() : []
             let playlists = tracks.isEmpty ? [] : await music.playlists(of: tracks)
-            let files = music.files?.tracks ?? []
-            music.forgetFiles()
-            seen(music.items ?? [])
             await start(tracks + files, playlists)
             queueing = false
             pickSong()

@@ -168,7 +168,8 @@ final class AppModel {
 
     /// The account whose own shelf is on the wall. Set before the wall is read, so the starter tracks
     /// are decided for the right account the first time the shelf is laid out (`StarterShelf`).
-    @ObservationIgnored private var shelfAccount: String? {
+    /// Observed, because the check for new music runs again when it changes (``newMusicFacts``).
+    private var shelfAccount: String? {
         didSet {
             guard shelfAccount != oldValue else { return }
             uploadsWithoutAsking = shelfAccount.map { UserDefaults.standard.bool(forKey: Self.withoutAskingKey($0)) } ?? false
