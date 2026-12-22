@@ -43,6 +43,7 @@ private let track = UploadInit(
     #expect(sent["originalSize"] as? Int == 4_300_000)
     #expect(sent["relativePath"] as? String == "Björk/03 - Jóga.m4a")
     #expect(sent["extension"] as? String == ".m4a")
+    // A field that is not known is left out of the body. The API reads a missing field as null.
     #expect(sent["album"] == nil)
     #expect(slot.status == .upload)
     #expect(slot.expiresInSeconds == 900)
