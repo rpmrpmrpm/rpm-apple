@@ -9625,3 +9625,234 @@
 
 /* Phone apps: added in parentheses after the name of a playlist uploaded from the phone when rpm cloud already has a playlist with that name, for example 'Road trip (this phone)'. Lowercase, because it follows the name. */
 "Upload_PlaylistLabel" = "此手机";
+
+/* Phone apps, welcome: title of the step that offers to upload the music on the phone to rpm cloud. */
+"Upload_SetupTitle" = "添加你的音乐";
+
+/* Phone apps, welcome: line under Upload_SetupTitle. */
+"Upload_SetupLine" = "将此手机上的音乐上传到 rpm 云端，即可在你的所有设备上播放。";
+
+/* Phone apps: the phone's music library as a source to upload from. On the welcome step, the Add music sheet and the upload strip. Never name the platform. */
+"Upload_LibraryTile" = "此手机上的音乐";
+
+/* Phone apps: line under Upload_LibraryTile, saying what the music library holds. */
+"Upload_LibraryTileLine" = "你购买的歌曲和从电脑同步的歌曲";
+
+/* Phone apps: on Upload_LibraryTile before the person has allowed access to the music library. */
+"Upload_LibraryAccess" = "rpm 需要访问你的音乐资料库，才能查看可以上传的内容。";
+
+/* Phone apps: key on Upload_LibraryTile that asks the system for access to the music library, or opens the app's settings when access was refused. */
+"Upload_AllowAccess" = "允许访问";
+
+/* Phone apps: tracks that can be uploaded and their size, on the welcome step and in the picker's footer. {0} is the number of tracks, {1} a size such as 6.2 GB. */
+"Upload_TracksSize" = "%1$@ 首曲目（%2$@）";
+
+/* Phone apps: Upload_TracksSize for one track. {0} is its size. */
+"Upload_TracksSizeOne" = "1 首曲目（%1$@）";
+
+/* iPhone only: on Upload_LibraryTile, the songs of an Apple Music subscription, which no app can read. */
+"Upload_ProtectedCount" = "%1$@ 首曲目来自 Apple Music，无法上传。";
+
+/* iPhone only: Upload_ProtectedCount for one track. */
+"Upload_ProtectedCountOne" = "1 首曲目来自 Apple Music，无法上传。";
+
+/* iPhone only: on Upload_LibraryTile, songs of the person's cloud music library that are not on the phone. 'the Music app' is Apple's Music app. */
+"Upload_NotDownloadedCount" = "%1$@ 首曲目未下载到此手机。在“音乐”App 中下载后，rpm 会提示你上传。";
+
+/* iPhone only: Upload_NotDownloadedCount for one track. */
+"Upload_NotDownloadedCountOne" = "1 首曲目未下载到此手机。在“音乐”App 中下载后，rpm 会提示你上传。";
+
+/* iPhone only: key beside Upload_NotDownloadedCount that opens Apple's Music app. */
+"Upload_OpenMusic" = "打开“音乐”";
+
+/* Phone apps: audio files the person picks with the system's file picker, as a source to upload from. Never name the platform. */
+"Upload_FilesTile" = "此手机上的其他音乐";
+
+/* Phone apps: line under Upload_FilesTile. */
+"Upload_FilesTileLine" = "下载的文件和其他音频文件，例如来自 Bandcamp 或 U 盘";
+
+/* Phone apps, welcome: rpm cloud storage after the picked music is uploaded. {0} and {1} are sizes such as 6.2 GB and 25 GB. */
+"Upload_UsedAfter" = "本次上传后已使用 %1$@ / %2$@";
+
+/* Phone apps, welcome: line above the upload key. */
+"Upload_ContinuesLine" = "完成设置时以及离开 App 后，上传会继续进行。";
+
+/* Phone apps, welcome: the primary key that starts the upload. */
+"Upload_UploadCount" = "上传 %1$@ 首曲目";
+
+/* Phone apps, welcome: Upload_UploadCount for one track. */
+"Upload_UploadCountOne" = "上传 1 首曲目";
+
+/* Phone apps: key that starts an upload to rpm cloud, in the picker and on the new-music card. */
+"Upload_Upload" = "上传";
+
+/* Phone apps, upload picker: key that ticks everything in the list shown. A press, not a sentence. */
+"Upload_PickAll" = "全选";
+
+/* Phone apps, welcome, last step: line under the title while the person's first song is still being uploaded. */
+"Upload_SpinWaitingLine" = "你的第一首歌正在上传到 rpm 云端。上传完成后点按播放，我们会在播放时带你了解播放器。";
+
+/* Phone apps, welcome, last step: under the progress ring where the cover shows once the song is in. */
+"Upload_SpinWaitingCover" = "你的第一首歌即将就绪";
+
+/* Phone apps: title of the Add music sheet, the collection's + key, and the key on the empty collection. */
+"Upload_AddMusic" = "添加音乐";
+
+/* Phone apps, Add music sheet: line under Upload_LibraryTile. */
+"Upload_CanBeUploaded" = "可以上传 %1$@ 首曲目";
+
+/* Phone apps, Add music sheet: Upload_CanBeUploaded for one track. */
+"Upload_CanBeUploadedOne" = "可以上传 1 首曲目";
+
+/* Phone apps, Add music sheet: line pointing to rpm on a computer. */
+"Upload_ComputerLine" = "要从电脑上传整个音乐库，请在电脑上安装 rpm 并用此账户登录。";
+
+/* Phone apps, Add music sheet: key that opens the rpm website's download page. */
+"Upload_GetForComputer" = "获取电脑版 rpm";
+
+/* Phone apps, upload picker: tab of the library's albums. */
+"Upload_TabAlbums" = "专辑";
+
+/* Phone apps, upload picker: tab of the library's playlists. */
+"Upload_TabPlaylists" = "播放列表";
+
+/* Phone apps, upload picker: tab of every song. */
+"Upload_TabSongs" = "歌曲";
+
+/* Phone apps: a name and a number of tracks. In the upload picker {0} is an album's artist; on the upload strip it is the source, such as Upload_LibraryTile. */
+"Upload_NameCount" = "%1$@，%2$@ 首曲目";
+
+/* Phone apps: Upload_NameCount for one track. */
+"Upload_NameCountOne" = "%1$@，1 首曲目";
+
+/* iPhone only, upload picker: row that explains the songs that are left out. Shown when both kinds are there; otherwise Upload_ProtectedCount or Upload_NotDownloadedCount. */
+"Upload_CannotCount" = "%1$@ 首曲目无法上传：%2$@ 首来自 Apple Music，%3$@ 首未下载到此手机。";
+
+/* Phone apps, upload picker footer: albums with every track ticked. */
+"Upload_AlbumsPicked" = "已选 %1$@ 张专辑";
+
+/* Phone apps, upload picker footer: Upload_AlbumsPicked for one album. */
+"Upload_AlbumsPickedOne" = "已选 1 张专辑";
+
+/* Phone apps: the empty collection while an upload from the phone runs and no track is in yet. */
+"Upload_Arriving" = "正在上传你的音乐。专辑的曲目上传完成后会显示在这里。";
+
+/* Phone apps: the album wall when the person's own collection has no music, above an Add music key. The TV apps keep Rpm_Library_Empty. */
+"Upload_EmptyPhone" = "这里还没有内容。从此手机添加音乐，或在电脑上用 rpm 上传你的音乐库。";
+
+/* Phone apps, album wall: second line of an album whose tracks are still being uploaded. {0} uploaded, {1} picked. */
+"Upload_AlbumProgress" = "%1$@/%2$@ 首曲目";
+
+/* Phone apps, album wall: Upload_AlbumProgress when one track of the album was picked. */
+"Upload_AlbumProgressOne" = "%1$@/1 首曲目";
+
+/* Phone apps, upload strip: second line while the person has paused the upload. */
+"Upload_TapToContinue" = "点按播放以继续";
+
+/* Phone apps, upload strip: the phone is on mobile data and uploads over mobile data are off. */
+"Upload_WaitingWifi" = "正在等待 Wi-Fi";
+
+/* Phone apps, upload strip: the phone is offline. */
+"Upload_WaitingNetwork" = "正在等待网络连接";
+
+/* Phone apps, upload strip: rpm cloud failed on every try; the upload asks again by itself. */
+"Upload_WaitingService" = "rpm 云端没有响应。恢复响应后将继续上传。";
+
+/* Phone apps, upload strip: the app was opened again and the upload goes on from the track it stopped at. */
+"Upload_Continuing" = "正在从中断处继续";
+
+/* Phone apps, upload strip: first line when the next track does not fit in rpm cloud. */
+"Upload_StorageFullShort" = "rpm 云存储空间已满";
+
+/* Phone apps, upload strip: second line when the upload finished and some tracks failed. {0} is the number of tracks. */
+"Upload_FailedTap" = "%1$@ 首曲目无法上传。点按查看原因。";
+
+/* Phone apps, upload strip: Upload_FailedTap for one track. */
+"Upload_FailedTapOne" = "1 首曲目无法上传。点按查看原因。";
+
+/* Phone apps, upload sheet: sizes sent and to send, and the time left. {0} and {1} are sizes such as 2.1 GB, {2} a time such as 35 minutes. */
+"Upload_SizeLeft" = "%1$@ / %2$@，还剩约 %3$@";
+
+/* Phone apps, upload sheet: Upload_SizeLeft before the time left is known. {0} and {1} are sizes. */
+"Upload_SizeOf" = "%1$@ / %2$@";
+
+/* Phone apps, upload sheet: key that stops the upload, and the key that confirms it. */
+"Upload_Stop" = "停止上传";
+
+/* Phone apps, upload sheet: title of the question after Upload_Stop. */
+"Upload_StopAsk" = "要停止上传吗？";
+
+/* Phone apps, upload sheet: line under Upload_StopAsk. */
+"Upload_StopAskLine" = "已在 rpm 云端的曲目会保留。其余曲目不会上传。";
+
+/* Phone apps: switch in the upload sheet and in Settings under rpm cloud. Off by default. */
+"Upload_MobileData" = "使用蜂窝数据上传";
+
+/* Phone apps: line under Upload_MobileData while it is off. */
+"Upload_MobileDataOff" = "关闭：上传会等待 Wi-Fi。";
+
+/* Phone apps, upload sheet: heading over the track being uploaded. */
+"Upload_Now" = "当前";
+
+/* Phone apps, upload sheet: heading over the tracks that failed, with their number. */
+"Upload_CouldNot" = "无法上传（%1$@）";
+
+/* Phone apps, upload sheet: heading over the tracks that are in rpm cloud, with their number. */
+"Upload_DoneCount" = "已完成（%1$@）";
+
+/* Phone apps, upload sheet: state of a track that was uploaded. The other state is Web_ImportAlreadyThere. */
+"Upload_Uploaded" = "已上传";
+
+/* Phone apps, upload sheet when the upload finished: tracks that were not uploaded because rpm cloud held them. */
+"Upload_KnownCount" = "%1$@ 首已在你的收藏中。";
+
+/* Phone apps, upload sheet: Upload_KnownCount for one track. */
+"Upload_KnownCountOne" = "1 首已在你的收藏中。";
+
+/* Phone apps, upload sheet: a reason for failing and the number of tracks, for example 'Audio could not be read (7)'. */
+"Upload_ReasonCount" = "%1$@（%2$@）";
+
+/* Phone apps, upload sheet: after the first titles of a group of failed tracks. */
+"Upload_AndMore" = "以及另外 %1$@ 首";
+
+/* Phone apps, upload sheet: line under the Cloud_FailChannels group. */
+"Upload_ChannelsLine" = "rpm 无法转换这些文件的声道布局。";
+
+/* Phone apps, upload sheet: line under a group of failed tracks that can be tried again, above Rpm_Library_Retry. */
+"Upload_TryAgainLine" = "可以重试这些曲目。";
+
+/* Phone apps, upload sheet when the upload finished: key that closes the sheet and opens the collection. */
+"Upload_ShowInCollection" = "在收藏中显示";
+
+/* Phone apps, upload sheet when rpm cloud storage is full: tracks not uploaded yet. */
+"Upload_WaitingCount" = "%1$@ 首曲目正在等待。";
+
+/* Phone apps, upload sheet: Upload_WaitingCount for one track. */
+"Upload_WaitingCountOne" = "1 首曲目正在等待。";
+
+/* Phone apps, upload sheet when rpm cloud storage is full: line on the supporter card under Supporter_PerkStorageRange. Prices include VAT, as Supporter_PriceFrom. */
+"Upload_SupporterStorage" = "支持者可以选择存储空间，每月 €5 / $5 起享 100 GB。有空间后上传会立即继续。";
+
+/* Phone apps, upload sheet when rpm cloud storage is full: key that opens the supporter sheet. */
+"Upload_GetMoreStorage" = "获取更多存储空间";
+
+/* Phone apps, upload sheet when rpm cloud storage is full: key that opens the picker with the waiting tracks ticked. */
+"Upload_ChooseWhat" = "选择要上传的内容";
+
+/* Phone apps, new-music card: title. New tracks are songs on the phone that are not in rpm cloud and that rpm has not asked about. */
+"Upload_NewTracks" = "此手机上有 %1$@ 首新曲目";
+
+/* Phone apps, new-music card: Upload_NewTracks for one track. */
+"Upload_NewTracksOne" = "此手机上有 1 首新曲目";
+
+/* Phone apps, new-music card: line under the title when the new tracks are from one album. {0} album, {1} artist, {2} size. */
+"Upload_NewOneAlbum" = "%1$@，%2$@（%3$@）";
+
+/* Phone apps, new-music card: line under the title. {0} first album, {1} its artist, {2} other albums, {3} size. */
+"Upload_NewMoreAlbums" = "%1$@，%2$@ 以及另外 %3$@ 张专辑（%4$@）";
+
+/* Phone apps, new-music card: Upload_NewMoreAlbums with one other album. {0} first album, {1} its artist, {2} size. */
+"Upload_NewMoreAlbumsOne" = "%1$@，%2$@ 以及另外 1 张专辑（%3$@）";
+
+/* Phone apps: switch on the new-music card and in Settings under rpm cloud. Off by default. */
+"Upload_NewWithoutAsking" = "无需询问即上传新音乐";

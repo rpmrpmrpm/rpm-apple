@@ -9625,3 +9625,234 @@
 
 /* Phone apps: added in parentheses after the name of a playlist uploaded from the phone when rpm cloud already has a playlist with that name, for example 'Road trip (this phone)'. Lowercase, because it follows the name. */
 "Upload_PlaylistLabel" = "este teléfono";
+
+/* Phone apps, welcome: title of the step that offers to upload the music on the phone to rpm cloud. */
+"Upload_SetupTitle" = "Añade tu música";
+
+/* Phone apps, welcome: line under Upload_SetupTitle. */
+"Upload_SetupLine" = "Sube la música de este teléfono a la nube de rpm y se reproducirá en todos tus dispositivos.";
+
+/* Phone apps: the phone's music library as a source to upload from. On the welcome step, the Add music sheet and the upload strip. Never name the platform. */
+"Upload_LibraryTile" = "Música en este teléfono";
+
+/* Phone apps: line under Upload_LibraryTile, saying what the music library holds. */
+"Upload_LibraryTileLine" = "Canciones que compraste y canciones sincronizadas desde un ordenador";
+
+/* Phone apps: on Upload_LibraryTile before the person has allowed access to the music library. */
+"Upload_LibraryAccess" = "rpm necesita acceso a tu biblioteca de música para ver qué se puede subir.";
+
+/* Phone apps: key on Upload_LibraryTile that asks the system for access to the music library, or opens the app's settings when access was refused. */
+"Upload_AllowAccess" = "Permitir acceso";
+
+/* Phone apps: tracks that can be uploaded and their size, on the welcome step and in the picker's footer. {0} is the number of tracks, {1} a size such as 6.2 GB. */
+"Upload_TracksSize" = "%1$@ pistas (%2$@)";
+
+/* Phone apps: Upload_TracksSize for one track. {0} is its size. */
+"Upload_TracksSizeOne" = "1 pista (%1$@)";
+
+/* iPhone only: on Upload_LibraryTile, the songs of an Apple Music subscription, which no app can read. */
+"Upload_ProtectedCount" = "%1$@ pistas son de Apple Music y no se pueden subir.";
+
+/* iPhone only: Upload_ProtectedCount for one track. */
+"Upload_ProtectedCountOne" = "1 pista es de Apple Music y no se puede subir.";
+
+/* iPhone only: on Upload_LibraryTile, songs of the person's cloud music library that are not on the phone. 'the Music app' is Apple's Music app. */
+"Upload_NotDownloadedCount" = "%1$@ pistas no están descargadas en este teléfono. Descárgalas en la app Música y rpm te ofrecerá subirlas.";
+
+/* iPhone only: Upload_NotDownloadedCount for one track. */
+"Upload_NotDownloadedCountOne" = "1 pista no está descargada en este teléfono. Descárgala en la app Música y rpm te ofrecerá subirla.";
+
+/* iPhone only: key beside Upload_NotDownloadedCount that opens Apple's Music app. */
+"Upload_OpenMusic" = "Abrir Música";
+
+/* Phone apps: audio files the person picks with the system's file picker, as a source to upload from. Never name the platform. */
+"Upload_FilesTile" = "Otra música en este teléfono";
+
+/* Phone apps: line under Upload_FilesTile. */
+"Upload_FilesTileLine" = "Descargas y otros archivos de audio, por ejemplo de Bandcamp o de una memoria USB";
+
+/* Phone apps, welcome: rpm cloud storage after the picked music is uploaded. {0} and {1} are sizes such as 6.2 GB and 25 GB. */
+"Upload_UsedAfter" = "%1$@ de %2$@ usados después de esta subida";
+
+/* Phone apps, welcome: line above the upload key. */
+"Upload_ContinuesLine" = "La subida continúa mientras terminas la configuración y cuando sales de la app.";
+
+/* Phone apps, welcome: the primary key that starts the upload. */
+"Upload_UploadCount" = "Subir %1$@ pistas";
+
+/* Phone apps, welcome: Upload_UploadCount for one track. */
+"Upload_UploadCountOne" = "Subir 1 pista";
+
+/* Phone apps: key that starts an upload to rpm cloud, in the picker and on the new-music card. */
+"Upload_Upload" = "Subir";
+
+/* Phone apps, upload picker: key that ticks everything in the list shown. A press, not a sentence. */
+"Upload_PickAll" = "Todo";
+
+/* Phone apps, welcome, last step: line under the title while the person's first song is still being uploaded. */
+"Upload_SpinWaitingLine" = "Tu primera canción va camino de la nube de rpm. Cuando llegue, pulsa reproducir y te mostraremos el reproductor mientras suena.";
+
+/* Phone apps, welcome, last step: under the progress ring where the cover shows once the song is in. */
+"Upload_SpinWaitingCover" = "Tu primera canción está casi lista";
+
+/* Phone apps: title of the Add music sheet, the collection's + key, and the key on the empty collection. */
+"Upload_AddMusic" = "Añadir música";
+
+/* Phone apps, Add music sheet: line under Upload_LibraryTile. */
+"Upload_CanBeUploaded" = "Se pueden subir %1$@ pistas";
+
+/* Phone apps, Add music sheet: Upload_CanBeUploaded for one track. */
+"Upload_CanBeUploadedOne" = "Se puede subir 1 pista";
+
+/* Phone apps, Add music sheet: line pointing to rpm on a computer. */
+"Upload_ComputerLine" = "Para subir una biblioteca entera desde un ordenador, instala rpm allí e inicia sesión con esta cuenta.";
+
+/* Phone apps, Add music sheet: key that opens the rpm website's download page. */
+"Upload_GetForComputer" = "Consigue rpm para tu ordenador";
+
+/* Phone apps, upload picker: tab of the library's albums. */
+"Upload_TabAlbums" = "Álbumes";
+
+/* Phone apps, upload picker: tab of the library's playlists. */
+"Upload_TabPlaylists" = "Listas de reproducción";
+
+/* Phone apps, upload picker: tab of every song. */
+"Upload_TabSongs" = "Canciones";
+
+/* Phone apps: a name and a number of tracks. In the upload picker {0} is an album's artist; on the upload strip it is the source, such as Upload_LibraryTile. */
+"Upload_NameCount" = "%1$@, %2$@ pistas";
+
+/* Phone apps: Upload_NameCount for one track. */
+"Upload_NameCountOne" = "%1$@, 1 pista";
+
+/* iPhone only, upload picker: row that explains the songs that are left out. Shown when both kinds are there; otherwise Upload_ProtectedCount or Upload_NotDownloadedCount. */
+"Upload_CannotCount" = "No se pueden subir %1$@ pistas: %2$@ son de Apple Music y %3$@ no están descargadas en este teléfono.";
+
+/* Phone apps, upload picker footer: albums with every track ticked. */
+"Upload_AlbumsPicked" = "%1$@ álbumes elegidos";
+
+/* Phone apps, upload picker footer: Upload_AlbumsPicked for one album. */
+"Upload_AlbumsPickedOne" = "1 álbum elegido";
+
+/* Phone apps: the empty collection while an upload from the phone runs and no track is in yet. */
+"Upload_Arriving" = "Tu música se está subiendo. Los álbumes aparecen aquí a medida que terminan sus pistas.";
+
+/* Phone apps: the album wall when the person's own collection has no music, above an Add music key. The TV apps keep Rpm_Library_Empty. */
+"Upload_EmptyPhone" = "Aquí no hay nada todavía. Añade música desde este teléfono o sube tu biblioteca desde rpm en tu ordenador.";
+
+/* Phone apps, album wall: second line of an album whose tracks are still being uploaded. {0} uploaded, {1} picked. */
+"Upload_AlbumProgress" = "%1$@ de %2$@ pistas";
+
+/* Phone apps, album wall: Upload_AlbumProgress when one track of the album was picked. */
+"Upload_AlbumProgressOne" = "%1$@ de 1 pista";
+
+/* Phone apps, upload strip: second line while the person has paused the upload. */
+"Upload_TapToContinue" = "Pulsa reproducir para continuar";
+
+/* Phone apps, upload strip: the phone is on mobile data and uploads over mobile data are off. */
+"Upload_WaitingWifi" = "Esperando una red Wi-Fi";
+
+/* Phone apps, upload strip: the phone is offline. */
+"Upload_WaitingNetwork" = "Esperando conexión";
+
+/* Phone apps, upload strip: rpm cloud failed on every try; the upload asks again by itself. */
+"Upload_WaitingService" = "La nube de rpm no responde. La subida continuará cuando responda.";
+
+/* Phone apps, upload strip: the app was opened again and the upload goes on from the track it stopped at. */
+"Upload_Continuing" = "Continuando donde se detuvo";
+
+/* Phone apps, upload strip: first line when the next track does not fit in rpm cloud. */
+"Upload_StorageFullShort" = "El almacenamiento en la nube de rpm está lleno";
+
+/* Phone apps, upload strip: second line when the upload finished and some tracks failed. {0} is the number of tracks. */
+"Upload_FailedTap" = "No se pudieron subir %1$@ pistas. Toca para ver por qué.";
+
+/* Phone apps, upload strip: Upload_FailedTap for one track. */
+"Upload_FailedTapOne" = "No se pudo subir 1 pista. Toca para ver por qué.";
+
+/* Phone apps, upload sheet: sizes sent and to send, and the time left. {0} and {1} are sizes such as 2.1 GB, {2} a time such as 35 minutes. */
+"Upload_SizeLeft" = "%1$@ de %2$@, quedan aproximadamente %3$@";
+
+/* Phone apps, upload sheet: Upload_SizeLeft before the time left is known. {0} and {1} are sizes. */
+"Upload_SizeOf" = "%1$@ de %2$@";
+
+/* Phone apps, upload sheet: key that stops the upload, and the key that confirms it. */
+"Upload_Stop" = "Detener subida";
+
+/* Phone apps, upload sheet: title of the question after Upload_Stop. */
+"Upload_StopAsk" = "¿Detener la subida?";
+
+/* Phone apps, upload sheet: line under Upload_StopAsk. */
+"Upload_StopAskLine" = "Las pistas que ya están en la nube de rpm se quedan allí. Las demás no se suben.";
+
+/* Phone apps: switch in the upload sheet and in Settings under rpm cloud. Off by default. */
+"Upload_MobileData" = "Subir con datos móviles";
+
+/* Phone apps: line under Upload_MobileData while it is off. */
+"Upload_MobileDataOff" = "Desactivado: la subida espera a una red Wi-Fi.";
+
+/* Phone apps, upload sheet: heading over the track being uploaded. */
+"Upload_Now" = "Ahora";
+
+/* Phone apps, upload sheet: heading over the tracks that failed, with their number. */
+"Upload_CouldNot" = "No se pudieron subir (%1$@)";
+
+/* Phone apps, upload sheet: heading over the tracks that are in rpm cloud, with their number. */
+"Upload_DoneCount" = "Listo (%1$@)";
+
+/* Phone apps, upload sheet: state of a track that was uploaded. The other state is Web_ImportAlreadyThere. */
+"Upload_Uploaded" = "Subida";
+
+/* Phone apps, upload sheet when the upload finished: tracks that were not uploaded because rpm cloud held them. */
+"Upload_KnownCount" = "%1$@ ya estaban en tu colección.";
+
+/* Phone apps, upload sheet: Upload_KnownCount for one track. */
+"Upload_KnownCountOne" = "1 ya estaba en tu colección.";
+
+/* Phone apps, upload sheet: a reason for failing and the number of tracks, for example 'Audio could not be read (7)'. */
+"Upload_ReasonCount" = "%1$@ (%2$@)";
+
+/* Phone apps, upload sheet: after the first titles of a group of failed tracks. */
+"Upload_AndMore" = "y %1$@ más";
+
+/* Phone apps, upload sheet: line under the Cloud_FailChannels group. */
+"Upload_ChannelsLine" = "rpm no puede convertir la disposición de canales de estos archivos.";
+
+/* Phone apps, upload sheet: line under a group of failed tracks that can be tried again, above Rpm_Library_Retry. */
+"Upload_TryAgainLine" = "Puedes volver a intentarlo con estas.";
+
+/* Phone apps, upload sheet when the upload finished: key that closes the sheet and opens the collection. */
+"Upload_ShowInCollection" = "Mostrar en la colección";
+
+/* Phone apps, upload sheet when rpm cloud storage is full: tracks not uploaded yet. */
+"Upload_WaitingCount" = "%1$@ pistas están en espera.";
+
+/* Phone apps, upload sheet: Upload_WaitingCount for one track. */
+"Upload_WaitingCountOne" = "1 pista está en espera.";
+
+/* Phone apps, upload sheet when rpm cloud storage is full: line on the supporter card under Supporter_PerkStorageRange. Prices include VAT, as Supporter_PriceFrom. */
+"Upload_SupporterStorage" = "Los colaboradores eligen su almacenamiento, desde 100 GB por 5 € / 5 $ al mes. La subida continúa en cuanto haya espacio.";
+
+/* Phone apps, upload sheet when rpm cloud storage is full: key that opens the supporter sheet. */
+"Upload_GetMoreStorage" = "Conseguir más almacenamiento";
+
+/* Phone apps, upload sheet when rpm cloud storage is full: key that opens the picker with the waiting tracks ticked. */
+"Upload_ChooseWhat" = "Elegir qué subir";
+
+/* Phone apps, new-music card: title. New tracks are songs on the phone that are not in rpm cloud and that rpm has not asked about. */
+"Upload_NewTracks" = "%1$@ pistas nuevas en este teléfono";
+
+/* Phone apps, new-music card: Upload_NewTracks for one track. */
+"Upload_NewTracksOne" = "1 pista nueva en este teléfono";
+
+/* Phone apps, new-music card: line under the title when the new tracks are from one album. {0} album, {1} artist, {2} size. */
+"Upload_NewOneAlbum" = "%1$@, %2$@ (%3$@)";
+
+/* Phone apps, new-music card: line under the title. {0} first album, {1} its artist, {2} other albums, {3} size. */
+"Upload_NewMoreAlbums" = "%1$@, %2$@ y %3$@ álbumes más (%4$@)";
+
+/* Phone apps, new-music card: Upload_NewMoreAlbums with one other album. {0} first album, {1} its artist, {2} size. */
+"Upload_NewMoreAlbumsOne" = "%1$@, %2$@ y 1 álbum más (%3$@)";
+
+/* Phone apps: switch on the new-music card and in Settings under rpm cloud. Off by default. */
+"Upload_NewWithoutAsking" = "Subir música nueva sin preguntar";
