@@ -84,6 +84,9 @@ struct RootView: View {
     /// receives it. See `footRoom` and ``PageFoot``.
     @State private var chrome: CGFloat = 0
 
+    /// Whether the new-music card shows on the chrome. The pages are dimmed under it.
+    @State private var newMusicShown = false
+
     /// The tab that is shown. The app opens on Home because it is the one screen that is about
     /// this listener and not about the way the collection is organised.
     ///
@@ -1191,6 +1194,18 @@ struct RootView: View {
             }
         }
         .onPreferenceChange(ShellWidth.self) { pageWidth = $0 }
+        // The pages are dimmed under the new-music card, and take no tap until it is answered. Before
+        // the inset of the chrome, so the dimming ends where the chrome begins.
+        .overlay {
+            if newMusicShown {
+                Color.black.opacity(0.25)
+                    .ignoresSafeArea(.container, edges: [.top, .horizontal])
+                    .contentShape(Rectangle())
+                    .accessibilityHidden(true)
+                    .transition(.opacity)
+            }
+        }
+        .animation(.easeOut(duration: 0.25), value: newMusicShown)
         // `spacing: 0`, because the default spacing is eight points. With it, the content of the
         // pages that the shell's inset reaches would end eight points above the bar. That shows a
         // band of background over the bar on every screen outside a navigation stack.
@@ -1217,6 +1232,7 @@ struct RootView: View {
                 }
         }
         .onPreferenceChange(ChromeHeight.self) { chrome = $0 }
+        .onPreferenceChange(NewMusicShown.self) { newMusicShown = $0 }
         // On its side, the tabs stand in a rail at the leading edge, over the pages, which keep
         // clear of it. See ``SideLayout``.
         .tabRail(pagesSideways, showing: Binding(get: { tab }, set: { tab = $0 }),
@@ -1356,12 +1372,22 @@ struct RootView: View {
                   onClose: { playing.putAway() })
     }
 
+    /// "Upload new music without asking", on the new-music card and in Settings.
+    private var withoutAsking: Binding<Bool> {
+        Binding(get: { model.uploadsWithoutAsking }, set: { model.uploadsWithoutAsking = $0 })
+    }
+
     /// The mini player and the tab bar. Built in a view of its own, because it reads the record
     /// that plays.
     private var chromeBar: some View {
         RPMChrome(player: model.player, art: model.playingArt,
                   showing: Binding(get: { tab }, set: { tab = $0 }),
                   upload: model.uploads,
+                  newMusic: model.newMusic.isEmpty ? nil
+                      : NewMusicOffer(music: model.phoneMusic, items: model.newMusic,
+                                      upload: { await model.uploadNewMusic() },
+                                      notNow: { model.notNow() },
+                                      withoutAsking: withoutAsking),
                   onAgain: { backToFirstPage(of: $0) },
                   onOpen: { playing.raise() },
                   onUpload: { showingUpload = true })
@@ -1758,6 +1784,7 @@ struct RootView: View {
         SettingsPage(name: model.who?.displayName ?? "",
                     email: model.who?.email ?? "",
                     quota: model.quota,
+                    upload: model.uploads.map { SettingsUpload(centre: $0, withoutAsking: withoutAsking) },
                     onWifi: Binding(get: { model.prefs.rateOnWifi },
                                     set: { model.prefs.rateOnWifi = $0
                                            model.settleTheRate() }),

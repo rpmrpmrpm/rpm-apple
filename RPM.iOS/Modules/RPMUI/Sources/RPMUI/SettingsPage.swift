@@ -2,6 +2,7 @@ import SwiftUI
 import RPMKit
 import RPMArt
 import RPMAudio
+import RPMUpload
 
 /// The parts of the settings page, one tab each in the row under its header.
 public enum SettingsSection: String, CaseIterable, Sendable, PageTab {
@@ -62,6 +63,8 @@ public struct SettingsPage: View {
     private let name: String
     private let email: String
     private let quota: CloudQuota?
+    /// The upload's switches under rpm cloud, or nil while there is no upload (no account).
+    private let upload: SettingsUpload?
     private let onWifi: Binding<Int>
     private let onCellular: Binding<Int>
 
@@ -136,7 +139,10 @@ public struct SettingsPage: View {
     /// it here changes the whole app and not only this card. See ``VinylGround``.
     @AppStorage(Backdrop.key) private var backdropId = ""
 
+    /// - Parameter upload: the upload's switches. There is no default: a page built without them would
+    ///   hide them from an account that uploads.
     public init(name: String, email: String, quota: CloudQuota?,
+                upload: SettingsUpload?,
                 onWifi: Binding<Int>, onCellular: Binding<Int>, onDownload: Binding<Int>,
                 levelling: Binding<NormalizeMode>,
                 levelsClassical: Binding<Bool>,
@@ -160,6 +166,7 @@ public struct SettingsPage: View {
         self.name = name
         self.email = email
         self.quota = quota
+        self.upload = upload
         self.onWifi = onWifi
         self.onCellular = onCellular
         self.onDownload = onDownload
@@ -384,6 +391,11 @@ public struct SettingsPage: View {
                 Text(Loc.get("Rpm_Profile_QuotaUnknown"))
                     .font(RPMFont.display(13))
                     .foregroundStyle(RPMInk.white(0x88 / 255))
+            }
+
+            if let upload {
+                MobileDataSwitch(centre: upload.centre)
+                profileSwitch(Loc.get("Upload_NewWithoutAsking"), upload.withoutAsking)
             }
         }
     }

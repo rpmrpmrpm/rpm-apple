@@ -226,9 +226,26 @@ actor UploadCovers {
                                                           forProperty: MPMediaItemPropertyPersistentID))
         let pixels = CGSize(width: edge * 3, height: edge * 3)
         guard let image = query.items?.first?.artwork?.image(at: pixels) else { return nil }
-        kept[trackId] = image
-        order.append(trackId)
-        if order.count > Self.most { kept[order.removeFirst()] = nil }
+        keep(image, as: trackId)
         return image
+    }
+
+    /// The artwork of an album of the music library, by its persistent id, for the new-music card.
+    func albumImage(for albumID: UInt64, edge: CGFloat) -> UIImage? {
+        let key = "album:\(albumID)"
+        if let image = kept[key] { return image }
+        let query = MPMediaQuery.songs()
+        query.addFilterPredicate(MPMediaPropertyPredicate(value: NSNumber(value: albumID),
+                                                          forProperty: MPMediaItemPropertyAlbumPersistentID))
+        let pixels = CGSize(width: edge * 3, height: edge * 3)
+        guard let image = query.items?.lazy.compactMap({ $0.artwork?.image(at: pixels) }).first else { return nil }
+        keep(image, as: key)
+        return image
+    }
+
+    private func keep(_ image: UIImage, as key: String) {
+        kept[key] = image
+        order.append(key)
+        if order.count > Self.most { kept[order.removeFirst()] = nil }
     }
 }

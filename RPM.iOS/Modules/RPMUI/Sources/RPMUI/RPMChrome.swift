@@ -18,6 +18,8 @@ public struct RPMChrome: View {
     /// The upload of the signed-in account, nil while no account is signed in.
     private let upload: UploadCentre?
     private let onUpload: () -> Void
+    /// New songs on the phone to offer for upload, or nil while there are none.
+    private let newMusic: NewMusicOffer?
 
     @Binding private var showing: RPMTab
 
@@ -28,8 +30,11 @@ public struct RPMChrome: View {
     ///   - upload: the upload, or nil while no account is signed in. There is no default: a chrome
     ///     built without it would hide a running upload.
     ///   - onUpload: opens the upload sheet.
+    ///   - newMusic: the card that offers new songs on the phone, or nil while there are none. There is
+    ///     no default, for the same reason.
     public init(player: Player, art: CoverArt?, showing: Binding<RPMTab>,
                 upload: UploadCentre?,
+                newMusic: NewMusicOffer?,
                 onAgain: @escaping (RPMTab) -> Void,
                 onOpen: @escaping () -> Void,
                 onUpload: @escaping () -> Void) {
@@ -37,6 +42,7 @@ public struct RPMChrome: View {
         self.art = art
         self._showing = showing
         self.upload = upload
+        self.newMusic = newMusic
         self.onAgain = onAgain
         self.onOpen = onOpen
         self.onUpload = onUpload
@@ -47,8 +53,10 @@ public struct RPMChrome: View {
     @Environment(\.sideLayout) private var sideways
 
     public var body: some View {
-        VStack(spacing: 8) {
-            if MiniPlayer.hasSomethingToSay(player) {
+        let playing = MiniPlayer.hasSomethingToSay(player)
+
+        return VStack(spacing: 8) {
+            if playing {
                 MiniPlayer(player: player, art: art, onOpen: onOpen)
                     .rpmGlass(Capsule())
                     .coachTarget(.miniPlayer)
@@ -69,6 +77,15 @@ public struct RPMChrome: View {
 
             if !sideways {
                 RPMTabBar(showing: $showing, onAgain: onAgain)
+            }
+        }
+        // The new-music card stands 8 points above the strip or the mini player, and above the
+        // upload's ring while it shows. It is drawn over the page and takes no height, as the ring.
+        .overlay(alignment: .top) {
+            if let newMusic {
+                NewMusicCardView(offer: newMusic, ring: playing ? upload : nil)
+                    .frame(maxWidth: sideways ? SideLayout.miniMost : .infinity)
+                    .alignmentGuide(.top) { $0[.bottom] + 8 }
             }
         }
         .frame(maxWidth: .infinity)
