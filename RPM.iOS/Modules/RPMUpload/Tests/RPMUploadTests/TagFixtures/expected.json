@@ -1,0 +1,90 @@
+{
+  "files": {
+    "id3v23.mp3": {
+      "Advisory": 1,
+      "Album": "Corpus (Disc 2)",
+      "AlbumArtist": "Various Artists",
+      "Artist": "Björk",
+      "Composers": "Satie",
+      "DiscCount": 2,
+      "DiscNumber": 2,
+      "Genre": "Electronic",
+      "MusicBrainzReleaseId": "1b7d1a4c-1f5e-4c3a-9d3c-5f2a1e0b9c11",
+      "RpmId": "0f8fad5b-d9cb-469f-a165-70867728950e",
+      "Title": "Jóga",
+      "TrackCount": 12,
+      "TrackNumber": 3,
+      "Year": 2019
+    },
+    "id3v24.mp3": {
+      "Advisory": 1,
+      "Album": "Corpus (Disc 2)",
+      "AlbumArtist": "Various Artists",
+      "Artist": "Björk",
+      "Composers": "Satie",
+      "DiscCount": 2,
+      "DiscNumber": 2,
+      "Genre": "Electronic",
+      "MusicBrainzReleaseId": "1b7d1a4c-1f5e-4c3a-9d3c-5f2a1e0b9c11",
+      "RpmId": "0f8fad5b-d9cb-469f-a165-70867728950e",
+      "Title": "Jóga",
+      "TrackCount": 12,
+      "TrackNumber": 3,
+      "Year": 2019
+    },
+    "itunes.m4a": {
+      "Advisory": 1,
+      "Album": "Corpus (Disc 2)",
+      "AlbumArtist": "Various Artists",
+      "Artist": "Björk",
+      "Composers": "Satie",
+      "DiscCount": 2,
+      "DiscNumber": 2,
+      "Genre": "Electronic",
+      "Title": "Jóga",
+      "TrackCount": 12,
+      "TrackNumber": 3,
+      "Year": 2019
+    },
+    "totals.flac": {
+      "DiscCount": 2,
+      "DiscNumber": 1,
+      "Title": "Totals",
+      "TrackCount": 12,
+      "TrackNumber": 3
+    },
+    "vorbis.flac": {
+      "Advisory": 1,
+      "Album": "Corpus (Disc 2)",
+      "AlbumArtist": "Various Artists",
+      "Artist": "Björk",
+      "Composers": "Satie",
+      "DiscCount": 2,
+      "DiscNumber": 2,
+      "Genre": "Electronic",
+      "MusicBrainzReleaseId": "1b7d1a4c-1f5e-4c3a-9d3c-5f2a1e0b9c11",
+      "RpmId": "0f8fad5b-d9cb-469f-a165-70867728950e",
+      "Title": "Jóga",
+      "TrackCount": 12,
+      "TrackNumber": 3,
+      "Year": 2019
+    },
+    "vorbis.ogg": {
+      "Advisory": 1,
+      "Album": "Corpus (Disc 2)",
+      "AlbumArtist": "Various Artists",
+      "Artist": "Björk",
+      "Composers": "Satie",
+      "DiscCount": 2,
+      "DiscNumber": 2,
+      "Genre": "Electronic",
+      "MusicBrainzReleaseId": "1b7d1a4c-1f5e-4c3a-9d3c-5f2a1e0b9c11",
+      "RpmId": "0f8fad5b-d9cb-469f-a165-70867728950e",
+      "Title": "Jóga",
+      "TrackCount": 12,
+      "TrackNumber": 3,
+      "Year": 2019
+    }
+  },
+  "generated_by": "rpm/scripts/make_tag_fixtures.py"
+}
