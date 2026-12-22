@@ -6,14 +6,15 @@ import PackageDescription
 // platform by scripts/build-ios-media.sh. A local build in Binary/ is used when it is there, so a change
 // to the C files can be tested before it is released; otherwise the released build is downloaded.
 //
-// Until the first release exists, the release entry below cannot resolve, and a local build is needed.
+// A new release goes under a new tag (media-2, media-3, ...) with the zip that
+// `scripts/build-ios-media.sh --release` writes. Change the URL and the checksum it prints together.
 let localBuild = Context.packageDirectory + "/Binary/RPMMediaC.xcframework"
 let mediaC: Target = FileManager.default.fileExists(atPath: localBuild)
     ? .binaryTarget(name: "RPMMediaC", path: "Binary/RPMMediaC.xcframework")
     : .binaryTarget(
         name: "RPMMediaC",
-        url: "https://github.com/rpmrpmrpm/rpm-apple/releases/download/media-unreleased/RPMMediaC.xcframework.zip",
-        checksum: "0000000000000000000000000000000000000000000000000000000000000000"
+        url: "https://github.com/rpmrpmrpm/rpm-apple/releases/download/media-1/RPMMediaC.xcframework.zip",
+        checksum: "0b2519419f0e6b62762b45e68dcbb0d77b34e0a3fcd195f89cde95ff7a9da6e3"
     )
 
 let package = Package(
