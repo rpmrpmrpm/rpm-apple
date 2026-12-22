@@ -19,6 +19,8 @@ struct IncompleteAnswer: Error, CustomStringConvertible {
 
 extension UploadEngine {
     static let tries = 3
+    /// The waits before the second and the third try.
+    static let pausesBeforeTry: [Duration] = [.seconds(5), .seconds(15)]
     static let headKilobits = 96
     static let headSeconds = 3.0
     static let headRate = -1
@@ -32,9 +34,13 @@ extension UploadEngine {
     /// How many times init is asked again for addresses that expired before they were used.
     static let addressAsks = 3
 
-    /// Uploads one track, with up to three tries. A failure the same bytes would meet again fails the track
-    /// at once. A failure while the network does not allow uploads uses no try: the next checkpoint waits.
-    /// Throws `StorageFull` or `Halted`; every other failure is written to the track.
+    /// Uploads one track, with up to three tries, 5 and then 15 seconds apart. A failure the same bytes
+    /// would meet again fails the track at once. A failure while the network does not allow uploads uses
+    /// no try: the next checkpoint waits. When the last try met a failure of the service, the service is
+    /// asked whether it answers at all: if it does not, the run waits for it and the track gets new tries,
+    /// so an outage or a refused token does not fail track after track. If it answers at once, the
+    /// failure was the track's. Throws `StorageFull` or `Halted`; every other failure is written to the
+    /// track.
     func uploadWithTries(_ id: String) async throws {
         var attempt = 1
         while true {
@@ -58,13 +64,39 @@ extension UploadEngine {
                 // error is not a `CancellationError`.
                 if Task.isCancelled { try haltIfWanted() }
                 let (key, permanent) = Failure.classify(Self.words(of: error))
-                if permanent || attempt >= Self.tries {
-                    change(id) { $0.state = .failed(reason: key, permanent: permanent) }
-                    return
+                if !permanent, attempt < Self.tries {
+                    await waitForChange(upTo: Self.pausesBeforeTry[attempt - 1])
+                    attempt += 1
+                    continue
                 }
-                attempt += 1
+                if !permanent, Self.isService(error), try await serviceWasDown() {
+                    attempt = 1
+                    continue
+                }
+                change(id) { $0.state = .failed(reason: key, permanent: permanent) }
+                return
             }
         }
+    }
+
+    /// Asks the service for the quota until it answers: 5, 10, 20 and then every 60 seconds, or sooner
+    /// when something changes. True when it did not answer at the first ask.
+    private func serviceWasDown() async throws -> Bool {
+        var failures = 0
+        while true {
+            try await checkpoint(betweenTracks: false)
+            do {
+                quota = try await cloud.quota()
+                break
+            } catch {
+                if Task.isCancelled { try haltIfWanted() }
+                phase = .waiting(.service)
+                await waitForChange(upTo: Self.listingDelay(after: failures))
+                failures += 1
+            }
+        }
+        if failures > 0 { phase = .uploading }
+        return failures > 0
     }
 
     private func uploadOne(_ id: String) async throws {
@@ -352,6 +384,24 @@ extension UploadEngine {
             default: return false
             }
         default: return false
+        }
+    }
+
+    /// A failure of the service rather than of the track: no answer, a 5xx, too many requests, a refused
+    /// token, an answer that cannot be read, or a transfer the system ended.
+    static func isService(_ error: any Error) -> Bool {
+        if isNetwork(error) || error is CancellationError { return true }
+        switch error {
+        case let error as RPMError:
+            switch error {
+            case .status, .unauthorized, .decoding: return true
+            case .refused(let status, _): return status == 429
+            default: return false
+            }
+        case TransferError.refused(let status):
+            return status >= 500 || status == 429
+        default:
+            return false
         }
     }
 

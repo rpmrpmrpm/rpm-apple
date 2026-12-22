@@ -459,6 +459,83 @@ private func runEndingWith(_ rig: Rig, atTheEnd: @escaping @Sendable (UploadEngi
     #expect(done(state(rig, "library:1")) != nil)
 }
 
+@Test func waitsBeforeEachNewTry() async throws {
+    let rig = Rig()
+    rig.queue([song(rig, 1)])
+    let refusals = Locked(0)
+    rig.cloud.on.change { $0.beginUpload = { _ in
+        let refused = refusals.change { $0 += 1; return $0 <= 2 }
+        if refused { throw RPMError.refused(status: 400, reason: nil) }
+        return .upload()
+    } }
+
+    await rig.run()
+
+    #expect(done(state(rig, "library:1")) != nil)
+    #expect(rig.sleeps.value == [.seconds(5), .seconds(15)])
+}
+
+@Test func waitsForTheServiceWhenItDoesNotAnswerInsteadOfFailingTheTrack() async throws {
+    let rig = Rig()
+    rig.queue([song(rig, 1)])
+    let engine = rig.engine()
+    let inits = Locked(0)
+    rig.cloud.on.change { $0.beginUpload = { _ in
+        let down = inits.change { $0 += 1; return $0 <= 3 }
+        if down { throw RPMError.status(503) }
+        return .upload()
+    } }
+    // The first ask is the run's own, before the tracks. The next two find the service still down.
+    let asks = Locked(0)
+    let phases = Locked<[UploadSnapshot.Phase]>([])
+    rig.cloud.on.change { $0.quota = {
+        let ask = asks.change { $0 += 1; return $0 }
+        if ask == 2 || ask == 3 { throw RPMError.status(503) }
+        return .room
+    } }
+    let shown = Task {
+        for await snapshot in engine.snapshots where snapshot.phase == .waiting(.service) {
+            phases.change { $0.append(snapshot.phase) }
+            return
+        }
+    }
+
+    await rig.run(engine)
+    shown.cancel()
+
+    #expect(done(state(rig, "library:1")) != nil)
+    #expect(rig.sleeps.value == [.seconds(5), .seconds(15), .seconds(5), .seconds(10)])
+    #expect(phases.value.contains(.waiting(.service)))
+}
+
+@Test func failsATrackTheServiceRefusesWhileItAnswersOtherCalls() async throws {
+    let rig = Rig()
+    rig.queue([song(rig, 1), song(rig, 2)])
+    rig.cloud.on.change { $0.beginUpload = { request in
+        if request.title == "Song 1" { throw RPMError.status(500) }
+        return .upload()
+    } }
+
+    await rig.run()
+
+    #expect(state(rig, "library:1") == .failed(reason: "Cloud_FailUnknown", permanent: false))
+    #expect(done(state(rig, "library:2")) != nil)
+    #expect(rig.sleeps.value == [.seconds(5), .seconds(15)])
+}
+
+@Test func theseFailuresAreTheServicesNotTheTracks() {
+    #expect(UploadEngine.isService(RPMError.status(503)))
+    #expect(UploadEngine.isService(RPMError.unauthorized))
+    #expect(UploadEngine.isService(RPMError.refused(status: 429, reason: nil)))
+    #expect(UploadEngine.isService(TransferError.refused(status: 503)))
+    #expect(UploadEngine.isService(TransferError.interrupted("The request timed out.")))
+    #expect(UploadEngine.isService(URLError(.timedOut)))
+    #expect(UploadEngine.isService(CancellationError()))
+    #expect(!UploadEngine.isService(RPMError.refused(status: 400, reason: nil)))
+    #expect(!UploadEngine.isService(TransferError.refused(status: 403)))
+    #expect(!UploadEngine.isService(IncompleteAnswer(description: "x")))
+}
+
 @Test func aCancellationTheEngineDidNotAskForSpendsATry() async throws {
     let rig = Rig()
     rig.queue([song(rig, 1)])

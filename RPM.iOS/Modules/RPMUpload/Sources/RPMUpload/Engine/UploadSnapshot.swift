@@ -34,6 +34,9 @@ public struct UploadSnapshot: Sendable, Equatable {
         case foreground
         /// What the account holds could not be read. The engine asks again.
         case listing
+        /// rpm cloud did not answer, or answered with a failure of its own, on every try of a track.
+        /// The engine asks again, and the track gets new tries when the service answers.
+        case service
     }
 
     public enum Stage: Sendable, Equatable {
