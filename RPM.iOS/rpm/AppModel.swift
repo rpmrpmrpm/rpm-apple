@@ -510,9 +510,6 @@ final class AppModel {
             self?.passQuotaToUpload()
         }
 
-        // Each read of the phone's music library may find new songs to offer.
-        phoneMusic.onRead = { [weak self] in self?.checkNewMusic() }
-
         // The three records that stand in for an own collection with no music (`StarterTracks`),
         // only while this phone has no upload for the account. With no account known they may stand
         // in, which shows nothing: the own shelf is not read then.
@@ -1076,10 +1073,23 @@ final class AppModel {
         noteSeen(newMusic)
     }
 
+    /// What ``checkNewMusic()`` reads. The root runs the check whenever this changes, so the card does not
+    /// depend on whether the phone's library or the own collection is read first, or on when the welcome
+    /// ends. See ``NewMusicCard/Facts``.
+    var newMusicFacts: NewMusicCard.Facts {
+        NewMusicCard.Facts(account: shelfAccount, mayRead: phoneMusic.access == .granted,
+                           listing: phoneMusic.listing,
+                           listingRead: session.standing == .showing && session.viewing.isOwn
+                               && session.wallStanding == .showing,
+                           welcomeOpen: !FirstRun.shared.welcomed,
+                           ownTracks: session.viewing.isOwn ? session.albums.reduce(0) { $0 + $1.tracks.count } : 0)
+    }
+
     /// Looks for songs on the phone that rpm has not asked about and the account does not hold. Only
     /// while the own collection is on the wall and read, because the songs it holds come from it; and
     /// not while the welcome is open, which asks itself (``NewMusicCard/offer(fresh:listingRead:welcomeOpen:uploadsWithoutAsking:)``).
-    private func checkNewMusic() {
+    /// The root calls it whenever ``newMusicFacts`` changes.
+    func checkNewMusic() {
         guard let shelfAccount, uploads != nil, phoneMusic.access == .granted, let items = phoneMusic.items else {
             newMusic = []
             return

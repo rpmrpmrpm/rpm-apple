@@ -58,3 +58,39 @@ private let others = [item(20, album: 2, title: "Arrival", artist: "ABBA"), item
     #expect(NewMusicCard.offer(fresh: 12, listingRead: true, welcomeOpen: false, uploadsWithoutAsking: true) == .uploadNow)
     #expect(NewMusicCard.offer(fresh: 12, listingRead: true, welcomeOpen: false, uploadsWithoutAsking: false) == .card)
 }
+
+// The check runs again whenever one of its facts changes, whichever arrives last.
+
+private let facts = NewMusicCard.Facts(account: "a", mayRead: true, listing: 1, listingRead: true,
+                                       welcomeOpen: false, ownTracks: 10)
+
+@Test func theCheckRunsAgainWhenTheWallIsReadAfterThePhone() {
+    let before = NewMusicCard.Facts(account: "a", mayRead: true, listing: 1, listingRead: false,
+                                    welcomeOpen: false, ownTracks: 0)
+    #expect(facts != before)
+}
+
+@Test func theCheckRunsAgainWhenTheWelcomeEnds() {
+    let open = NewMusicCard.Facts(account: "a", mayRead: true, listing: 1, listingRead: true,
+                                  welcomeOpen: true, ownTracks: 10)
+    #expect(facts != open)
+}
+
+@Test func theCheckRunsAgainForEachReadOfThePhone() {
+    let next = NewMusicCard.Facts(account: "a", mayRead: true, listing: 2, listingRead: true,
+                                  welcomeOpen: false, ownTracks: 10)
+    #expect(facts != next)
+}
+
+@Test func theCheckRunsAgainWhenTheCollectionChanges() {
+    let more = NewMusicCard.Facts(account: "a", mayRead: true, listing: 1, listingRead: true,
+                                  welcomeOpen: false, ownTracks: 11)
+    #expect(facts != more)
+}
+
+@Test func theCheckRunsAgainWhenAccessOrTheAccountChanges() {
+    #expect(facts != NewMusicCard.Facts(account: "a", mayRead: false, listing: 1, listingRead: true,
+                                        welcomeOpen: false, ownTracks: 10))
+    #expect(facts != NewMusicCard.Facts(account: "b", mayRead: true, listing: 1, listingRead: true,
+                                        welcomeOpen: false, ownTracks: 10))
+}

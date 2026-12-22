@@ -804,6 +804,13 @@ struct RootView: View {
         // The supporter pop-up: the launch is counted once the app shows, and a due launch waits until nothing is over
         // the app. See ``considerNudge()``.
         .task(id: NudgeAsked(showing: model.standing == .showing, idle: nudgeIdle)) { await considerNudge() }
+        // The check for new music on the phone runs whenever what it reads changes. In a view of its own,
+        // because it reads the collection, which changes as tracks land. See ``OwnReads``.
+        .background {
+            OwnReads {
+                Color.clear.onChange(of: model.newMusicFacts, initial: true) { model.checkNewMusic() }
+            }
+        }
         .alert(Loc.get("Crash_PromptTitle"),
                isPresented: Binding(get: { model.diagnostics.asksAboutCrashes }, set: { _ in })) {
             Button(Loc.get("Crash_PromptSend")) { Task { await model.diagnostics.answer(send: true) } }

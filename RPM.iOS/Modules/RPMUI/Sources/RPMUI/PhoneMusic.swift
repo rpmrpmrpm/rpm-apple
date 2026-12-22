@@ -33,9 +33,6 @@ import RPMUpload
     @ObservationIgnored private var listener: Task<Void, Never>?
     @ObservationIgnored private var afterChange: Task<Void, Never>?
 
-    /// Told after each read that answered, for the check for new music. Set once by the app.
-    @ObservationIgnored public var onRead: @MainActor () -> Void = {}
-
     public init() {
         access = Self.currentAccess()
     }
@@ -83,7 +80,6 @@ import RPMUpload
             count = LibraryCensus.count(read)
             unreadable = false
             listing += 1
-            onRead()
         } catch {
             guard asked == reads else { return }
             unreadable = true

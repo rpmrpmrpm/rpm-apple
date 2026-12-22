@@ -19,6 +19,35 @@ public enum NewMusicCard {
         public let covers: [UInt64]
     }
 
+    /// What the app's new-music check reads. The app runs the check again whenever these change, so
+    /// the card does not depend on which of them arrives last: a read of the phone's library, the own
+    /// collection read onto the wall, or the end of the welcome.
+    ///
+    /// "Upload new music without asking" is left out on purpose. Turning it on from the card must not
+    /// upload the card's songs at once; the next check uses it.
+    public struct Facts: Hashable, Sendable {
+        public let account: String?
+        /// Whether the music library may be read.
+        public let mayRead: Bool
+        /// Raised by each read of the phone's library that answered (`PhoneMusic.listing`).
+        public let listing: Int
+        /// Whether the own collection is on the wall and read.
+        public let listingRead: Bool
+        public let welcomeOpen: Bool
+        /// The number of tracks in the own collection. The songs the account holds come from it.
+        public let ownTracks: Int
+
+        public init(account: String?, mayRead: Bool, listing: Int, listingRead: Bool, welcomeOpen: Bool,
+                    ownTracks: Int) {
+            self.account = account
+            self.mayRead = mayRead
+            self.listing = listing
+            self.listingRead = listingRead
+            self.welcomeOpen = welcomeOpen
+            self.ownTracks = ownTracks
+        }
+    }
+
     /// Whether to offer `fresh` new songs. Nothing is offered while the own listing has not been read,
     /// because every song would look new, nor while the welcome is open, which asks itself.
     public static func offer(fresh: Int, listingRead: Bool, welcomeOpen: Bool, uploadsWithoutAsking: Bool) -> Offer {
