@@ -9818,6 +9818,9 @@
 /* Phone apps, upload sheet: heading over the tracks that are in rpm cloud, with their number. */
 "Upload_DoneCount" = "Terminé (%1$@)";
 
+/* Phone apps, upload sheet: heading over the tracks that are still to be uploaded, with their number. */
+"Upload_WaitingHeading" = "En attente (%1$@)";
+
 /* Phone apps, upload sheet: state of a track that was uploaded. The other state is Web_ImportAlreadyThere. */
 "Upload_Uploaded" = "Envoyée";
 

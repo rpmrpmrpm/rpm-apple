@@ -12,11 +12,16 @@ public struct NewMusic: Sendable {
         file = UploadStore.file(account: account, in: folder, suffix: ".seen.json")
     }
 
-    /// The readable songs that rpm has not asked about and that the account does not hold already.
-    public func fresh(in items: [LibraryItem], holdings: Holdings) -> [LibraryItem] {
+    /// The readable songs that rpm has not asked about and that the account does not hold already. A
+    /// song is held when `holdings` has the same song, or when `held` has its album with its title, the
+    /// rule the picker uses for "Already in your collection". The second rule also covers copies in the
+    /// cloud that have no duration to compare.
+    public func fresh(in items: [LibraryItem], holdings: Holdings, held: HeldAlbums) -> [LibraryItem] {
         let seen = read()
         return items.filter { item in
             guard item.isReadable, !seen.contains(item.persistentID) else { return false }
+            guard !held.holds(albumArtist: item.facts.albumArtist, artist: item.facts.artist,
+                              album: item.facts.album, titles: [item.facts.title]) else { return false }
             let title = ExplicitMark.split(item.facts.title).title
             return holdings.sameSong(title: title, artist: item.facts.artist, album: item.facts.album,
                                      duration: item.facts.duration, track: item.facts.trackNumber,

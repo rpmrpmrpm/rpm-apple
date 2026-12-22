@@ -21,7 +21,7 @@ public struct UploadStrip: View {
     }
 
     public var body: some View {
-        if let face = StripFace.of(centre.snapshot) {
+        if let face = centre.face {
             VStack(spacing: MiniPlayer.barGap) {
                 row(face)
                     .padding(.leading, MiniPlayer.sleeveInset)
@@ -114,7 +114,7 @@ public struct UploadRing: View {
     }
 
     public var body: some View {
-        if let face = StripFace.of(centre.snapshot) {
+        if let face = centre.face {
             Button(action: open) {
                 ZStack {
                     Circle()
@@ -167,6 +167,8 @@ struct UploadSleeve: View {
     let edge: CGFloat
 
     @State private var cover: UIImage?
+    /// When the cover on the sleeve was put there, for ``StripFace/coverHold``.
+    @State private var shownAt: ContinuousClock.Instant?
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: CoverCorner.radius(edge), style: .continuous)
@@ -195,9 +197,17 @@ struct UploadSleeve: View {
         .task(id: sleeve) {
             guard case .cover(let trackId) = sleeve else {
                 cover = nil
+                shownAt = nil
                 return
             }
-            cover = await UploadCovers.shared.image(for: trackId, edge: edge)
+            // The cover on the sleeve stays until the next one is read. A sleeve that changes again
+            // before then cancels this task, so only the newest cover is shown.
+            try? await Task.sleep(for: StripFace.coverWait(shownAt: shownAt, now: .now))
+            guard !Task.isCancelled else { return }
+            let image = await UploadCovers.shared.image(for: trackId, edge: edge)
+            guard !Task.isCancelled else { return }
+            cover = image
+            shownAt = .now
         }
     }
 

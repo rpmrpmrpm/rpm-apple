@@ -10,10 +10,22 @@ public enum SheetText {
 
     /// "2.1 GB of 6.2 GB, about 35 minutes left", or "2.1 GB of 6.2 GB" while there is no rate.
     public static func sizes(_ s: UploadSnapshot, secondsLeft: Double?) -> String {
-        let done = SizeText.of(s.sentBytes)
-        let total = SizeText.of(s.sentBytes + s.bytesLeft)
+        let done = SizeText.of(s.pickSentBytes)
+        let total = SizeText.of(s.pickSentBytes + s.bytesLeft)
         guard let secondsLeft else { return Loc.get("Upload_SizeOf", done, total) }
         return Loc.get("Upload_SizeLeft", done, total, time(secondsLeft))
+    }
+
+    /// Why nothing is sent while the upload runs, or nil while it sends or the keys say it already
+    /// (paused by the person). Shown at once, so a Resume shows that it was taken.
+    public static func status(_ s: UploadSnapshot) -> String? {
+        switch s.phase {
+        case .checking: Loc.get("CloudChip_SummaryPreparingUpload")
+        case .waiting(.wifi): Loc.get("Upload_WaitingWifi")
+        case .waiting(.network): Loc.get("Upload_WaitingNetwork")
+        case .waiting(.listing), .waiting(.service): Loc.get("Upload_WaitingService")
+        case .idle, .uploading, .paused, .waiting(.foreground), .storageFull, .finished: nil
+        }
     }
 
     /// The storage that a full store shows: the upload's quota, else the account's. The upload's is

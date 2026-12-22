@@ -1099,7 +1099,7 @@ final class AppModel {
         let own = session.albums.flatMap(\.tracks).filter { !StarterTracks.isStarter($0.rpmId) }
         let fresh = listingRead
             ? NewMusic(folder: URL.applicationSupportDirectory, account: shelfAccount)
-                .fresh(in: items, holdings: Holdings(tracks: own))
+                .fresh(in: items, holdings: Holdings(tracks: own), held: HeldAlbums(session.albums))
             : []
         switch NewMusicCard.offer(fresh: fresh.count, listingRead: listingRead,
                                   welcomeOpen: !FirstRun.shared.welcomed,

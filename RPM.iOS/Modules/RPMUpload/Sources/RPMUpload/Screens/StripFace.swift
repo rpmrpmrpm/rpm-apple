@@ -56,14 +56,26 @@ public struct StripFace: Equatable, Sendable {
     /// How long a strip that finished without problems stays before it leaves by itself.
     public static let leaveAfter: Duration = .seconds(4)
 
-    /// The strip of a snapshot, or nil when the pick has no track and no strip shows.
-    public static func of(_ s: UploadSnapshot) -> StripFace? {
+    /// How long a cover stays on the sleeve at least. Tracks the account holds already pass in a
+    /// moment, and their covers would flash past.
+    public static let coverHold: Duration = .seconds(1)
+
+    /// How long the sleeve waits before it shows the next cover, given when it showed the last one.
+    public static func coverWait(shownAt: ContinuousClock.Instant?, now: ContinuousClock.Instant) -> Duration {
+        guard let shownAt else { return .zero }
+        return max(.zero, coverHold - (now - shownAt))
+    }
+
+    /// The strip of a snapshot, or nil when the pick has no track and no strip shows. `last` is the
+    /// last track in progress (``StripTrack``), shown while the snapshot has none between two tracks.
+    public static func of(_ s: UploadSnapshot, last: UploadSnapshot.Current?) -> StripFace? {
         guard s.total > 0 else { return nil }
         let counted = count(s)
         let units = ProgressUnits.of(s)
         let fraction = units.total > 0 ? Double(units.completed) / Double(units.total) : 0
-        let cover: Sleeve = s.current.map { .cover(trackId: $0.trackId) } ?? .upload
-        let playing = s.current.map(nowLine) ?? source(s)
+        let shown = s.current ?? last
+        let cover: Sleeve = shown.map { .cover(trackId: $0.trackId) } ?? .upload
+        let playing = shown.map(nowLine) ?? source(s)
 
         switch s.phase {
         case .idle, .checking:
@@ -121,6 +133,24 @@ public struct StripFace: Equatable, Sendable {
     /// "Dancing Queen, ABBA", or what of it is known.
     fileprivate static func nowLine(_ current: UploadSnapshot.Current) -> String {
         [current.title, current.artist].compactMap { $0?.isEmpty == false ? $0 : nil }.joined(separator: ", ")
+    }
+}
+
+/// The last track in progress that the strip shows. Between two tracks the snapshot has no track in
+/// progress for a moment, and the strip keeps this one, so its cover does not change to the upload
+/// glyph and back. It is forgotten when the upload settles, so the next pick does not start with a
+/// track of the last one.
+public struct StripTrack: Sendable, Equatable {
+    public private(set) var last: UploadSnapshot.Current?
+
+    public init() {}
+
+    public mutating func saw(_ s: UploadSnapshot) {
+        if let current = s.current {
+            last = current
+        } else if s.total == 0 || ProgressUnits.settled(s.phase) {
+            last = nil
+        }
     }
 }
 

@@ -6,8 +6,8 @@ import RPMKit
 // The texts of the upload sheet.
 
 private func snapshot(sent: Int64, left: Int64, failed: [UploadSnapshot.Failed] = []) -> UploadSnapshot {
-    UploadSnapshot(phase: .uploading, total: 10, uploaded: 4, known: 0, failed: failed, current: nil, sentBytes: sent,
-                   bytesLeft: left, quota: nil, continuing: false, overMobileData: false, source: .library)
+    UploadSnapshot(phase: .uploading, total: 10, uploaded: 4, known: 0, failed: failed, current: nil, sentBytes: 0,
+                   pickSentBytes: sent, bytesLeft: left, quota: nil, continuing: false, overMobileData: false, source: .library)
 }
 
 private func failed(_ n: Int, _ reason: String, permanent: Bool) -> [UploadSnapshot.Failed] {
@@ -74,7 +74,22 @@ private func failed(_ n: Int, _ reason: String, permanent: Bool) -> [UploadSnaps
 
     #expect(SheetText.storeQuota(s, account: account) == account)
     s = UploadSnapshot(phase: .storageFull, total: 10, uploaded: 4, known: 0, failed: [], current: nil, sentBytes: 0,
-                       bytesLeft: 0, quota: upload, continuing: false, overMobileData: false, source: .library)
+                       pickSentBytes: 0, bytesLeft: 0, quota: upload, continuing: false, overMobileData: false, source: .library)
     #expect(SheetText.storeQuota(s, account: account) == upload)
     #expect(SheetText.storeQuota(s, account: nil) == upload)
+}
+
+@Test func theSheetSaysWhyNothingIsSent() {
+    func status(_ phase: UploadSnapshot.Phase) -> String? {
+        SheetText.status(UploadSnapshot(phase: phase, total: 10, uploaded: 4, known: 0, failed: [], current: nil,
+                                        sentBytes: 0, pickSentBytes: 0, bytesLeft: 0, quota: nil, continuing: false,
+                                        overMobileData: false, source: .library))
+    }
+    #expect(status(.checking) == Loc.get("CloudChip_SummaryPreparingUpload"))
+    #expect(status(.waiting(.wifi)) == Loc.get("Upload_WaitingWifi"))
+    #expect(status(.waiting(.network)) == Loc.get("Upload_WaitingNetwork"))
+    #expect(status(.waiting(.listing)) == Loc.get("Upload_WaitingService"))
+    #expect(status(.waiting(.service)) == Loc.get("Upload_WaitingService"))
+    #expect(status(.uploading) == nil)
+    #expect(status(.paused(.person)) == nil)
 }

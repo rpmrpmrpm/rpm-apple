@@ -113,6 +113,10 @@ public struct UploadSnapshot: Sendable, Equatable {
     public let current: Current?
     /// The audio sent in this run, for the time-left estimate.
     public let sentBytes: Int64
+    /// The audio of the pick sent so far, for the sizes the sheet shows: the estimated audio of the
+    /// tracks that were uploaded, and the part of the current track already sent. Unlike `sentBytes` it
+    /// does not start again at 0 with a new run.
+    public let pickSentBytes: Int64
     /// An estimate of the audio still to send for the waiting tracks.
     public let bytesLeft: Int64
     public let quota: CloudQuota?
@@ -124,11 +128,11 @@ public struct UploadSnapshot: Sendable, Equatable {
 
     /// No upload: what the screens show before the engine's first snapshot.
     public static let idle = UploadSnapshot(phase: .idle, total: 0, uploaded: 0, known: 0, failed: [], current: nil,
-                                            sentBytes: 0, bytesLeft: 0, quota: nil, continuing: false,
+                                            sentBytes: 0, pickSentBytes: 0, bytesLeft: 0, quota: nil, continuing: false,
                                             overMobileData: false, source: .none)
 
     public init(phase: Phase, total: Int, uploaded: Int, known: Int, failed: [Failed], current: Current?,
-                sentBytes: Int64, bytesLeft: Int64, quota: CloudQuota?, continuing: Bool, overMobileData: Bool,
+                sentBytes: Int64, pickSentBytes: Int64, bytesLeft: Int64, quota: CloudQuota?, continuing: Bool, overMobileData: Bool,
                 source: Source) {
         self.phase = phase
         self.total = total
@@ -137,6 +141,7 @@ public struct UploadSnapshot: Sendable, Equatable {
         self.failed = failed
         self.current = current
         self.sentBytes = sentBytes
+        self.pickSentBytes = pickSentBytes
         self.bytesLeft = bytesLeft
         self.quota = quota
         self.continuing = continuing
@@ -154,6 +159,8 @@ public struct UploadSnapshot: Sendable, Equatable {
         var failed: [Failed] = []
         /// The estimated audio of the waiting tracks.
         var waitingBytes: Int64 = 0
+        /// The estimated audio of the tracks that were uploaded.
+        var uploadedBytes: Int64 = 0
         var overMobileData = false
         var source = Source.none
 
@@ -169,7 +176,12 @@ public struct UploadSnapshot: Sendable, Equatable {
                 }
                 switch track.state {
                 case .done(let done):
-                    if done.known { tally.known += 1 } else { tally.uploaded += 1 }
+                    if done.known {
+                        tally.known += 1
+                    } else {
+                        tally.uploaded += 1
+                        tally.uploadedBytes += max(0, track.facts?.estimatedBytes ?? 0)
+                    }
                 case .failed(let reason, let permanent):
                     tally.failed.append(Failed(trackId: track.id, title: track.facts?.title ?? track.name,
                                                reason: reason, permanent: permanent))
@@ -188,7 +200,7 @@ public struct UploadSnapshot: Sendable, Equatable {
                    quota: CloudQuota?, continuing: Bool) -> UploadSnapshot {
         UploadSnapshot(phase: phase, total: tally.total, uploaded: tally.uploaded, known: tally.known,
                        failed: tally.failed, current: current, sentBytes: sentBytes,
-                       bytesLeft: max(0, tally.waitingBytes - inFlight), quota: quota, continuing: continuing,
+                       pickSentBytes: tally.uploadedBytes + inFlight, bytesLeft: max(0, tally.waitingBytes - inFlight), quota: quota, continuing: continuing,
                        overMobileData: tally.overMobileData, source: tally.source)
     }
 }

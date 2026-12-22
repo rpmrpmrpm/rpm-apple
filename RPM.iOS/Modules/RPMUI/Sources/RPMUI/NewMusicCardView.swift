@@ -130,7 +130,7 @@ private struct RingRoom: View {
     let centre: UploadCentre
 
     var body: some View {
-        Color.clear.frame(height: StripFace.of(centre.snapshot) == nil ? 0 : UploadRing.edge + UploadRing.gap)
+        Color.clear.frame(height: centre.face == nil ? 0 : UploadRing.edge + UploadRing.gap)
     }
 }
 

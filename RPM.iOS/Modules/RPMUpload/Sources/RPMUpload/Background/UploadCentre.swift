@@ -23,6 +23,13 @@ import UIKit
     public private(set) var done: [UploadSnapshot.Done] = []
     /// The pick's albums that still have tracks waiting.
     public private(set) var albums: UploadAlbums = .none
+    /// The pick's tracks that still wait, the first ``waitingRowsKept`` of them as rows.
+    public private(set) var waiting: UploadWaiting = .none
+    /// The last track in progress, which the strip keeps between two tracks.
+    private var stripTrack = StripTrack()
+
+    /// What the upload strip shows, or nil when no strip shows.
+    public var face: StripFace? { StripFace.of(snapshot, last: stripTrack.last) }
     /// The time left at the measured rate, nil until there is a rate (``RateMeter``). Measured here and
     /// not in the sheet, so the sheet has it as soon as it opens.
     public private(set) var secondsLeft: Double?
@@ -33,6 +40,10 @@ import UIKit
     /// A `ContinuedUpload` on iOS 26.
     @ObservationIgnored private var continued: AnyObject?
     @ObservationIgnored private var continuedHoldsPermit = false
+    /// A continued task was asked for in this stay on the screen. It is asked for once per stay, so a
+    /// task that the system or the person ends while rpm is on the screen is asked for again only at the
+    /// next return.
+    @ObservationIgnored private var askedThisStay = false
     /// False until the first snapshot, which is where counting starts: tracks done before it did not
     /// land in this launch.
     @ObservationIgnored private var seenFirst = false
@@ -69,9 +80,11 @@ import UIKit
 
     public func sceneBecameActive() {
         active = true
+        askedThisStay = false
         endBackgroundTime()
         let engine = engine
         Task { await engine.setPermit(true) }
+        keepTask(for: snapshot)
     }
 
     public func sceneEnteredBackground() {
@@ -95,6 +108,7 @@ import UIKit
     /// shows the run and not the end of the last one.
     public func upload(_ tracks: [QueuedTrack], playlists: [QueuedPlaylist]) async {
         await engine.add(tracks, playlists: playlists)
+        readRows()
         await askToContinue()
     }
 
@@ -102,6 +116,7 @@ import UIKit
     /// picked. As `upload`, the task is asked for after the engine has them.
     public func choose(_ tracks: [QueuedTrack], playlists: [QueuedPlaylist]) async {
         await engine.choose(tracks, playlists: playlists)
+        readRows()
         await askToContinue()
     }
 
@@ -121,16 +136,31 @@ import UIKit
         await askToContinue()
     }
 
-    /// The system allows a continued processing task only after a direct action by the person.
+    /// Upload, Resume or Choose was pressed: a continued task is asked for, so the upload goes on when
+    /// rpm leaves the screen.
     private func askToContinue() async {
         guard #available(iOS 26, *) else { return }
-        let snapshot = await engine.snapshot()
-        let task = (continued as? ContinuedUpload) ?? ContinuedUpload(
-            engine: engine,
-            permit: { [weak self] holds in self?.continuedPermit(holds) },
-            onExpiry: { [weak self] in self?.continuedExpired() })
+        continuedTask().request(await engine.snapshot())
+    }
+
+    /// While rpm is on the screen and an upload goes on, it has a continued task, so the person presses
+    /// Upload once. This covers a queue that goes on at launch, and a task the system ended while rpm was
+    /// not on the screen. Asked for once per stay on the screen; a task that runs or waits in the
+    /// system's queue is kept.
+    private func keepTask(for snapshot: UploadSnapshot) {
+        guard #available(iOS 26, *), active, !askedThisStay, !ended, ProgressUnits.wantsTask(snapshot) else { return }
+        askedThisStay = true
+        continuedTask().request(snapshot)
+    }
+
+    @available(iOS 26, *)
+    private func continuedTask() -> ContinuedUpload {
+        if let task = continued as? ContinuedUpload { return task }
+        let task = ContinuedUpload(engine: engine,
+                                   permit: { [weak self] holds in self?.continuedPermit(holds) },
+                                   onExpiry: { [weak self] in self?.continuedExpired() })
         continued = task
-        task.request(snapshot)
+        return task
     }
 
     /// Sign-out: the engine stops and nothing more is sent.
@@ -144,7 +174,11 @@ import UIKit
 
     private func saw(_ next: UploadSnapshot) {
         holdBackgroundTime(for: next)
+        keepTask(for: next)
         let before = snapshot
+        var track = stripTrack
+        track.saw(next)
+        if track != stripTrack { stripTrack = track }
         if next != before { snapshot = next }
         meter.note(sent: next.sentBytes, at: .now - origin)
         let left = meter.secondsLeft(next.bytesLeft)
@@ -173,17 +207,23 @@ import UIKit
         }
     }
 
-    /// Reads ``done`` and ``albums`` from the engine. They change only when a track lands, fails or is
-    /// added, not with each snapshot, because the queue can hold thousands of tracks.
+    static let waitingRowsKept = 50
+
+    /// Reads ``done``, ``waiting`` and ``albums`` from the engine. They change only when a track lands
+    /// or fails, or when a pick changes the queue, not with each snapshot, because the queue can hold
+    /// thousands of tracks. A pick picked again can keep the same count, so `upload` and `choose` read
+    /// them too and do not rely on the counts.
     private func readRows() {
         rowsAsked += 1
         let asked = rowsAsked
         let engine = engine
         Task { [weak self] in
             let done = await engine.doneRows()
+            let waiting = await engine.waitingRows(limit: Self.waitingRowsKept)
             let albums = await engine.albums()
             guard let self, self.rowsAsked == asked else { return }
             if self.done != done { self.done = done }
+            if self.waiting != waiting { self.waiting = waiting }
             if self.albums != albums { self.albums = albums }
         }
     }

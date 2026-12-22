@@ -21,8 +21,17 @@ import RPMKit
     /// The system took the time back.
     private let onExpiry: () -> Void
     private var task: BGContinuedProcessingTask?
+    /// A request is being made: the system's queue is read before a request is submitted.
+    private var readingQueue = false
     private var watcher: Task<Void, Never>?
+    private var beat: Task<Void, Never>?
     private var shownCount: (done: Int, total: Int)?
+    private var progress = TaskProgress()
+    private var units: (completed: Int64, total: Int64) = (0, 0)
+
+    /// How often the progress is moved while the units stand still. Below the time after which the
+    /// system takes a task as stalled.
+    private static let beatInterval: Duration = .seconds(10)
 
     init(engine: UploadEngine, permit: @escaping (Bool) -> Void, onExpiry: @escaping () -> Void) {
         self.engine = engine
@@ -30,15 +39,34 @@ import RPMKit
         self.onExpiry = onExpiry
     }
 
-    /// Asks the system for a task. A refusal leaves the upload as it is without one.
+    /// Asks the system for a task, unless one runs or a request waits in the system's queue. A busy
+    /// system queues the request and starts it later. The queue is read from the system each time and
+    /// not kept here, because the system can drop a queued request without telling the app. A refusal
+    /// leaves the upload as it is without one.
     func request(_ snapshot: UploadSnapshot?) {
-        guard task == nil, Self.register() else { return }
+        guard task == nil, !readingQueue, Self.register() else { return }
         Self.asking = self
-        let count = Self.count(snapshot)
-        let request = BGContinuedProcessingTaskRequest(identifier: Self.identifier, title: Loc.get("Upload_BackgroundTitle"),
-                                                       subtitle: Loc.get("Upload_BackgroundCount", count.done, count.total))
-        request.strategy = .fail
-        try? BGTaskScheduler.shared.submit(request)
+        readingQueue = true
+        Task {
+            let queued = await Self.queued()
+            readingQueue = false
+            guard task == nil, !queued else { return }
+            let count = Self.count(snapshot)
+            let request = BGContinuedProcessingTaskRequest(identifier: Self.identifier, title: Loc.get("Upload_BackgroundTitle"),
+                                                           subtitle: Loc.get("Upload_BackgroundCount", count.done, count.total))
+            request.strategy = .queue
+            try? BGTaskScheduler.shared.submit(request)
+        }
+    }
+
+    /// Whether a request for the task waits in the system's queue.
+    private static func queued() async -> Bool {
+        let identifier = identifier
+        return await withCheckedContinuation { (done: CheckedContinuation<Bool, Never>) in
+            BGTaskScheduler.shared.getPendingTaskRequests { requests in
+                done.resume(returning: requests.contains { $0.identifier == identifier })
+            }
+        }
     }
 
     private static func register() -> Bool {
@@ -61,7 +89,10 @@ import RPMKit
         self.task = nil
         watcher?.cancel()
         watcher = nil
+        beat?.cancel()
+        beat = nil
         shownCount = nil
+        progress = TaskProgress()
         task.setTaskCompleted(success: success)
         permit(false)
     }
@@ -83,26 +114,37 @@ import RPMKit
                 self.follow(snapshot)
             }
         }
+        beat = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: Self.beatInterval)
+                guard let self, let task = self.task else { return }
+                Self.show(self.progress.tick(self.units), on: task)
+            }
+        }
     }
 
     private func follow(_ snapshot: UploadSnapshot) {
         guard let task else { return }
-        let units = ProgressUnits.of(snapshot)
-        task.progress.totalUnitCount = units.total
-        task.progress.completedUnitCount = units.completed
+        units = ProgressUnits.of(snapshot)
+        Self.show(progress.shown(units), on: task)
         let count = Self.count(snapshot)
         if shownCount.map({ $0 != count }) ?? true {
             shownCount = count
             task.updateTitle(Loc.get("Upload_BackgroundTitle"), subtitle: Loc.get("Upload_BackgroundCount", count.done, count.total))
         }
         if ProgressUnits.settled(snapshot.phase) {
-            finish(success: snapshot.phase == .finished)
+            finish(success: ProgressUnits.endsWell(snapshot.phase))
         }
     }
 
     private func expired() {
         finish(success: false)
         onExpiry()
+    }
+
+    private static func show(_ shown: TaskProgress.Shown, on task: BGContinuedProcessingTask) {
+        task.progress.totalUnitCount = shown.total
+        task.progress.completedUnitCount = shown.completed
     }
 
     private static func count(_ snapshot: UploadSnapshot?) -> (done: Int, total: Int) {

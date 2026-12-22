@@ -262,3 +262,48 @@ private func foreground(_ rig: Rig) async -> UploadEngine {
 
     #expect(await engine.waitingTracks().isEmpty)
 }
+
+/// The sheet lists what is still to upload, in the order it is sent, and keeps only the first rows of a
+/// large pick.
+@Test func theWaitingRowsAreThePicksWaitingTracksInOrder() async throws {
+    let rig = Rig()
+    rig.queue([song(rig, 1), song(rig, 2), song(rig, 3)])
+    let engine = rig.engine()
+
+    let waiting = await engine.waitingRows(limit: 2)
+
+    #expect(waiting.rows.map(\.trackId) == ["library:1", "library:2"])
+    #expect(waiting.count == 3)
+    #expect(waiting.rows.first == UploadWaiting.Row(trackId: "library:1", title: "Song 1", artist: "ABBA", bytes: 3))
+}
+
+@Test func aPickThatIsThroughHasNoWaitingRows() async throws {
+    let rig = Rig()
+    let engine = await foreground(rig)
+    await pick(engine, [song(rig, 1), song(rig, 2)])
+
+    #expect(await engine.waitingRows(limit: 50) == UploadWaiting(rows: [], count: 0))
+}
+
+/// The track in progress has a row of its own, so the waiting rows leave it out.
+@Test func theTrackInProgressIsNotAmongTheWaitingRows() {
+    let a = UploadWaiting.Row(trackId: "a", title: "A", artist: nil, bytes: 1)
+    let b = UploadWaiting.Row(trackId: "b", title: "B", artist: nil, bytes: 1)
+    let waiting = UploadWaiting(rows: [a, b], count: 5)
+
+    #expect(waiting.without("a") == UploadWaiting(rows: [b], count: 4))
+    #expect(waiting.without(nil) == waiting)
+}
+
+/// A new run (after Pause and Resume, or at a new launch) counts its sent audio from 0. The sheet's sizes
+/// count the audio of the whole pick, so they do not go back to 0 while the track count goes on.
+@Test func theSentAudioOfThePickOutlastsTheRun() async throws {
+    let rig = Rig()
+    let engine = await foreground(rig)
+    await pick(engine, [song(rig, 1), song(rig, 2)])
+
+    let next = await rig.engine().snapshot()
+
+    #expect(next.sentBytes == 0)
+    #expect(next.pickSentBytes == 6)
+}

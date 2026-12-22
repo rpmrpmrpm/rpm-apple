@@ -9,7 +9,7 @@ private func snapshot(uploaded: Int = 0, known: Int = 0, failed: Int = 0, total:
     UploadSnapshot(phase: phase, total: total, uploaded: uploaded, known: known,
                    failed: (0..<failed).map { .init(trackId: "f\($0)", title: nil, reason: "Cloud_FailUnknown", permanent: false) },
                    current: fraction.map { .init(trackId: "c", title: nil, artist: nil, stage: .uploading, fraction: $0) },
-                   sentBytes: 0, bytesLeft: 0, quota: nil, continuing: false, overMobileData: false, source: .library)
+                   sentBytes: 0, pickSentBytes: 0, bytesLeft: 0, quota: nil, continuing: false, overMobileData: false, source: .library)
 }
 
 @Test func progressCountsTracksAndTheCurrentFraction() {
@@ -32,4 +32,48 @@ private func snapshot(uploaded: Int = 0, known: Int = 0, failed: Int = 0, total:
                                          .waiting(.foreground), .waiting(.listing)]
     #expect(settled.allSatisfy(ProgressUnits.settled))
     #expect(!going.contains(where: ProgressUnits.settled))
+}
+
+// The system ends a continued task whose progress appears stalled. A tick in which the units did not
+// move still moves what the system is shown.
+
+@Test func aTickWithoutMovementStillMovesTheProgress() {
+    var progress = TaskProgress()
+    let units = ProgressUnits.of(snapshot(uploaded: 1))
+    #expect(progress.tick(units) == TaskProgress.Shown(completed: 1000, total: 10000))
+    #expect(progress.tick(units) == TaskProgress.Shown(completed: 1001, total: 10001))
+    #expect(progress.tick(units) == TaskProgress.Shown(completed: 1002, total: 10002))
+}
+
+@Test func aTickAfterRealMovementAddsNothing() {
+    var progress = TaskProgress()
+    _ = progress.tick(ProgressUnits.of(snapshot(uploaded: 1)))
+    #expect(progress.tick(ProgressUnits.of(snapshot(uploaded: 1, fraction: 0.5)))
+            == TaskProgress.Shown(completed: 1500, total: 10000))
+}
+
+@Test func theAddedUnitsStayInWhatIsShown() {
+    var progress = TaskProgress()
+    let units = ProgressUnits.of(snapshot(uploaded: 1))
+    _ = progress.tick(units)
+    _ = progress.tick(units)
+    #expect(progress.shown(ProgressUnits.of(snapshot(uploaded: 2))) == TaskProgress.Shown(completed: 2001, total: 10001))
+}
+
+@Test func aTaskIsAskedForWhileAnUploadGoesOnAndNotOnceItSettled() {
+    #expect(ProgressUnits.wantsTask(snapshot(phase: .uploading)))
+    #expect(ProgressUnits.wantsTask(snapshot(phase: .paused(.system))))
+    #expect(ProgressUnits.wantsTask(snapshot(phase: .checking)))
+    #expect(!ProgressUnits.wantsTask(snapshot(phase: .paused(.person))))
+    #expect(!ProgressUnits.wantsTask(snapshot(phase: .finished)))
+    #expect(!ProgressUnits.wantsTask(snapshot(total: 0, phase: .idle)))
+}
+
+/// The system shows a task that ends without success as failed. A pause or a stop by the person is not
+/// a failure; only a full store, which the person has to act on, is.
+@Test func onlyAFullStoreEndsTheTaskAsFailed() {
+    #expect(ProgressUnits.endsWell(.finished))
+    #expect(ProgressUnits.endsWell(.paused(.person)))
+    #expect(ProgressUnits.endsWell(.idle))
+    #expect(!ProgressUnits.endsWell(.storageFull))
 }

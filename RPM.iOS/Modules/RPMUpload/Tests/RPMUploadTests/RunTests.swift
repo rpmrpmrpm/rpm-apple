@@ -99,6 +99,31 @@ private func isBlob(_ address: URL) -> Bool { address.lastPathComponent == "blob
     #expect(await engine.snapshot().phase == .finished)
 }
 
+@Test func aRunSoonAfterTheLastDoesNotReadTheListingAgain() async throws {
+    let rig = Rig()
+    rig.queue([song(rig, 1)])
+    let engine = await rig.run()
+    rig.clock.advance(10 * 60)
+
+    await engine.add([song(rig, 2)], playlists: [])
+    await engine.settled()
+
+    #expect(rig.log.all.filter { $0 == "ownTracks" }.count == 1)
+    #expect(done(state(rig, "library:2")) != nil)
+}
+
+@Test func aRunLongAfterTheLastReadsTheListingAgain() async throws {
+    let rig = Rig()
+    rig.queue([song(rig, 1)])
+    let engine = await rig.run()
+    rig.clock.advance(31 * 60)
+
+    await engine.add([song(rig, 2)], playlists: [])
+    await engine.settled()
+
+    #expect(rig.log.all.filter { $0 == "ownTracks" }.count == 2)
+}
+
 @Test func aQuotaReadThatFailsKeepsTheQuotaTheUploadKnew() async throws {
     let rig = Rig()
     rig.queue([song(rig, 1)])

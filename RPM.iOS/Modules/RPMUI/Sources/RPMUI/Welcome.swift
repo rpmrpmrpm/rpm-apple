@@ -941,7 +941,7 @@ private struct WelcomeStripSlot: View {
     let strip: WelcomeStrip
 
     var body: some View {
-        if StripFace.of(strip.centre.snapshot) != nil {
+        if strip.centre.face != nil {
             UploadStrip(centre: strip.centre, widest: .infinity, open: strip.open)
                 .padding(.bottom, 14)
         }

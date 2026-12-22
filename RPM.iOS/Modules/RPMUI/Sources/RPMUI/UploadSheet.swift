@@ -115,7 +115,19 @@ public struct UploadSheet: View {
                 .foregroundStyle(RPMInk.white(0.70))
                 .padding(.top, 4)
 
-            Self.bar(StripFace.of(s)?.fraction ?? 0, color: RPMInk.cyan, glows: true)
+            if let status = SheetText.status(s) {
+                HStack(spacing: 8) {
+                    ProgressView()
+                        .controlSize(.small)
+                        .tint(.white)
+                    Text(status)
+                        .font(RPMFont.display(13))
+                        .foregroundStyle(.white)
+                }
+                .padding(.top, 8)
+            }
+
+            Self.bar(centre.face?.fraction ?? 0, color: RPMInk.cyan, glows: true)
                 .padding(.top, 12)
 
             HStack(spacing: 10) {
@@ -152,6 +164,19 @@ public struct UploadSheet: View {
                     ForEach(Array(s.failed.enumerated()), id: \.offset) { index, failure in
                         UploadTrackRow(trackId: failure.trackId, title: failure.title, artist: nil,
                                        note: Loc.get(failure.reason), noteInk: RPMInk.red, fraction: nil)
+                            .overlay(alignment: .top) { if index > 0 { Self.rule } }
+                    }
+                }
+            }
+
+            let waiting = centre.waiting.without(s.current?.trackId)
+            if waiting.count > 0 {
+                Self.kicker(Loc.get("Upload_WaitingHeading", waiting.count.formatted()))
+                    .padding(.top, 14)
+                LazyVStack(spacing: 0) {
+                    ForEach(Array(waiting.rows.enumerated()), id: \.element.trackId) { index, row in
+                        UploadTrackRow(trackId: row.trackId, title: row.title, artist: row.artist,
+                                       note: SizeText.of(row.bytes), noteInk: RPMInk.white(0.53), fraction: nil)
                             .overlay(alignment: .top) { if index > 0 { Self.rule } }
                     }
                 }

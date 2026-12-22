@@ -57,6 +57,8 @@ public actor UploadEngine {
     /// Whether a new track may start: the app is in the foreground, or a continued task runs.
     var permit = false
     var runTask: Task<Void, Never>?
+    /// When the holdings were last read from the account's listing. See ``readHoldings()``.
+    var listedAt: Date?
     var putInFlight: Task<Void, any Error>?
     /// The engine cancelled the PUT in flight. A cancellation it did not ask for (the system ended the
     /// upload task) is a failure like any other and uses a try.
@@ -281,6 +283,20 @@ public actor UploadEngine {
         }
     }
 
+    /// The pick's tracks that wait, in the order they are sent: the first `limit` as rows, and the count
+    /// of all of them.
+    public func waitingRows(limit: Int) -> UploadWaiting {
+        var rows: [UploadWaiting.Row] = []
+        var count = 0
+        for track in queue.tracks[Self.pickRange(queue)] where track.state == .waiting {
+            count += 1
+            guard rows.count < limit else { continue }
+            rows.append(UploadWaiting.Row(trackId: track.id, title: track.facts?.title ?? track.name,
+                                          artist: track.facts?.artist, bytes: max(0, track.facts?.estimatedBytes ?? 0)))
+        }
+        return UploadWaiting(rows: rows, count: count)
+    }
+
     /// The albums of the pick that are still being uploaded, for the line under them on the wall.
     public func albums() -> UploadAlbums {
         UploadAlbums(pick: Array(queue.tracks[Self.pickRange(queue)]))
@@ -455,14 +471,19 @@ public actor UploadEngine {
 
     /// The account's listing, asked again after 5, 10, 20 and then every 60 seconds while it fails, and
     /// at once on a network change. Then the quota, which stays unknown when it cannot be read.
+    ///
+    /// A listing read less than ``listingKept`` ago is used again: a large account's listing takes many
+    /// pages, and a run starts again after each pause by the system. The tracks this engine uploads are
+    /// added to the holdings as they land, so within that time only a song that another device uploaded
+    /// can be missed by name. Its copy by hash is still found by the server.
     private func readHoldings() async throws {
         phase = .checking
         var failures = 0
-        while true {
+        while !listingIsFresh {
             try await checkpoint(betweenTracks: false)
             do {
                 holdings = Holdings(tracks: try await cloud.ownTracks())
-                break
+                listedAt = now()
             } catch {
                 phase = .waiting(.listing)
                 await waitForChange(upTo: Self.listingDelay(after: failures))
@@ -496,6 +517,14 @@ public actor UploadEngine {
             current = nil
             try await sendPlaysWhenDue(after: track)
         }
+    }
+
+    /// How long a listing that was read is used for the runs that follow. See ``readHoldings()``.
+    static let listingKept: TimeInterval = 30 * 60
+
+    private var listingIsFresh: Bool {
+        guard let listedAt else { return false }
+        return now().timeIntervalSince(listedAt) < Self.listingKept
     }
 
     static func listingDelay(after failures: Int) -> Duration {
