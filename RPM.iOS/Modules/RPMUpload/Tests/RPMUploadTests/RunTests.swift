@@ -700,6 +700,29 @@ private func runEndingWith(_ rig: Rig, atTheEnd: @escaping @Sendable (UploadEngi
     #expect(try #require(log.lastIndex(of: "completeUpload")) < (try #require(log.firstIndex(of: "putPlaylist Road"))))
 }
 
+@Test func makesAPlaylistOnlyOnceOneOfItsTracksIsInTheCloud() async throws {
+    struct Odd: Error {}
+    let rig = Rig()
+    let one = song(rig, 1)
+    rig.reader.set(one.id) { $0.failure = Odd() }
+    rig.queue([one], playlists: [
+        QueuedPlaylist(sourceId: "p1", name: "Road", folder: [], members: [one.id], playlistId: nil, entries: []),
+        QueuedPlaylist(sourceId: "p2", name: "Empty", folder: [], members: [], playlistId: nil, entries: []),
+    ])
+    let engine = await rig.run()
+
+    #expect(rig.cloud.playlistsPut.value.map(\.playlist.name) == ["Empty"])
+    #expect(rig.stored().playlists.first?.playlistId == nil)
+
+    rig.reader.set(one.id) { $0.failure = nil }
+    await engine.tryAgain()
+    await engine.settled()
+
+    #expect(rig.cloud.playlistsPut.value.map(\.playlist.name) == ["Empty", "Road"])
+    let uploaded = try #require(done(state(rig, one.id))?.rpmId)
+    #expect(rig.cloud.playlistsPut.value.last?.playlist.trackIds == [uploaded])
+}
+
 @Test func fillsInAPlaylistItMadeWhileNobodyChangedIt() async throws {
     let rig = Rig()
     let (first, second) = (finished(rig, 1, rpmId: "r1"), song(rig, 2))

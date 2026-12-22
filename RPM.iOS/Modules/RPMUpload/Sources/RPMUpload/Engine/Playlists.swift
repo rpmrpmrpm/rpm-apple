@@ -28,9 +28,13 @@ enum PlaylistRules {
         }
     }
 
-    /// Whether the playlist step has anything to do for this playlist.
+    /// Whether the playlist step has anything to do for this playlist. A playlist is made once one of its
+    /// tracks is in rpm cloud, so one whose tracks all failed is not made empty; a playlist that is empty
+    /// in the library is made as it is.
     static func pending(_ playlist: QueuedPlaylist, rpmIds: [String: String]) -> Bool {
-        playlist.playlistId == nil || !fresh(resolved(playlist, rpmIds: rpmIds), beyond: playlist.entries).isEmpty
+        let resolved = resolved(playlist, rpmIds: rpmIds)
+        if playlist.playlistId == nil { return playlist.members.isEmpty || !resolved.isEmpty }
+        return !fresh(resolved, beyond: playlist.entries).isEmpty
     }
 
     /// The account's playlist that another device made from this list: in the same folder, under this
@@ -98,6 +102,7 @@ extension UploadEngine {
                     continue
                 }
 
+                guard PlaylistRules.pending(playlist, rpmIds: rpmIds) else { continue }
                 let name = Self.filled(playlist.name) ?? playlistLabel
                 if let twin = PlaylistRules.twin(named: name, folder: playlist.folder, ids: resolved,
                                                  label: playlistLabel, in: existing) {
