@@ -408,6 +408,37 @@ private func runEndingWith(_ rig: Rig, atTheEnd: @escaping @Sendable (UploadEngi
     #expect(blobPuts() == 1)
 }
 
+@Test func aLostLineCancelsTheFileThatIsSending() async throws {
+    let rig = Rig()
+    rig.queue([song(rig, 1)])
+    let engine = rig.engine()
+    let first = Locked(true)
+    let cancelled = Locked(false)
+    rig.transfers.handler.value = { address in
+        guard isBlob(address), first.value else { return }
+        first.value = false
+        rig.network.set(.away)
+        // A background session keeps the request waiting for the line instead of failing it.
+        do {
+            try await Task.sleep(for: .seconds(10))
+        } catch {
+            cancelled.value = true
+            throw error
+        }
+    }
+    await engine.setPermit(true)
+    await engine.start()
+
+    try await until(engine) { $0.phase == .waiting(.network) }
+    #expect(cancelled.value)
+    #expect(state(rig, "library:1") == .waiting)
+
+    rig.network.set(.freely)
+    await engine.settled()
+
+    #expect(done(state(rig, "library:1")) != nil)
+}
+
 @Test func doesNotSpendATryWhileOffline() async throws {
     let rig = Rig()
     rig.queue([song(rig, 1)])

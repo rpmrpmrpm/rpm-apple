@@ -306,7 +306,7 @@ public actor UploadEngine {
         // Made before the first wait, so no change is missed.
         let changes = network.changes
         let listener = Task { [weak self] in
-            for await _ in changes { await self?.poke() }
+            for await _ in changes { await self?.networkChanged() }
         }
         sentDone = 0
         do {

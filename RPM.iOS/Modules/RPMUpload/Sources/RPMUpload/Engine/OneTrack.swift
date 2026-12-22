@@ -10,6 +10,9 @@ import RPMMedia
 // answered, and not before.
 
 /// An answer from the server that lacks a part the sequence needs.
+/// An upload address that has expired, or would before the transfer starts. `init` is asked again.
+struct AddressExpired: Error {}
+
 struct IncompleteAnswer: Error, CustomStringConvertible {
     let description: String
 }
@@ -178,10 +181,12 @@ extension UploadEngine {
             let asked = now()
             let slot = try await cloud.beginUpload(request)
             let usableUntil = asked.addingTimeInterval(TimeInterval(slot.expiresInSeconds) - Self.addressMargin)
-            let usable = { [now] in now() < usableUntil }
-
-            guard usable() else { continue }
-            try await transfer(sidecar, to: slot.sidecarUrl, contentType: "application/json", checksum: nil)
+            do {
+                try await transfer(sidecar, to: slot.sidecarUrl, contentType: "application/json", checksum: nil,
+                                   usableUntil: usableUntil)
+            } catch is AddressExpired {
+                continue
+            }
 
             switch slot.status {
             case .challenge:
@@ -196,8 +201,11 @@ extension UploadEngine {
                 guard let blob = slot.blobUrl else {
                     throw IncompleteAnswer(description: "The upload answer has no address for the audio.")
                 }
-                guard usable() else { continue }
-                try await sendAudio(canonical, to: blob, checksum: slot.checksumSha256)
+                do {
+                    try await sendAudio(canonical, to: blob, checksum: slot.checksumSha256, usableUntil: usableUntil)
+                } catch is AddressExpired {
+                    continue
+                }
                 return
             }
         }
@@ -205,7 +213,8 @@ extension UploadEngine {
     }
 
     /// The blob PUT, with its progress in the snapshot.
-    private func sendAudio(_ canonical: CanonicalCopy, to address: URL, checksum: String?) async throws {
+    private func sendAudio(_ canonical: CanonicalCopy, to address: URL, checksum: String?,
+                           usableUntil: Date) async throws {
         let (id, size) = (current?.trackId, canonical.size)
         if let current {
             self.current = UploadSnapshot.Current(trackId: current.trackId, title: current.title, artist: current.artist,
@@ -218,7 +227,8 @@ extension UploadEngine {
         }
         // Progress arrives on URLSession's queue. A step of less than 1% is not passed on.
         let last = OSAllocatedUnfairLock(initialState: -1.0)
-        try await transfer(canonical.url, to: address, contentType: "application/octet-stream", checksum: checksum) {
+        try await transfer(canonical.url, to: address, contentType: "application/octet-stream", checksum: checksum,
+                           usableUntil: usableUntil) {
             [weak self] fraction in
             let due = last.withLock { shown in
                 guard fraction - shown >= 0.01 || fraction >= 1 else { return false }
@@ -251,7 +261,7 @@ extension UploadEngine {
             let address = try await cloud.artSlot(key: key, contentType: mime)
             let file = folder.appendingPathComponent("cover")
             try cover.data.write(to: file)
-            try await transfer(file, to: address, contentType: mime, checksum: nil)
+            try await transfer(file, to: address, contentType: mime, checksum: nil, usableUntil: nil)
         } catch {
             // Best effort.
         }
@@ -276,7 +286,7 @@ extension UploadEngine {
     private func sendRendition(_ file: URL, rpmId: String, rate: Int) async throws {
         try await checkpoint(betweenTracks: false)
         let address = try await cloud.renditionSlot(rpmId: rpmId, rate: rate)
-        try await transfer(file, to: address, contentType: "audio/mp4", checksum: nil)
+        try await transfer(file, to: address, contentType: "audio/mp4", checksum: nil, usableUntil: nil)
         try await checkpoint(betweenTracks: false)
         try await cloud.renditionStored(rpmId: rpmId, rate: rate)
     }

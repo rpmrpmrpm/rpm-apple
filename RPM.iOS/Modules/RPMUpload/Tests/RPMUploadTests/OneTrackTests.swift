@@ -351,6 +351,31 @@ private func arrival(_ rig: Rig, _ id: UInt64 = 1, track: Int = 1) -> QueuedTrac
             == ["PUT https://s/sidecar2", "PUT https://s/blob2 sum"])
 }
 
+@Test func asksForANewAddressWhenAWaitForWiFiOutlastedIt() async throws {
+    let rig = Rig()
+    rig.queue([arrival(rig)])
+    let engine = rig.engine()
+    let calls = Locked(0)
+    rig.cloud.on.change {
+        $0.beginUpload = { _ in .upload("\(calls.change { $0 += 1; return $0 })") }
+    }
+    // Wi-Fi is lost after the sidecar is sent, so the audio waits for it with the address in hand.
+    rig.transfers.handler.value = { address in
+        if address.absoluteString == "https://s/sidecar1" { rig.network.set(Reach(isOnline: true, costsData: true, isConstrained: false)) }
+    }
+    await engine.setPermit(true)
+    await engine.start()
+    try await until(engine) { $0.phase == .waiting(.wifi) }
+
+    rig.clock.advance(900)
+    rig.network.set(.freely)
+    await engine.settled()
+
+    #expect(rig.cloud.inits.value.count == 2)
+    #expect(steps(rig).filter { $0.hasPrefix("PUT https://s/blob") } == ["PUT https://s/blob2 sum"])
+    #expect(done(state(rig))?.known == false)
+}
+
 @Test func countsATrackAsUploadedEvenIfItsTailFails() async throws {
     let rig = Rig()
     let song = arrival(rig)

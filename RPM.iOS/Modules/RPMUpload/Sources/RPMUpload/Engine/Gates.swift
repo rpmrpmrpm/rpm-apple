@@ -84,10 +84,21 @@ extension UploadEngine {
         poke()
     }
 
-    /// A PUT that pause, stop and sign-out can cancel.
-    func transfer(_ file: URL, to address: URL, contentType: String, checksum: String?,
+    /// A network change. A PUT the network no longer allows is cancelled: a background session keeps such
+    /// a request waiting for the line instead of failing it, and when the line comes back its address may
+    /// have expired. The track waits at its next checkpoint and uses no try.
+    func networkChanged() {
+        if putInFlight != nil, blocker(betweenTracks: false) != nil { putInFlight?.cancel() }
+        poke()
+    }
+
+    /// A PUT that pause, stop, sign-out and a network that no longer allows it can cancel. `usableUntil`
+    /// is when the address stops being usable, or nil for a best-effort send that may fail: it is checked
+    /// after the checkpoint, because the checkpoint can wait for Wi-Fi longer than the address lives.
+    func transfer(_ file: URL, to address: URL, contentType: String, checksum: String?, usableUntil: Date?,
                   progress: @escaping @Sendable (Double) -> Void = { _ in }) async throws {
         try await checkpoint(betweenTracks: false)
+        if let usableUntil, now() >= usableUntil { throw AddressExpired() }
         let (transfers, overMobileData) = (transfers, queue.overMobileData)
         let task = Task {
             try await transfers.put(file, to: address, contentType: contentType, checksum: checksum,
