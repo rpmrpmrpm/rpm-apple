@@ -62,6 +62,30 @@ public struct UploadSnapshot: Sendable, Equatable {
         }
     }
 
+    /// Where the tracks of the pick come from.
+    public enum Source: Sendable, Equatable {
+        case none
+        case library
+        case files
+        case both
+    }
+
+    /// A track of the pick that is in rpm cloud.
+    public struct Done: Sendable, Equatable {
+        public let trackId: String
+        public let title: String?
+        public let artist: String?
+        /// The account held it already, and nothing was uploaded.
+        public let known: Bool
+
+        public init(trackId: String, title: String?, artist: String?, known: Bool) {
+            self.trackId = trackId
+            self.title = title
+            self.artist = artist
+            self.known = known
+        }
+    }
+
     public struct Failed: Sendable, Equatable {
         public let trackId: String
         public let title: String?
@@ -79,6 +103,7 @@ public struct UploadSnapshot: Sendable, Equatable {
     }
 
     public let phase: Phase
+    /// The tracks of the newest pick (`UploadQueue.pickStart`). The counts below are of the same tracks.
     public let total: Int
     /// Done tracks that were uploaded.
     public let uploaded: Int
@@ -93,9 +118,13 @@ public struct UploadSnapshot: Sendable, Equatable {
     public let quota: CloudQuota?
     /// This run picked up a queue that an earlier launch left.
     public let continuing: Bool
+    /// The person allowed uploads over mobile data.
+    public let overMobileData: Bool
+    public let source: Source
 
     public init(phase: Phase, total: Int, uploaded: Int, known: Int, failed: [Failed], current: Current?,
-                sentBytes: Int64, bytesLeft: Int64, quota: CloudQuota?, continuing: Bool) {
+                sentBytes: Int64, bytesLeft: Int64, quota: CloudQuota?, continuing: Bool, overMobileData: Bool,
+                source: Source) {
         self.phase = phase
         self.total = total
         self.uploaded = uploaded
@@ -106,10 +135,13 @@ public struct UploadSnapshot: Sendable, Equatable {
         self.bytesLeft = bytesLeft
         self.quota = quota
         self.continuing = continuing
+        self.overMobileData = overMobileData
+        self.source = source
     }
 
-    /// The counts of a queue. The engine works them out when the queue changes, not for each snapshot,
-    /// because progress makes a snapshot for every 1% of a file and the queue can hold thousands of tracks.
+    /// The counts of a queue's newest pick. The engine works them out when the queue changes, not for each
+    /// snapshot, because progress makes a snapshot for every 1% of a file and the queue can hold thousands
+    /// of tracks.
     struct Tally: Sendable {
         var total = 0
         var uploaded = 0
@@ -117,10 +149,19 @@ public struct UploadSnapshot: Sendable, Equatable {
         var failed: [Failed] = []
         /// The estimated audio of the waiting tracks.
         var waitingBytes: Int64 = 0
+        var overMobileData = false
+        var source = Source.none
 
         static func of(_ queue: UploadQueue) -> Tally {
-            var tally = Tally(total: queue.tracks.count)
-            for track in queue.tracks {
+            let pick = queue.tracks[UploadEngine.pickRange(queue)]
+            var tally = Tally(total: pick.count, overMobileData: queue.overMobileData)
+            var library = false
+            var files = false
+            for track in pick {
+                switch track.origin {
+                case .library: library = true
+                case .file: files = true
+                }
                 switch track.state {
                 case .done(let done):
                     if done.known { tally.known += 1 } else { tally.uploaded += 1 }
@@ -131,6 +172,7 @@ public struct UploadSnapshot: Sendable, Equatable {
                     tally.waitingBytes += max(0, track.facts?.estimatedBytes ?? 0)
                 }
             }
+            tally.source = library ? (files ? .both : .library) : (files ? .files : .none)
             return tally
         }
     }
@@ -141,7 +183,8 @@ public struct UploadSnapshot: Sendable, Equatable {
                    quota: CloudQuota?, continuing: Bool) -> UploadSnapshot {
         UploadSnapshot(phase: phase, total: tally.total, uploaded: tally.uploaded, known: tally.known,
                        failed: tally.failed, current: current, sentBytes: sentBytes,
-                       bytesLeft: max(0, tally.waitingBytes - inFlight), quota: quota, continuing: continuing)
+                       bytesLeft: max(0, tally.waitingBytes - inFlight), quota: quota, continuing: continuing,
+                       overMobileData: tally.overMobileData, source: tally.source)
     }
 }
 

@@ -124,15 +124,29 @@ public actor UploadEngine {
 
     // ── what the person, the system and the app ask for ──
 
-    /// Arranges the new tracks, adds them after the queue and starts. A track that is queued already is
-    /// not added again. A playlist that is queued already takes the new members and keeps what was made.
+    /// Arranges the new tracks, adds them after the queue and starts.
+    ///
+    /// With no track waiting, the tracks start a new pick, which the screens count from
+    /// (`UploadQueue.pickStart`); while tracks wait, they join the pick that is running. A track of the
+    /// pick already is not added again. A track of an earlier pick is taken out of it and waits again in
+    /// this one, as a new track: a song the account still holds is found as "already there", and one that
+    /// was deleted from rpm cloud is uploaded again. It gets no rpm id of its earlier upload, because a
+    /// copy under the track's own id counts as its own upload finishing, not as one the account held. A
+    /// playlist that is queued already takes the new members and keeps what was made.
     public func add(_ tracks: [QueuedTrack], playlists: [QueuedPlaylist]) {
         guard wanted != .ended else { return }
-        var seen = Set(queue.tracks.map(\.id))
-        let fresh = tracks.filter { seen.insert($0.id).inserted }
         if runTask == nil { continuing = false }
         startedBefore = true
         var next = queue
+        if !hasWaiting { next.pickStart = next.tracks.count }
+        var inPick = Set(next.tracks[Self.pickRange(next)].map(\.id))
+        let fresh = tracks.filter { inPick.insert($0.id).inserted }
+        let freshIds = Set(fresh.map(\.id))
+        let earlier = next.tracks[..<next.pickStart].filter { freshIds.contains($0.id) }.count
+        if earlier > 0 {
+            next.tracks.removeAll { freshIds.contains($0.id) }
+            next.pickStart -= earlier
+        }
         next.tracks += UploadOrder.arrange(fresh)
         for playlist in playlists {
             if let index = next.playlists.firstIndex(where: { $0.sourceId == playlist.sourceId }) {
@@ -216,16 +230,54 @@ public actor UploadEngine {
         }
     }
 
-    /// Failed tracks the same file may pass go back to waiting.
+    /// Failed tracks of the pick that the same file may pass go back to waiting.
     public func tryAgain() {
         guard wanted != .ended else { return }
         var tracks = queue.tracks
-        for index in tracks.indices {
+        for index in Self.pickRange(queue) {
             if case .failed(_, false) = tracks[index].state { tracks[index].state = .waiting }
         }
         queue.tracks = tracks
         store.save(queue)
         startRun()
+    }
+
+    /// What the person picked again, from the waiting tracks: those not among `tracks` are dropped, the
+    /// one in progress stays, and the rest of `tracks` is added as `add` adds it. The room a full store
+    /// waited for was for a track that may be dropped now, so the run starts again and checks the room
+    /// for its next track.
+    public func choose(_ tracks: [QueuedTrack], playlists: [QueuedPlaylist]) {
+        guard wanted != .ended else { return }
+        let picked = Set(tracks.map(\.id))
+        let inProgress = current?.trackId
+        var next = queue
+        next.tracks.removeAll { $0.state == .waiting && $0.id != inProgress && !picked.contains($0.id) }
+        next.neededBytes = nil
+        queue = next
+        store.save(queue)
+        add(tracks, playlists: playlists)
+    }
+
+    /// The person closed a pick that is through: the screens count nothing until the next one. The
+    /// tracks stay in the queue, so playlists still find them. Nothing happens while a track waits.
+    public func endPick() {
+        guard wanted != .ended, !hasWaiting, queue.pickStart != queue.tracks.count else { return }
+        queue.pickStart = queue.tracks.count
+        store.save(queue)
+    }
+
+    /// The pick's tracks that are in rpm cloud, the newest first.
+    public func doneRows() -> [UploadSnapshot.Done] {
+        queue.tracks[Self.pickRange(queue)].reversed().compactMap { track in
+            guard case .done(let done) = track.state else { return nil }
+            return UploadSnapshot.Done(trackId: track.id, title: track.facts?.title ?? track.name,
+                                       artist: track.facts?.artist, known: done.known)
+        }
+    }
+
+    /// The albums of the pick that are still being uploaded, for the line under them on the wall.
+    public func albums() -> UploadAlbums {
+        UploadAlbums(pick: Array(queue.tracks[Self.pickRange(queue)]))
     }
 
     /// Turned off on mobile data, it also cancels the PUT that is sending: that request was allowed to
@@ -440,6 +492,12 @@ public actor UploadEngine {
     static func listingDelay(after failures: Int) -> Duration {
         let steps = [5, 10, 20]
         return .seconds(failures < steps.count ? steps[failures] : 60)
+    }
+
+    /// The tracks of the newest pick. A `pickStart` past the end (a queue file changed by hand) is read
+    /// as an empty pick.
+    static func pickRange(_ queue: UploadQueue) -> Range<Int> {
+        min(max(0, queue.pickStart), queue.tracks.count)..<queue.tracks.count
     }
 
     static func hasRoom(_ quota: CloudQuota, for needed: Int64) -> Bool {

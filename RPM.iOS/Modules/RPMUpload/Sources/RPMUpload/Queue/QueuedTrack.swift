@@ -134,12 +134,16 @@ public struct UploadQueue: Codable, Sendable, Equatable {
     public var pausedByPerson: Bool
     /// The size of the track that met a full store, so the run knows how much room it waits for.
     public var neededBytes: Int64?
+    /// The index of the first track of the newest pick: what one press of Upload added, with what was
+    /// added while it ran. The screens count from here. Tracks before it are done or failed, so nothing
+    /// before it is removed and the index stays right.
+    public var pickStart: Int
     /// A new value each time `UploadStore` writes the whole queue, so two writes of the same tracks still
     /// differ and a change file names exactly one of them. Nil in memory.
     var written: String?
 
     private enum CodingKeys: String, CodingKey {
-        case version, account, tracks, playlists, overMobileData, pausedByPerson, neededBytes, written
+        case version, account, tracks, playlists, overMobileData, pausedByPerson, neededBytes, pickStart, written
     }
 
     public init(account: String) {
@@ -149,6 +153,7 @@ public struct UploadQueue: Codable, Sendable, Equatable {
         self.overMobileData = false
         self.pausedByPerson = false
         self.neededBytes = nil
+        self.pickStart = 0
     }
 
     public init(from decoder: any Decoder) throws {
@@ -162,6 +167,7 @@ public struct UploadQueue: Codable, Sendable, Equatable {
         overMobileData = try stored.decodeIfPresent(Bool.self, forKey: .overMobileData) ?? false
         pausedByPerson = try stored.decodeIfPresent(Bool.self, forKey: .pausedByPerson) ?? false
         neededBytes = try stored.decodeIfPresent(Int64.self, forKey: .neededBytes)
+        pickStart = try stored.decodeIfPresent(Int.self, forKey: .pickStart) ?? 0
         written = try stored.decodeIfPresent(String.self, forKey: .written)
     }
 
@@ -174,6 +180,7 @@ public struct UploadQueue: Codable, Sendable, Equatable {
         try stored.encode(overMobileData, forKey: .overMobileData)
         try stored.encode(pausedByPerson, forKey: .pausedByPerson)
         try stored.encodeIfPresent(neededBytes, forKey: .neededBytes)
+        try stored.encode(pickStart, forKey: .pickStart)
         try stored.encodeIfPresent(written, forKey: .written)
     }
 }

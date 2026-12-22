@@ -68,6 +68,18 @@ import UIKit
         await askToContinue()
     }
 
+    /// Upload was pressed on the picker opened from a full store: the waiting tracks become the ones
+    /// picked. As `upload`, the task is asked for after the engine has them.
+    public func choose(_ tracks: [QueuedTrack], playlists: [QueuedPlaylist]) async {
+        await engine.choose(tracks, playlists: playlists)
+        await askToContinue()
+    }
+
+    /// The person closed a pick that is through, or it finished without problems and the strip left.
+    public func endPick() async {
+        await engine.endPick()
+    }
+
     /// Resume was pressed. As `upload`, the task is asked for after the engine has taken it.
     public func resume() async {
         await engine.resume()

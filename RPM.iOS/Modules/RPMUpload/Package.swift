@@ -20,7 +20,7 @@ let package = Package(
         ),
         .testTarget(
             name: "RPMUploadTests",
-            dependencies: ["RPMUpload", "RPMKit", "RPMMedia"],
+            dependencies: ["RPMUpload", "RPMKit", "RPMLibrary", "RPMMedia"],
             // Fixtures: audio files for the whole sequence. TagFixtures: files with known tags, and what
             // the web's tag reader makes of them.
             resources: [.copy("Fixtures"), .copy("TagFixtures")],
