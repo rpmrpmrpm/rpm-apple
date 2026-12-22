@@ -16,7 +16,7 @@ public struct NewMusic: Sendable {
     /// song is held when `holdings` has the same song, or when `held` has its album with its title, the
     /// rule the picker uses for "Already in your collection". The second rule also covers copies in the
     /// cloud that have no duration to compare.
-    public func fresh(in items: [LibraryItem], holdings: Holdings, held: HeldAlbums) -> [LibraryItem] {
+    public func fresh(in items: [LibraryItem], holdings: Holdings, held: HeldMusic) -> [LibraryItem] {
         let seen = read()
         return items.filter { item in
             guard item.isReadable, !seen.contains(item.persistentID) else { return false }

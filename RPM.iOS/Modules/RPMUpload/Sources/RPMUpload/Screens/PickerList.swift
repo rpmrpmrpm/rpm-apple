@@ -32,19 +32,39 @@ public struct PickerAlbum: Sendable, Equatable, Identifiable {
     public var trackIds: [String] { tracks.map { QueuedTrack.id(for: .library(persistentID: $0.persistentID)) } }
 }
 
-/// The albums the own collection holds, to mark a library album "Already in your collection".
-public struct HeldAlbums: Sendable {
+/// What the own collection holds, to mark the library's albums, songs and playlists that are in it already.
+public struct HeldMusic: Sendable {
     /// The album's record key (`Release.of`) to the sets of track titles of the wall's albums with that key.
     private let titles: [String: [Set<String>]]
+    /// The account's playlist names, lowercased and trimmed.
+    private let playlists: Set<String>
+    /// The label the upload puts in brackets after a playlist name the account already uses.
+    private let label: String
 
-    /// `own` is the own shelf as read. Starter records are not the person's music and are left out.
-    public init(_ own: [CloudAlbum]) {
+    /// - Parameters:
+    ///   - own: the own shelf as read. Starter records are not the person's music and are left out.
+    ///   - playlists: the names of the account's playlists.
+    ///   - label: the label in brackets that the upload adds to a name that is taken (`Upload_PlaylistLabel`).
+    public init(_ own: [CloudAlbum], playlists: [String], label: String) {
         var titles: [String: [Set<String>]] = [:]
         for album in own where !StarterTracks.isStarter(album) {
             guard let key = Release.of(albumArtist: album.artist, artist: album.artist, album: album.album) else { continue }
             titles[key, default: []].append(Set(album.tracks.map { Self.title($0.title) }))
         }
         self.titles = titles
+        self.playlists = Set(playlists.map(Self.name))
+        self.label = label
+    }
+
+    /// Whether the account has a playlist with this name, or with this name and the label in brackets,
+    /// as the upload names it when the name is taken. The tracks are not compared: the library's songs
+    /// have no rpm ids before they are uploaded.
+    public func holdsPlaylist(named name: String) -> Bool {
+        playlists.contains(Self.name(name)) || playlists.contains(Self.name("\(name) (\(label))"))
+    }
+
+    private static func name(_ name: String) -> String {
+        name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
     }
 
     /// Whether the collection has an album with the same album artist (else artist) and album, holding
@@ -68,12 +88,16 @@ public struct PickerList: Sendable {
     /// The readable songs, by title.
     public let songs: [LibraryItem]
     public let playlists: [LibraryPlaylist]
+    /// The persistent ids of the songs the collection holds: same album artist (else artist), album and title.
+    public let heldSongs: Set<UInt64>
+    /// The source ids of the playlists the account has under the same name.
+    public let heldPlaylists: Set<String>
     /// Every song counted: readable, protected, not downloaded.
     public let cannot: LibraryCount
     private let byId: [UInt64: LibraryItem]
 
-    /// `held` is nil while the own listing has not been read: then no album is marked as held.
-    public init(items: [LibraryItem], playlists: [LibraryPlaylist], held: HeldAlbums?) {
+    /// `held` is nil while the own listing has not been read: then nothing is marked as held.
+    public init(items: [LibraryItem], playlists: [LibraryPlaylist], held: HeldMusic?) {
         let readable = items.filter(\.isReadable)
         var groups: [UInt64: [LibraryItem]] = [:]
         for item in readable { groups[item.albumPersistentID, default: []].append(item) }
@@ -87,6 +111,13 @@ public struct PickerList: Sendable {
         }.sorted { Self.before($0.title, $1.title, then: $0.artist, $1.artist) }
         songs = readable.sorted { Self.before($0.facts.title ?? "", $1.facts.title ?? "", then: "", "") }
         self.playlists = playlists
+        heldSongs = held.map { held in
+            Set(readable.filter {
+                held.holds(albumArtist: $0.facts.albumArtist, artist: $0.facts.artist, album: $0.facts.album,
+                           titles: [$0.facts.title])
+            }.map(\.persistentID))
+        } ?? []
+        heldPlaylists = held.map { held in Set(playlists.filter { held.holdsPlaylist(named: $0.name) }.map(\.sourceId)) } ?? []
         cannot = LibraryCensus.count(items)
         byId = Dictionary(readable.map { ($0.persistentID, $0) }, uniquingKeysWith: { a, _ in a })
     }

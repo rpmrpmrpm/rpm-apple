@@ -20,7 +20,7 @@ public struct PhonePicker: View {
     }
 
     private let music: PhoneMusic
-    private let held: HeldAlbums?
+    private let held: HeldMusic?
     private let mode: Mode
     private let leave: () -> Void
     private let upload: @MainActor ([QueuedTrack], [QueuedPlaylist]) async -> Void
@@ -35,7 +35,7 @@ public struct PhonePicker: View {
     ///   - held: the albums of the own collection, to mark them; nil while the collection is not read.
     ///   - leave: the back key (Add music) or the close key (Choose what to upload).
     ///   - upload: Upload was pressed with these tracks and playlists. The caller closes the picker.
-    public init(music: PhoneMusic, held: HeldAlbums?, mode: Mode, leave: @escaping () -> Void,
+    public init(music: PhoneMusic, held: HeldMusic?, mode: Mode, leave: @escaping () -> Void,
                 upload: @escaping @MainActor ([QueuedTrack], [QueuedPlaylist]) async -> Void) {
         self.music = music
         self.held = held
@@ -57,6 +57,8 @@ public struct PhonePicker: View {
             .labelsHidden()
             .padding(.horizontal, 16)
             .padding(.top, 14)
+            // The list scrolls under this edge, so the space keeps the rows clear of the tabs.
+            .padding(.bottom, 10)
 
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -105,13 +107,13 @@ public struct PhonePicker: View {
         return false
     }
 
-    /// Ticks everything in the tab shown. On the albums tab that is every album the collection does
-    /// not hold, as when the picker opens: an album that is held is ticked by tapping it.
+    /// Ticks everything in the tab shown that the collection does not hold, as when the picker opens.
+    /// An album, song or playlist that is held is ticked by tapping it.
     private func pickAll(_ list: PickerList) {
         switch tab {
         case .albums: book.tracks.formUnion(list.startTicks())
-        case .playlists: book.lists.formUnion(list.playlists.map(\.sourceId))
-        case .songs: book.tracks.formUnion(list.songs.map { Self.id(of: $0) })
+        case .playlists: book.lists.formUnion(list.playlists.map(\.sourceId).filter { !list.heldPlaylists.contains($0) })
+        case .songs: book.tracks.formUnion(list.songs.filter { !list.heldSongs.contains($0.persistentID) }.map { Self.id(of: $0) })
         }
         Haptics.pick()
     }
@@ -147,7 +149,7 @@ public struct PhonePicker: View {
                 case .playlists:
                     playlistRows(list)
                 case .songs:
-                    ForEach(list.songs, id: \.persistentID) { songRow($0) }
+                    ForEach(list.songs, id: \.persistentID) { songRow($0, held: list.heldSongs.contains($0.persistentID)) }
                     songsFooter(list, empty: list.songs.isEmpty)
                 }
             }
@@ -167,17 +169,22 @@ public struct PhonePicker: View {
         return row(cover: ids.first, glyph: Glyph.record, title: album.title, line: line, ticked: ticked) {
             if ticked { book.tracks.subtract(ids) } else { book.tracks.formUnion(ids) }
         }
-        // An album the collection holds is dimmed while it is not picked.
-        .opacity(album.alreadyHeld && !ticked ? 0.55 : 1)
+        .opacity(Self.dims(held: album.alreadyHeld, ticked: ticked))
     }
 
-    private func songRow(_ song: RPMUpload.LibraryItem) -> some View {
+    private func songRow(_ song: RPMUpload.LibraryItem, held: Bool) -> some View {
         let id = Self.id(of: song)
         let ticked = book.tracks.contains(id)
         return row(cover: id, glyph: Glyph.song, title: song.facts.title ?? "", line: song.facts.artist ?? "",
                    ticked: ticked) {
             if ticked { book.tracks.remove(id) } else { book.tracks.insert(id) }
         }
+        .opacity(Self.dims(held: held, ticked: ticked))
+    }
+
+    /// An album, song or playlist the collection holds is dimmed while it is not picked.
+    private static func dims(held: Bool, ticked: Bool) -> Double {
+        held && !ticked ? 0.55 : 1
     }
 
     @ViewBuilder
@@ -198,6 +205,7 @@ public struct PhonePicker: View {
                     ticked: ticked) {
                     if ticked { book.lists.remove(playlist.sourceId) } else { book.lists.insert(playlist.sourceId) }
                 }
+                .opacity(Self.dims(held: list.heldPlaylists.contains(playlist.sourceId), ticked: ticked))
             }
         }
     }
@@ -357,7 +365,7 @@ public struct PhonePicker: View {
 
     /// Builds the list for the library's current listing and keeps it up to date while the sizes are
     /// measured. Runs from the view's task, so it ends when the picker closes.
-    func follow(_ music: PhoneMusic, held: HeldAlbums?, mode: PhonePicker.Mode) async {
+    func follow(_ music: PhoneMusic, held: HeldMusic?, mode: PhonePicker.Mode) async {
         guard music.items != nil else { return }
         do {
             playlists = try await music.libraryPlaylists()
@@ -385,7 +393,7 @@ public struct PhonePicker: View {
         await build(music, held: held, mode: mode)
     }
 
-    private func build(_ music: PhoneMusic, held: HeldAlbums?, mode: PhonePicker.Mode) async {
+    private func build(_ music: PhoneMusic, held: HeldMusic?, mode: PhonePicker.Mode) async {
         guard let items = music.items else { return }
         builds += 1
         let asked = builds

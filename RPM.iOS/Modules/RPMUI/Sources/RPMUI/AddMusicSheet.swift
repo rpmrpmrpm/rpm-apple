@@ -11,7 +11,7 @@ import RPMUpload
 public struct AddMusicSheet: View {
     private let music: PhoneMusic
     private let quota: CloudQuota?
-    private let held: HeldAlbums?
+    private let held: HeldMusic?
     private let uploadPicked: @MainActor ([QueuedTrack], [QueuedPlaylist]) async -> Void
     private let uploadFiles: @MainActor ([QueuedTrack]) async -> Void
 
@@ -28,7 +28,7 @@ public struct AddMusicSheet: View {
     ///   - held: the albums of the own collection, for the picker; nil while the collection is not read.
     ///   - uploadPicked: Upload in the picker, with the tracks and playlists picked. The sheet closes after.
     ///   - uploadFiles: the tracks of the files picked. The sheet closes after.
-    public init(music: PhoneMusic, quota: CloudQuota?, held: HeldAlbums?,
+    public init(music: PhoneMusic, quota: CloudQuota?, held: HeldMusic?,
                 uploadPicked: @escaping @MainActor ([QueuedTrack], [QueuedPlaylist]) async -> Void,
                 uploadFiles: @escaping @MainActor ([QueuedTrack]) async -> Void) {
         self.music = music

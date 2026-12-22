@@ -9,7 +9,12 @@ private func seenFolder() -> URL {
 }
 
 private let empty = Holdings(tracks: [])
-private let none = HeldAlbums([])
+/// The collection's albums, with no playlists.
+private func heldAlbums(_ own: [CloudAlbum]) -> HeldMusic {
+    HeldMusic(own, playlists: [], label: "iPhone")
+}
+
+private let none = heldAlbums([])
 
 @Test func freshIsWhatWasNotSeenAndIsNotInTheCloud() {
     let music = NewMusic(folder: seenFolder(), account: "acc-1")
@@ -58,7 +63,7 @@ private let none = HeldAlbums([])
 /// held, such as songs whose copy in the cloud has no duration to compare.
 @Test func aSongOfAnAlbumTheCollectionHoldsIsNotNew() {
     let music = NewMusic(folder: seenFolder(), account: "acc-1")
-    let held = HeldAlbums([CloudAlbum(key: "k", album: "Arrival", artist: "ABBA",
+    let held = heldAlbums([CloudAlbum(key: "k", album: "Arrival", artist: "ABBA",
                                       tracks: [CloudTrack(rpmId: "r1", sha256: "", title: "SOS", artist: "ABBA",
                                                           album: "Arrival")])])
 

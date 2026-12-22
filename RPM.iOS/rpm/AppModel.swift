@@ -1046,11 +1046,12 @@ final class AppModel {
         await uploads.choose(tracks, playlists: playlists)
     }
 
-    /// The own collection's albums, for "Already in your collection" in the picker. Nil while another
-    /// shelf is on the wall or the own wall is not read: no album is marked then.
-    var heldAlbums: HeldAlbums? {
+    /// The own collection's albums and playlists, to mark what the picker's albums, songs and playlists
+    /// have in it already. Nil while another shelf is on the wall or the own wall is not read: nothing is
+    /// marked then.
+    var heldMusic: HeldMusic? {
         guard viewing.isOwn, session.wallStanding == .showing else { return nil }
-        return HeldAlbums(albums)
+        return HeldMusic(albums, playlists: playlists.map(\.name), label: Loc.get("Upload_PlaylistLabel"))
     }
 
     /// The library songs a screen showed when the person pressed Upload or Skip. They are not offered
@@ -1101,7 +1102,9 @@ final class AppModel {
         let own = session.albums.flatMap(\.tracks).filter { !StarterTracks.isStarter($0.rpmId) }
         let fresh = listingRead
             ? NewMusic(folder: URL.applicationSupportDirectory, account: shelfAccount)
-                .fresh(in: items, holdings: Holdings(tracks: own), held: HeldAlbums(session.albums))
+                .fresh(in: items, holdings: Holdings(tracks: own),
+                       held: HeldMusic(session.albums, playlists: session.playlists.map(\.name),
+                                       label: Loc.get("Upload_PlaylistLabel")))
             : []
         switch NewMusicCard.offer(fresh: fresh.count, listingRead: listingRead,
                                   welcomeOpen: !FirstRun.shared.welcomed,

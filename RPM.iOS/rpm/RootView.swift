@@ -769,7 +769,7 @@ struct RootView: View {
                             choose: model.phoneMusic.access == .granted ? {
                                 Task {
                                     let waiting = await uploads.engine.waitingTracks()
-                                    choosing = WaitingPick(waiting: waiting, held: model.heldAlbums)
+                                    choosing = WaitingPick(waiting: waiting, held: model.heldMusic)
                                 }
                             } : nil,
                             showCollection: { tab = .library })
@@ -1595,7 +1595,7 @@ struct RootView: View {
                 inOrder: inOrder, mode: $mode,
                 lender: model.lender,
                 upload: model.viewing.isOwn ? model.uploads.map { uploads in
-                    LibraryUpload(centre: uploads, addMusic: { addingMusic = AddMusicAsk(held: model.heldAlbums) })
+                    LibraryUpload(centre: uploads, addMusic: { addingMusic = AddMusicAsk(held: model.heldMusic) })
                 } : nil,
                 onOpen: { opened.append(.album($0.key)) },
                 onPlay: { track in Task { await model.play(track) } },
@@ -3004,18 +3004,18 @@ private extension RPMTab {
 /// the collection holds walks the whole collection.
 private struct AddMusicAsk: Identifiable {
     let id = UUID()
-    let held: HeldAlbums?
+    let held: HeldMusic?
 }
 
 /// The tracks that wait, as "Choose what to upload" opens the picker: those of the music library start
 /// ticked, and the files are kept, because the picker does not list them.
 private struct WaitingPick: Identifiable {
     let id = UUID()
-    let held: HeldAlbums?
+    let held: HeldMusic?
     let library: Set<String>
     let files: [QueuedTrack]
 
-    init(waiting: [QueuedTrack], held: HeldAlbums?) {
+    init(waiting: [QueuedTrack], held: HeldMusic?) {
         self.held = held
         library = Set(waiting.filter { QueuedTrack.libraryPersistentID(of: $0.id) != nil }.map(\.id))
         files = waiting.filter { QueuedTrack.libraryPersistentID(of: $0.id) == nil }

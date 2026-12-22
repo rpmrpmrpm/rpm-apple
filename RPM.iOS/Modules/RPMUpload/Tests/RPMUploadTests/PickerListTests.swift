@@ -25,6 +25,15 @@ private func wallAlbum(_ titles: [String], album: String = "The Book of Secrets"
                                                             artist: artist, album: album) })
 }
 
+/// The collection's albums, with no playlists.
+private func heldAlbums(_ own: [CloudAlbum]) -> HeldMusic {
+    HeldMusic(own, playlists: [], label: "iPhone")
+}
+
+private func playlist(_ id: String, _ name: String) -> LibraryPlaylist {
+    LibraryPlaylist(sourceId: id, name: name, items: [])
+}
+
 @Test func albumsGroupByTheLibrarysAlbumIdInTrackOrder() {
     let list = PickerList(items: [item(3, track: 2), item(1, track: 1), item(9, album: 2, albumTitle: "Arrival", artist: "ABBA")],
                           playlists: [], held: nil)
@@ -36,7 +45,7 @@ private func wallAlbum(_ titles: [String], album: String = "The Book of Secrets"
 
 @Test func anAlbumTheCollectionHoldsStartsUnticked() {
     let items = [item(1, title: "Prologue"), item(2, title: "The Mummers' Dance"), item(5, album: 2, albumTitle: "Arrival", artist: "ABBA")]
-    let held = HeldAlbums([wallAlbum(["Prologue", "The Mummers' Dance", "Skellig"])])
+    let held = heldAlbums([wallAlbum(["Prologue", "The Mummers' Dance", "Skellig"])])
 
     let list = PickerList(items: items, playlists: [], held: held)
 
@@ -46,7 +55,7 @@ private func wallAlbum(_ titles: [String], album: String = "The Book of Secrets"
 
 @Test func anAlbumWithOneMoreTrackIsNotHeld() {
     let items = [item(1, title: "Prologue"), item(2, title: "Night Ride Home")]
-    let list = PickerList(items: items, playlists: [], held: HeldAlbums([wallAlbum(["Prologue"])]))
+    let list = PickerList(items: items, playlists: [], held: heldAlbums([wallAlbum(["Prologue"])]))
 
     #expect(list.albums.first?.alreadyHeld == false)
     #expect(list.startTicks() == ["library:1", "library:2"])
@@ -55,7 +64,7 @@ private func wallAlbum(_ titles: [String], album: String = "The Book of Secrets"
 @Test func titlesAndNamesCompareWithoutCaseOrSpaces() {
     let items = [item(1, title: "prologue ")]
     let list = PickerList(items: items, playlists: [],
-                          held: HeldAlbums([wallAlbum(["Prologue"], album: "THE BOOK OF SECRETS", artist: " loreena mckennitt")]))
+                          held: heldAlbums([wallAlbum(["Prologue"], album: "THE BOOK OF SECRETS", artist: " loreena mckennitt")]))
 
     #expect(list.albums.first?.alreadyHeld == true)
 }
@@ -73,9 +82,32 @@ private func wallAlbum(_ titles: [String], album: String = "The Book of Secrets"
         item(UInt64($0.offset + 1), albumTitle: starter.album, artist: starter.artist, title: $0.element.title)
     }
 
-    let list = PickerList(items: items, playlists: [], held: HeldAlbums(StarterTracks.albums))
+    let list = PickerList(items: items, playlists: [], held: heldAlbums(StarterTracks.albums))
 
     #expect(list.albums.first?.alreadyHeld == false)
+}
+
+@Test func aSongTheCollectionHoldsIsMarked() {
+    let items = [item(1, title: "Prologue"), item(2, title: "Skellig"), item(5, album: 2, albumTitle: "Arrival", artist: "ABBA", title: "Prologue")]
+    let list = PickerList(items: items, playlists: [], held: heldAlbums([wallAlbum(["prologue "])]))
+
+    #expect(list.heldSongs == [1])
+}
+
+@Test func aPlaylistTheAccountHasUnderItsNameOrWithTheLabelIsMarked() {
+    let lists = [playlist("a", "Road trip"), playlist("b", "Gym"), playlist("c", "Calm"), playlist("d", "Night")]
+    let held = HeldMusic([], playlists: ["road trip ", "Calm (iPhone)", "Night (iPad)"], label: "iPhone")
+
+    let list = PickerList(items: [], playlists: lists, held: held)
+
+    #expect(list.heldPlaylists == ["a", "c"])
+}
+
+@Test func noListingMarksNoSongOrPlaylist() {
+    let list = PickerList(items: [item(1)], playlists: [playlist("a", "Road trip")], held: nil)
+
+    #expect(list.heldSongs.isEmpty)
+    #expect(list.heldPlaylists.isEmpty)
 }
 
 @Test func unreadableSongsAreLeftOutAndCounted() {
