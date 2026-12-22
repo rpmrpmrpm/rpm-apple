@@ -8,6 +8,13 @@ import RPMKit
 /// the system takes the time back.
 @available(iOS 26, *)
 @MainActor final class ContinuedUpload {
+    /// The one identifier of the task, registered once per run of the app: the system has no call that
+    /// removes a launch handler, and registering an identifier twice is an error.
+    private static let identifier = "\(Bundle.main.bundleIdentifier ?? "rpm").upload.continued"
+    private static var registered = false
+    /// The upload that asked last. The launch handler gives the task to it.
+    private static weak var asking: ContinuedUpload?
+
     private let engine: UploadEngine
     /// Told true while the task runs and the engine may start tracks, false when it ends.
     private let permit: (Bool) -> Void
@@ -25,21 +32,27 @@ import RPMKit
 
     /// Asks the system for a task. A refusal leaves the upload as it is without one.
     func request(_ snapshot: UploadSnapshot?) {
-        guard task == nil else { return }
-        let identifier = "\(Bundle.main.bundleIdentifier ?? "rpm").upload.\(UUID().uuidString)"
-        let registered = BGTaskScheduler.shared.register(forTaskWithIdentifier: identifier, using: .main) { [weak self] task in
-            guard let task = task as? BGContinuedProcessingTask else {
-                task.setTaskCompleted(success: false)
-                return
-            }
-            MainActor.assumeIsolated { self?.began(task) }
-        }
-        guard registered else { return }
+        guard task == nil, Self.register() else { return }
+        Self.asking = self
         let count = Self.count(snapshot)
-        let request = BGContinuedProcessingTaskRequest(identifier: identifier, title: Loc.get("Upload_BackgroundTitle"),
+        let request = BGContinuedProcessingTaskRequest(identifier: Self.identifier, title: Loc.get("Upload_BackgroundTitle"),
                                                        subtitle: Loc.get("Upload_BackgroundCount", count.done, count.total))
         request.strategy = .fail
         try? BGTaskScheduler.shared.submit(request)
+    }
+
+    private static func register() -> Bool {
+        if registered { return true }
+        registered = BGTaskScheduler.shared.register(forTaskWithIdentifier: identifier, using: .main) { task in
+            MainActor.assumeIsolated {
+                guard let task = task as? BGContinuedProcessingTask, let asking = ContinuedUpload.asking else {
+                    task.setTaskCompleted(success: false)
+                    return
+                }
+                asking.began(task)
+            }
+        }
+        return registered
     }
 
     /// Ends the task once. Every path that ends it comes here.
