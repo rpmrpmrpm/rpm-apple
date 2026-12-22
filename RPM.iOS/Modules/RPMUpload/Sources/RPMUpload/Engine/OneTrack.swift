@@ -135,12 +135,16 @@ extension UploadEngine {
             ?? holdings.sameSong(title: tags.text(.title), artist: tags.text(.artist), album: tags.text(.album),
                                  duration: tags.real(.durationSeconds), track: position.track, disc: position.disc),
             try await verified(known) {
+            // Held under the id this queue chose for the track: its complete answered and the app ended
+            // before the track was saved as done. It is this phone's upload, and its tail is sent now.
+            let own = known == queued.rpmId
             let copy = StoredCopy(rpmId: known, release: release, track: position.track, disc: position.disc)
-            change(id) { $0.state = .done(DoneTrack(rpmId: known, sha256: canonical.sha256, known: true, copy: copy,
+            change(id) { $0.state = .done(DoneTrack(rpmId: known, sha256: canonical.sha256, known: !own, copy: copy,
                                                     song: song, playsSent: false)) }
             if !holdings.copies(of: canonical.sha256).contains(where: { $0.rpmId == known }) {
-                holdings.add(rpmId: known, sha256: canonical.sha256, copy: copy, song: nil)
+                holdings.add(rpmId: known, sha256: canonical.sha256, copy: copy, song: own ? song : nil)
             }
+            if own { await sendTail(of: prepared, canonical: canonical.url, rpmId: known, folder: folder) }
             return
         }
 
@@ -176,11 +180,15 @@ extension UploadEngine {
                                                 song: song, playsSent: false)) }
         quota = answer
         holdings.add(rpmId: rpmId, sha256: canonical.sha256, copy: copy, song: song)
+        await sendTail(of: prepared, canonical: canonical.url, rpmId: rpmId, folder: folder)
+    }
 
-        await sendCover(prepared.cover, tags: tags, folder: folder)
-        await sendRenditions(of: canonical.url, rpmId: rpmId, folder: folder)
-        await sendLoudness(of: canonical.url, rpmId: rpmId)
-        await addReport(of: canonical.url, tags: tags)
+    /// What follows complete: the cover, the renditions, the loudness and the fingerprint report.
+    private func sendTail(of prepared: PreparedTrack, canonical: URL, rpmId: String, folder: URL) async {
+        await sendCover(prepared.cover, tags: prepared.tags, folder: folder)
+        await sendRenditions(of: canonical, rpmId: rpmId, folder: folder)
+        await sendLoudness(of: canonical, rpmId: rpmId)
+        await addReport(of: canonical, tags: prepared.tags)
     }
 
     private func verified(_ rpmId: String) async throws -> Bool {

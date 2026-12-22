@@ -480,6 +480,25 @@ private func arrival(_ rig: Rig, _ id: UInt64 = 1, track: Int = 1) -> QueuedTrac
     #expect(rig.transfers.sent.value[URL(string: "https://s/art")!] == Data([1, 2]))
 }
 
+@Test func aTrackWhoseCompleteAnsweredBeforeTheAppEndedIsUploadedAndGetsItsRenditions() async throws {
+    let rig = Rig()
+    var song = arrival(rig)
+    // The id was saved before init. complete answered, and the app ended before the track was saved as
+    // done, so the account holds the audio under the track's own id.
+    song.rpmId = "mine-1"
+    rig.queue([song])
+    rig.cloud.on.change { $0.ownTracks = { [stored("mine-1")] } }
+
+    await rig.run()
+
+    let track = done(state(rig))
+    #expect(track?.rpmId == "mine-1")
+    #expect(track?.known == false)
+    #expect(rig.cloud.inits.value.isEmpty)
+    #expect(steps(rig).contains("renditionSlot 128"))
+    #expect(steps(rig).contains("sendLoudness"))
+}
+
 @Test func leavesNoWorkFilesBehind() async throws {
     let rig = Rig()
     rig.queue([arrival(rig)])
