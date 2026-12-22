@@ -1,3 +1,4 @@
+import AVFoundation
 import Foundation
 import Testing
 import RPMMedia
@@ -121,4 +122,42 @@ func anMp3GivesItsRawFramesAndTrims(_ name: String) async throws {
     await #expect(throws: (any Error).self) {
         try await LibraryExport.export(fixtures.appendingPathComponent("plain.flac"), fileExtension: ".flac", into: work)
     }
+}
+
+/// A writer that has stopped, as a full disk stops it, and its input, which never has room again.
+private func waitOnAStoppedWriter() async throws {
+    let output = FileManager.default.temporaryDirectory.appendingPathComponent("stopped-\(UUID().uuidString).m4a")
+    defer { try? FileManager.default.removeItem(at: output) }
+    let writer = try AVAssetWriter(outputURL: output, fileType: .m4a)
+    let input = AVAssetWriterInput(mediaType: .audio, outputSettings: [
+        AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: 44_100, AVNumberOfChannelsKey: 2,
+    ])
+    writer.add(input)
+    #expect(writer.startWriting())
+    writer.startSession(atSourceTime: .zero)
+    writer.cancelWriting()
+    try await LibraryExport.waitForRoom(in: input, of: writer)
+}
+
+@Test func aWriterThatStoppedEndsTheWaitForRoom() async throws {
+    let outcome = await withTaskGroup(of: String.self) { group in
+        group.addTask {
+            do {
+                try await waitOnAStoppedWriter()
+                return "room"
+            } catch is CancellationError {
+                return "still waiting"
+            } catch {
+                return "error"
+            }
+        }
+        group.addTask {
+            try? await Task.sleep(for: .seconds(2))
+            return "still waiting"
+        }
+        let first = await group.next() ?? ""
+        group.cancelAll()
+        return first
+    }
+    #expect(outcome == "error")
 }

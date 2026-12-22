@@ -88,7 +88,7 @@ public enum LibraryExport {
         writer.startSession(atSourceTime: .zero)
         while let buffer = source.frames.copyNextSampleBuffer() {
             guard CMSampleBufferGetNumSamples(buffer) > 0 else { continue }
-            while !input.isReadyForMoreMediaData { try await Task.sleep(for: .milliseconds(1)) }
+            try await waitForRoom(in: input, of: writer)
             guard input.append(buffer) else {
                 writer.cancelWriting()
                 throw words(writer.error, or: "The song's audio cannot be written.")
@@ -101,6 +101,15 @@ public enum LibraryExport {
         input.markAsFinished()
         await writer.finishWriting()
         guard writer.status == .completed else { throw words(writer.error, or: "The work file cannot be written.") }
+    }
+
+    /// Returns when the input takes the next buffer. Throws when the writer has stopped (a full disk, for
+    /// example): its input then never has room again.
+    static func waitForRoom(in input: AVAssetWriterInput, of writer: AVAssetWriter) async throws {
+        while !input.isReadyForMoreMediaData {
+            guard writer.status == .writing else { throw words(writer.error, or: "The work file cannot be written.") }
+            try await Task.sleep(for: .milliseconds(1))
+        }
     }
 
     /// The MP3 frames as they are stored, and the trims in frames.
