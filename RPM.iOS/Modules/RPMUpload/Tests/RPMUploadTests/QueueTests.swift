@@ -130,6 +130,91 @@ private func picked(_ name: String) -> QueuedTrack {
     #expect(written["version"] as? Int == UploadQueue.version)
 }
 
+private func twoSongs() -> UploadQueue {
+    var queue = UploadQueue(account: "acc-1")
+    queue.tracks = [song("Jóga", id: 1), song("Hunter", id: 2)]
+    return queue
+}
+
+private func doneTrack(_ rpmId: String) -> TrackState {
+    .done(DoneTrack(rpmId: rpmId, sha256: String(repeating: "a", count: 64), known: false,
+                    copy: StoredCopy(rpmId: rpmId, release: nil, track: 0, disc: 0), song: nil, playsSent: false))
+}
+
+@Test func aTrackChangeIsKeptWithoutWritingTheWholeQueue() throws {
+    let where_ = try folder()
+    let store = UploadStore(folder: where_, account: "acc-1")
+    var queue = twoSongs()
+    store.save(queue)
+    let file = where_.appendingPathComponent("uploads/acc-1.json")
+    let written = try Data(contentsOf: file)
+
+    queue.tracks[0].rpmId = "r1"
+    store.save(queue, changed: queue.tracks[0])
+    queue.tracks[0].state = doneTrack("r1")
+    store.save(queue, changed: queue.tracks[0])
+
+    #expect(try Data(contentsOf: file) == written)
+    #expect(UploadStore(folder: where_, account: "acc-1").load() == queue)
+}
+
+@Test func aChangeCutShortIsLeftOutAndTheNextOneIsKept() throws {
+    let where_ = try folder()
+    let store = UploadStore(folder: where_, account: "acc-1")
+    var queue = twoSongs()
+    store.save(queue)
+    queue.tracks[0].rpmId = "r1"
+    store.save(queue, changed: queue.tracks[0])
+    // The app ended while the next change was being written.
+    let changes = where_.appendingPathComponent("uploads/acc-1.changes")
+    let handle = try FileHandle(forWritingTo: changes)
+    try handle.seekToEnd()
+    try handle.write(contentsOf: Data(("\n" + #"{"id":"library:2","ori"#).utf8))
+    try handle.close()
+
+    var next = UploadStore(folder: where_, account: "acc-1").load()
+    #expect(next == queue)
+
+    let again = UploadStore(folder: where_, account: "acc-1")
+    next = again.load()
+    next.tracks[1].rpmId = "r2"
+    again.save(next, changed: next.tracks[1])
+    #expect(UploadStore(folder: where_, account: "acc-1").load() == next)
+}
+
+@Test func changesOfAnEarlierQueueFileAreNotApplied() throws {
+    let where_ = try folder()
+    let store = UploadStore(folder: where_, account: "acc-1")
+    var queue = twoSongs()
+    store.save(queue)
+    queue.tracks[0].state = doneTrack("r1")
+    store.save(queue, changed: queue.tracks[0])
+    let changes = where_.appendingPathComponent("uploads/acc-1.changes")
+    let earlier = try Data(contentsOf: changes)
+
+    // Try again: the whole queue is written. The app ends before the change file is removed.
+    queue.tracks[0].state = .waiting
+    store.save(queue)
+    try earlier.write(to: changes)
+
+    #expect(UploadStore(folder: where_, account: "acc-1").load() == queue)
+}
+
+@Test func theWholeQueueIsWrittenAgainAfterTheChangeLimit() throws {
+    let where_ = try folder()
+    let store = UploadStore(folder: where_, account: "acc-1", changeLimit: 2)
+    var queue = twoSongs()
+    store.save(queue)
+    for (index, id) in ["r1", "r2", "r3"].enumerated() {
+        queue.tracks[index % 2].rpmId = id
+        store.save(queue, changed: queue.tracks[index % 2])
+    }
+
+    let changes = where_.appendingPathComponent("uploads/acc-1.changes")
+    #expect(!FileManager.default.fileExists(atPath: changes.path))
+    #expect(UploadStore(folder: where_, account: "acc-1").load() == queue)
+}
+
 @Test func existsOnlyWhenAQueueWasMade() throws {
     let where_ = try folder()
     #expect(!UploadStore.exists(account: "acc-1", in: where_))

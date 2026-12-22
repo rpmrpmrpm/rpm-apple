@@ -34,7 +34,13 @@ public actor UploadEngine {
     let sleep: @Sendable (Duration) async throws -> Void
     let mint: @Sendable () -> String
 
-    var queue: UploadQueue { didSet { publish() } }
+    var queue: UploadQueue {
+        didSet {
+            tally = .of(queue)
+            publish()
+        }
+    }
+    var tally: UploadSnapshot.Tally
     /// What the account holds: the listing at the start of the run, and every track the run completes.
     var holdings = Holdings(tracks: [])
     /// Nil when it could not be read; the server then refuses a track that does not fit.
@@ -92,7 +98,8 @@ public actor UploadEngine {
         self.phase = phase
         self.wanted = queue.pausedByPerson ? .paused(.person) : .run
         self.leftByEarlierLaunch = queue.tracks.contains { $0.state == .waiting }
-        self.feed = SnapshotFeed(UploadSnapshot.of(queue, phase: phase, current: nil, sentBytes: 0, inFlight: 0,
+        self.tally = .of(queue)
+        self.feed = SnapshotFeed(UploadSnapshot.of(tally, phase: phase, current: nil, sentBytes: 0, inFlight: 0,
                                                    quota: nil, continuing: false))
     }
 
@@ -100,7 +107,7 @@ public actor UploadEngine {
     public nonisolated var snapshots: AsyncStream<UploadSnapshot> { feed.stream() }
 
     public func snapshot() -> UploadSnapshot {
-        UploadSnapshot.of(queue, phase: shownPhase, current: current, sentBytes: sentDone + inFlight, inFlight: inFlight,
+        UploadSnapshot.of(tally, phase: shownPhase, current: current, sentBytes: sentDone + inFlight, inFlight: inFlight,
                           quota: quota, continuing: continuing)
     }
 
@@ -275,11 +282,11 @@ public actor UploadEngine {
         queue.tracks.first { $0.id == id }
     }
 
-    /// Changes one track and writes the queue.
+    /// Changes one track and keeps the change before anything else happens.
     func change(_ id: String, _ body: (inout QueuedTrack) -> Void) {
         guard let index = queue.tracks.firstIndex(where: { $0.id == id }) else { return }
         body(&queue.tracks[index])
-        store.save(queue)
+        store.save(queue, changed: queue.tracks[index])
     }
 
     /// The tracks this queue has finished, so a second copy of their audio is found even when the listing

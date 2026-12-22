@@ -134,9 +134,12 @@ public struct UploadQueue: Codable, Sendable, Equatable {
     public var pausedByPerson: Bool
     /// The size of the track that met a full store, so the run knows how much room it waits for.
     public var neededBytes: Int64?
+    /// A new value each time `UploadStore` writes the whole queue, so two writes of the same tracks still
+    /// differ and a change file names exactly one of them. Nil in memory.
+    var written: String?
 
     private enum CodingKeys: String, CodingKey {
-        case version, account, tracks, playlists, overMobileData, pausedByPerson, neededBytes
+        case version, account, tracks, playlists, overMobileData, pausedByPerson, neededBytes, written
     }
 
     public init(account: String) {
@@ -159,6 +162,7 @@ public struct UploadQueue: Codable, Sendable, Equatable {
         overMobileData = try stored.decodeIfPresent(Bool.self, forKey: .overMobileData) ?? false
         pausedByPerson = try stored.decodeIfPresent(Bool.self, forKey: .pausedByPerson) ?? false
         neededBytes = try stored.decodeIfPresent(Int64.self, forKey: .neededBytes)
+        written = try stored.decodeIfPresent(String.self, forKey: .written)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -170,5 +174,6 @@ public struct UploadQueue: Codable, Sendable, Equatable {
         try stored.encode(overMobileData, forKey: .overMobileData)
         try stored.encode(pausedByPerson, forKey: .pausedByPerson)
         try stored.encodeIfPresent(neededBytes, forKey: .neededBytes)
+        try stored.encodeIfPresent(written, forKey: .written)
     }
 }

@@ -108,28 +108,40 @@ public struct UploadSnapshot: Sendable, Equatable {
         self.continuing = continuing
     }
 
-    /// The snapshot of a queue. `inFlight` is the part of the current track's audio already sent; it is
-    /// counted in `sentBytes` and taken off `bytesLeft`.
-    static func of(_ queue: UploadQueue, phase: Phase, current: Current?, sentBytes: Int64, inFlight: Int64,
-                   quota: CloudQuota?, continuing: Bool) -> UploadSnapshot {
+    /// The counts of a queue. The engine works them out when the queue changes, not for each snapshot,
+    /// because progress makes a snapshot for every 1% of a file and the queue can hold thousands of tracks.
+    struct Tally: Sendable {
+        var total = 0
         var uploaded = 0
         var known = 0
         var failed: [Failed] = []
-        var left: Int64 = 0
-        for track in queue.tracks {
-            switch track.state {
-            case .done(let done):
-                if done.known { known += 1 } else { uploaded += 1 }
-            case .failed(let reason, let permanent):
-                failed.append(Failed(trackId: track.id, title: track.facts?.title ?? track.name, reason: reason,
-                                     permanent: permanent))
-            case .waiting:
-                left += max(0, track.facts?.estimatedBytes ?? 0)
+        /// The estimated audio of the waiting tracks.
+        var waitingBytes: Int64 = 0
+
+        static func of(_ queue: UploadQueue) -> Tally {
+            var tally = Tally(total: queue.tracks.count)
+            for track in queue.tracks {
+                switch track.state {
+                case .done(let done):
+                    if done.known { tally.known += 1 } else { tally.uploaded += 1 }
+                case .failed(let reason, let permanent):
+                    tally.failed.append(Failed(trackId: track.id, title: track.facts?.title ?? track.name,
+                                               reason: reason, permanent: permanent))
+                case .waiting:
+                    tally.waitingBytes += max(0, track.facts?.estimatedBytes ?? 0)
+                }
             }
+            return tally
         }
-        return UploadSnapshot(phase: phase, total: queue.tracks.count, uploaded: uploaded, known: known, failed: failed,
-                              current: current, sentBytes: sentBytes, bytesLeft: max(0, left - inFlight),
-                              quota: quota, continuing: continuing)
+    }
+
+    /// The snapshot of a queue's counts. `inFlight` is the part of the current track's audio already sent;
+    /// it is counted in `sentBytes` and taken off `bytesLeft`.
+    static func of(_ tally: Tally, phase: Phase, current: Current?, sentBytes: Int64, inFlight: Int64,
+                   quota: CloudQuota?, continuing: Bool) -> UploadSnapshot {
+        UploadSnapshot(phase: phase, total: tally.total, uploaded: tally.uploaded, known: tally.known,
+                       failed: tally.failed, current: current, sentBytes: sentBytes,
+                       bytesLeft: max(0, tally.waitingBytes - inFlight), quota: quota, continuing: continuing)
     }
 }
 
