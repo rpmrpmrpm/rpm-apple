@@ -44,8 +44,8 @@ extension UploadEngine {
                 return
             } catch let halted as Halted {
                 throw halted
-            } catch is CancellationError {
-                // Only a halt cancels a PUT. One taken back before the run saw it costs no try.
+            } catch is CancellationError where putCancelled {
+                // The engine cancelled the PUT. A pause taken back before the run saw it costs no try.
                 try haltIfWanted()
             } catch let full as StorageFull {
                 throw full

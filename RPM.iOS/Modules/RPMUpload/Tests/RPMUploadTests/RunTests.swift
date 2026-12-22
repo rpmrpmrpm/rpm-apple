@@ -459,6 +459,27 @@ private func runEndingWith(_ rig: Rig, atTheEnd: @escaping @Sendable (UploadEngi
     #expect(done(state(rig, "library:1")) != nil)
 }
 
+@Test func aCancellationTheEngineDidNotAskForSpendsATry() async throws {
+    let rig = Rig()
+    rig.queue([song(rig, 1)])
+    let engine = rig.engine()
+    let sends = Locked(0)
+    // The system ends the upload task: the transfer ends as cancelled, although nobody paused.
+    rig.transfers.handler.value = { address in
+        guard isBlob(address) else { return }
+        sends.change { $0 += 1 }
+        throw CancellationError()
+    }
+    await engine.setPermit(true)
+    await engine.start()
+
+    let failing = try? await until(engine) { !$0.failed.isEmpty }
+    await engine.end()
+
+    #expect(failing?.failed.first?.reason == "Cloud_FailUnknown")
+    #expect(sends.value == UploadEngine.tries)
+}
+
 @Test func doesNotSpendATryWhileOffline() async throws {
     let rig = Rig()
     rig.queue([song(rig, 1)])

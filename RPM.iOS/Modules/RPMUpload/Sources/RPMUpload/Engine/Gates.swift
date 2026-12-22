@@ -80,15 +80,22 @@ extension UploadEngine {
     /// already sent is not cancelled: it finishes, and a `complete` that answered is kept. S3 keeps
     /// nothing of a PUT that did not finish, and `init` asks for it again.
     func halt() {
-        putInFlight?.cancel()
+        cancelPut()
         poke()
+    }
+
+    /// Cancels the PUT in flight and notes that the engine did it.
+    func cancelPut() {
+        guard let put = putInFlight else { return }
+        putCancelled = true
+        put.cancel()
     }
 
     /// A network change. A PUT the network no longer allows is cancelled: a background session keeps such
     /// a request waiting for the line instead of failing it, and when the line comes back its address may
     /// have expired. The track waits at its next checkpoint and uses no try.
     func networkChanged() {
-        if putInFlight != nil, blocker(betweenTracks: false) != nil { putInFlight?.cancel() }
+        if blocker(betweenTracks: false) != nil { cancelPut() }
         poke()
     }
 
@@ -100,6 +107,7 @@ extension UploadEngine {
         try await checkpoint(betweenTracks: false)
         if let usableUntil, now() >= usableUntil { throw AddressExpired() }
         let (transfers, overMobileData) = (transfers, queue.overMobileData)
+        putCancelled = false
         let task = Task {
             try await transfers.put(file, to: address, contentType: contentType, checksum: checksum,
                                     overMobileData: overMobileData, progress: progress)

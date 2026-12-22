@@ -52,6 +52,9 @@ public actor UploadEngine {
     var permit = false
     var runTask: Task<Void, Never>?
     var putInFlight: Task<Void, any Error>?
+    /// The engine cancelled the PUT in flight. A cancellation it did not ask for (the system ended the
+    /// upload task) is a failure like any other and uses a try.
+    var putCancelled = false
     var wakers: [UUID: CheckedContinuation<Void, Never>] = [:]
     var phase: UploadSnapshot.Phase { didSet { publish() } }
     var current: UploadSnapshot.Current? { didSet { publish() } }
@@ -217,7 +220,7 @@ public actor UploadEngine {
         guard wanted != .ended else { return }
         queue.overMobileData = on
         store.save(queue)
-        if !on, network.now.costsData { putInFlight?.cancel() }
+        if !on, network.now.costsData { cancelPut() }
         poke()
     }
 
