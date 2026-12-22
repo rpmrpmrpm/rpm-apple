@@ -44,6 +44,35 @@ func aacAndAlacKeepTheDesktopsCanonicalBytes(_ name: String) async throws {
     #expect(copy.sha256 == (try desktopHash(name)))
 }
 
+@Test func anAacKeepsTheFilesOwnTagsButLeavesTheCoverOut() async throws {
+    let work = try folder()
+    let audio = try await LibraryExport.export(fixtures.appendingPathComponent("aac.m4a"), fileExtension: ".m4a", into: work)
+
+    guard case .file(let file, _) = audio else { Issue.record("\(audio) is not a file"); return }
+    let read = try await MediaModule.shared.tags(of: file)
+    let tags = FileTagReader.tags(read)
+    #expect(tags.text(.title) == "Parity")
+    #expect(tags.text(.artist) == "rpm")
+    #expect(tags.text(.album) == "Corpus")
+    #expect(tags.whole(.trackNumber) == 3)
+    #expect(read.picture == nil)
+}
+
+@Test(arguments: ["aac.m4a", "cbr.mp3"])
+func theCoverComesFromTheFileAsItIsStored(_ name: String) async throws {
+    let file = fixtures.appendingPathComponent(name)
+    let stored = try await MediaModule.shared.tags(of: file).picture
+
+    let picture = await LibraryExport.embeddedPicture(of: file)
+
+    #expect(picture != nil)
+    #expect(picture == stored)
+}
+
+@Test func aFileWithoutACoverHasNone() async {
+    #expect(await LibraryExport.embeddedPicture(of: fixtures.appendingPathComponent("alac.m4a")) == nil)
+}
+
 @Test(arguments: [("s16.wav", ".wav", "wav"), ("be.aif", ".aif", "aiff")])
 func wavAndAiffKeepTheirOwnContainerAndExtension(_ name: String, _ ext: String, _ container: String) async throws {
     let work = try folder()

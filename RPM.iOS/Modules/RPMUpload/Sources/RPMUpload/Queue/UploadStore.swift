@@ -61,7 +61,13 @@ public struct UploadStore: Sendable {
     }
 
     private static func file(account: String, in folder: URL) -> URL {
+        file(account: account, in: folder, suffix: ".json")
+    }
+
+    /// A file of the account's in `folder/uploads`. The account is percent-encoded, so any account id
+    /// gives one plain file name.
+    static func file(account: String, in folder: URL, suffix: String) -> URL {
         let name = account.addingPercentEncoding(withAllowedCharacters: CharacterSet.alphanumerics.union(.init(charactersIn: "-_"))) ?? account
-        return folder.appendingPathComponent("uploads", isDirectory: true).appendingPathComponent(name + ".json")
+        return folder.appendingPathComponent("uploads", isDirectory: true).appendingPathComponent(name + suffix)
     }
 }

@@ -11,9 +11,10 @@ public struct LibraryExportError: Error, CustomStringConvertible {
 /// Takes a song's audio out of the phone's music library in a form whose canonical copy equals the
 /// desktop's copy of the same file:
 ///
-/// - AAC and ALAC: the samples are read as they are stored and written to a new `.m4a`. The encoder
-///   delay and padding arrive as trims on the sample buffers, and the writer keeps them as the file's
-///   edit list. A passthrough export loses an edit list that an encoder other than Apple's wrote.
+/// - AAC and ALAC: the samples are read as they are stored and written to a new `.m4a` with the file's
+///   tags, without the cover (`embeddedPicture` gives it). The encoder delay and padding arrive as trims on the sample buffers, and the writer keeps them
+///   as the file's edit list. A passthrough export loses an edit list that an encoder other than Apple's
+///   wrote.
 /// - WAV: a passthrough export into `.wav`.
 /// - AIFF: AVFoundation writes every AIFF as AIFC, which FFmpeg copies as AIFC, so big-endian integer
 ///   samples are written into a plain AIFF here. Other AIFF and AIFC files go through a passthrough
@@ -74,6 +75,10 @@ public enum LibraryExport {
         try? FileManager.default.removeItem(at: output)
         let source = try await Source(asset)
         let writer = try AVAssetWriter(outputURL: output, fileType: .m4a)
+        // The file's own tags, which the canonical copy leaves out. Not the cover: the writer puts it before
+        // its iTunSMPB, FFmpeg gives the encoder delay to the last stream it has made, and the cover is a
+        // stream to FFmpeg. The audio would lose its delay and the canonical copy would differ.
+        writer.metadata = source.metadata.filter { $0.commonKey != .commonKeyArtwork }
         let input = AVAssetWriterInput(mediaType: .audio, outputSettings: nil, sourceFormatHint: source.format)
         input.expectsMediaDataInRealTime = false
         guard writer.canAdd(input) else { throw LibraryExportError(description: "The song's audio cannot be written.") }
@@ -134,6 +139,28 @@ public enum LibraryExport {
         // A VBR file reports no end trim; its padding is what the frames hold beyond the duration.
         let beyond = frames(held, rate: rate) - first - frames(source.duration, rate: rate)
         return .rawMP3(output, trims: GaplessTrims(start: first, end: marked ?? max(0, beyond)))
+    }
+
+    /// The cover in the file's own tags, with its bytes as they are stored, or nil when there is none or
+    /// it is not PNG, JPEG or WebP.
+    public static func embeddedPicture(of asset: URL) async -> Picture? {
+        guard let items = try? await AVURLAsset(url: asset).load(.metadata) else { return nil }
+        for item in items where item.commonKey == .commonKeyArtwork {
+            guard let data = try? await item.load(.dataValue), let mime = imageType(of: data) else { continue }
+            return Picture(data: data, mime: mime)
+        }
+        return nil
+    }
+
+    /// The MIME type from the first bytes of an image.
+    static func imageType(of data: Data) -> String? {
+        let head = [UInt8](data.prefix(12))
+        if head.starts(with: [0x89, 0x50, 0x4E, 0x47]) { return "image/png" }
+        if head.starts(with: [0xFF, 0xD8, 0xFF]) { return "image/jpeg" }
+        if head.count == 12, head[0..<4] == [0x52, 0x49, 0x46, 0x46], head[8..<12] == [0x57, 0x45, 0x42, 0x50] {
+            return "image/webp"
+        }
+        return nil
     }
 
     /// The stored samples in a plain AIFF (FORM, COMM, SSND), or nil when they are not big-endian integers.
@@ -218,6 +245,7 @@ public enum LibraryExport {
         let frames: AVAssetReaderTrackOutput
         let format: CMFormatDescription?
         let duration: CMTime
+        let metadata: [AVMetadataItem]
 
         init(_ url: URL) async throws {
             let asset = AVURLAsset(url: url)
@@ -226,6 +254,7 @@ public enum LibraryExport {
             }
             format = try await track.load(.formatDescriptions).first
             duration = try await track.load(.timeRange).duration
+            metadata = try await asset.load(.metadata)
             reader = try AVAssetReader(asset: asset)
             frames = AVAssetReaderTrackOutput(track: track, outputSettings: nil)
             frames.alwaysCopiesSampleData = false
