@@ -13,7 +13,6 @@ import UIKit
 @MainActor public final class UploadCentre {
     public let engine: UploadEngine
     private var watcher: Task<Void, Never>?
-    private var latest: UploadSnapshot?
     private var active = false
     private var backgroundTime: UIBackgroundTaskIdentifier = .invalid
     /// A `ContinuedUpload` on iOS 26.
@@ -61,15 +60,30 @@ import UIKit
         }
     }
 
-    /// Upload or Resume was pressed. On iOS 26 this asks for a continued processing task, which the
-    /// system allows only after a direct action by the person.
-    public func personStarted() {
+    /// Upload was pressed: the tracks go into the queue, and on iOS 26 a continued processing task is
+    /// asked for. The task is asked for after the engine has the tracks, so the first snapshot it sees
+    /// shows the run and not the end of the last one.
+    public func upload(_ tracks: [QueuedTrack], playlists: [QueuedPlaylist]) async {
+        await engine.add(tracks, playlists: playlists)
+        await askToContinue()
+    }
+
+    /// Resume was pressed. As `upload`, the task is asked for after the engine has taken it.
+    public func resume() async {
+        await engine.resume()
+        await askToContinue()
+    }
+
+    /// The system allows a continued processing task only after a direct action by the person.
+    private func askToContinue() async {
         guard #available(iOS 26, *) else { return }
-        let task = (continued as? ContinuedUpload) ?? ContinuedUpload(engine: engine) { [weak self] holds in
-            self?.continuedPermit(holds)
-        }
+        let snapshot = await engine.snapshot()
+        let task = (continued as? ContinuedUpload) ?? ContinuedUpload(
+            engine: engine,
+            permit: { [weak self] holds in self?.continuedPermit(holds) },
+            onExpiry: { [weak self] in self?.continuedExpired() })
         continued = task
-        task.request(latest)
+        task.request(snapshot)
     }
 
     /// Sign-out: the engine stops and nothing more is sent.
@@ -81,11 +95,18 @@ import UIKit
     }
 
     private func saw(_ snapshot: UploadSnapshot) {
-        latest = snapshot
         // The background time is held until the track in progress is through.
         if backgroundTime != .invalid, snapshot.current == nil || ProgressUnits.settled(snapshot.phase) {
             endBackgroundTime()
         }
+    }
+
+    /// On the screen the upload goes on with the foreground's permit. In the background it pauses, and
+    /// starts again by itself when the app comes back.
+    private func continuedExpired() {
+        guard !active else { return }
+        let engine = engine
+        Task { await engine.systemPause() }
     }
 
     private func continuedPermit(_ holds: Bool) {

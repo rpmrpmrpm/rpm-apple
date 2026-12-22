@@ -294,6 +294,9 @@ public actor UploadEngine {
                 phase = Self.restingPhase(queue)
                 return
             }
+            // Shown at once, so no snapshot taken after this still shows the last run's end. A continued
+            // processing task ends at the first settled snapshot it sees.
+            phase = .checking
             runTask = Task { await self.run() }
         case .paused(let reason):
             phase = .paused(reason)

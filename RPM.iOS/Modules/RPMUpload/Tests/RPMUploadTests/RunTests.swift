@@ -378,6 +378,26 @@ private func runEndingWith(_ rig: Rig, atTheEnd: @escaping @Sendable (UploadEngi
     #expect(await engine.snapshot().phase == .paused(.person))
 }
 
+@Test func theSnapshotShowsTheRunAsSoonAsItStarts() async throws {
+    // A continued processing task that begins right after Upload follows the snapshots and ends at a
+    // settled one. The snapshot after add must not still show the last run's end.
+    let rig = Rig()
+    rig.queue([song(rig, 1)])
+    let engine = await rig.run()
+    #expect(await engine.snapshot().phase == .finished)
+
+    let gate = Locked(true)
+    rig.transfers.handler.value = { _ in
+        while gate.value { try await Task.sleep(for: .milliseconds(2)) }
+    }
+    await engine.add([song(rig, 2)], playlists: [])
+    #expect(!ProgressUnits.settled(await engine.snapshot().phase))
+
+    gate.value = false
+    await engine.settled()
+    #expect(await engine.snapshot().phase == .finished)
+}
+
 @Test func turningMobileDataOffStopsTheFileSendingOverIt() async throws {
     let rig = Rig()
     rig.queue([song(rig, 1)])

@@ -11,13 +11,16 @@ import RPMKit
     private let engine: UploadEngine
     /// Told true while the task runs and the engine may start tracks, false when it ends.
     private let permit: (Bool) -> Void
+    /// The system took the time back.
+    private let onExpiry: () -> Void
     private var task: BGContinuedProcessingTask?
     private var watcher: Task<Void, Never>?
     private var shownCount: (done: Int, total: Int)?
 
-    init(engine: UploadEngine, permit: @escaping (Bool) -> Void) {
+    init(engine: UploadEngine, permit: @escaping (Bool) -> Void, onExpiry: @escaping () -> Void) {
         self.engine = engine
         self.permit = permit
+        self.onExpiry = onExpiry
     }
 
     /// Asks the system for a task. A refusal leaves the upload as it is without one.
@@ -85,9 +88,8 @@ import RPMKit
     }
 
     private func expired() {
-        let engine = engine
-        Task { await engine.systemPause() }
         finish(success: false)
+        onExpiry()
     }
 
     private static func count(_ snapshot: UploadSnapshot?) -> (done: Int, total: Int) {
