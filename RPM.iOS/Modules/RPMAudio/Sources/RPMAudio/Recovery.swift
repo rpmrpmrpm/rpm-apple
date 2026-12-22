@@ -15,9 +15,12 @@ import Foundation
 ///   not use the track's tries. "No working network" is two facts: the phone's path is down, or no
 ///   host outside rpm answered (see `OutsideProbe`). The second is needed because the path stays
 ///   up on weak mobile reception, where nothing gets through.
-/// - When the network works and the tries are used up, rpm is the fault. The record is kept and
-///   tried ``rpmTrials`` more times, ``trialWait`` apart, and then stops with a sentence. It is not
-///   skipped: the next record would fail the same way.
+/// - When the network works and the tries are used up, rpm's own health route is asked
+///   (``StreamSource/serviceAnswers()``), because a failed request cannot tell rpm failing from one
+///   track failing. When rpm answers, the record itself fails and the queue moves on. When it does
+///   not, rpm is the fault: the record is kept and tried ``rpmTrials`` more times, ``trialWait``
+///   apart, and then stops with a sentence. It is not skipped, because the next record would fail
+///   the same way. See ``afterTheTries(rpmAnswered:trialsMade:)``.
 public enum Recovery {
 
     public enum Step: Equatable, Sendable {
@@ -25,8 +28,8 @@ public enum Recovery {
         case waitForTheNetwork
         /// The network works. Open the record again after this wait.
         case tryAgain(after: Duration)
-        /// The network works and the tries are used up: rpm is the fault. Keep the record and try
-        /// it again when the next trial is due (``trialWait``), up to ``rpmTrials`` times.
+        /// The network works and the tries are used up. Keep the record and ask rpm whether it
+        /// works (``afterTheTries(rpmAnswered:trialsMade:)``).
         case waitForRpm
         /// Another go would fail the same way.
         case giveUp
@@ -50,6 +53,25 @@ public enum Recovery {
     /// seconds: long enough for a short fault at rpm, short enough that nobody sits in silence.
     public static let rpmTrials = 2
     public static let trialWait: Duration = .seconds(10)
+
+    /// What happens to a record whose tries are used up while the network works, from rpm's own
+    /// answer.
+    public enum AfterTheTries: Equatable, Sendable {
+        /// rpm answered, so the record itself fails. Nothing more is tried, and the queue moves on.
+        case passOver
+        /// rpm did not answer. Try the record again when the next trial is due.
+        case trial
+        /// rpm did not answer, and the trials are used up. Stop with a sentence.
+        case stop
+    }
+
+    /// - Parameters:
+    ///   - rpmAnswered: whether rpm's health route answered since the record last failed.
+    ///   - trialsMade: the trials made while rpm was the fault, from 0.
+    public static func afterTheTries(rpmAnswered: Bool, trialsMade: Int) -> AfterTheTries {
+        guard !rpmAnswered else { return .passOver }
+        return trialsMade < rpmTrials ? .trial : .stop
+    }
 
     /// What to do about a stored stream whose connection broke while the record plays
     /// (`TrackFeed.broken`).

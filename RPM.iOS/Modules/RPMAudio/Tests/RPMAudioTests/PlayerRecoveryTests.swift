@@ -172,6 +172,7 @@ struct PlayerRecoveryTests {
         let store = SilentStore()
         try await store.start()
         defer { store.stop() }
+        store.answersHealth = false
         store.stalls("t0", after: 44 + 2 * 176_400)
 
         let rpm = player(store, reach: NetworkReach(probe: OutsideSwitch(answering: true)))
@@ -199,6 +200,7 @@ struct PlayerRecoveryTests {
         let store = SilentStore()
         try await store.start()
         defer { store.stop() }
+        store.answersHealth = false
         store.stalls("t0", after: 44 + 2 * 176_400)
 
         let rpm = player(store, reach: NetworkReach(probe: OutsideSwitch(answering: true)))
@@ -227,6 +229,7 @@ struct PlayerRecoveryTests {
         let store = SilentStore()
         try await store.start()
         defer { store.stop() }
+        store.answersHealth = false
         store.stalls("t0", after: 44 + 2 * 176_400)
 
         let rpm = player(store, reach: NetworkReach(probe: OutsideSwitch(answering: true)))
@@ -254,6 +257,7 @@ struct PlayerRecoveryTests {
         let store = SilentStore()
         try await store.start()
         defer { store.stop() }
+        store.answersHealth = false
 
         let rpm = player(store, reach: NetworkReach(probe: OutsideSwitch(answering: true)))
         var waits: [Int] = []
@@ -288,6 +292,7 @@ struct PlayerRecoveryTests {
         let store = SilentStore()
         try await store.start()
         defer { store.stop() }
+        store.answersHealth = false
 
         let rpm = player(store, reach: NetworkReach(probe: OutsideSwitch(answering: true)))
         rpm.trialAfter = { _ in .milliseconds(100) }
@@ -313,6 +318,7 @@ struct PlayerRecoveryTests {
         let store = SilentStore()
         try await store.start()
         defer { store.stop() }
+        store.answersHealth = false
 
         let rpm = player(store, reach: NetworkReach(probe: OutsideSwitch(answering: true)))
         rpm.trialAfter = { _ in .milliseconds(200) }
@@ -352,6 +358,82 @@ struct PlayerRecoveryTests {
 
         source.down = false
         try await until("the record to play", within: .seconds(5)) { rpm.isPlaying }
+    }
+
+    // ── a record that fails while rpm answers ──
+
+    /// **A record that keeps failing while rpm answers is passed over.** rpm's health route says rpm
+    /// works, so the record itself fails: waiting for rpm would wait for nothing. Three tries, one
+    /// question to rpm, and the queue moves on.
+    @Test func aRecordThatFailsWhileRpmAnswersIsPassedOver() async throws {
+        let store = SilentStore()
+        try await store.start()
+        defer { store.stop() }
+        store.stalls("t0", after: 44 + 2 * 176_400)
+
+        let rpm = player(store, reach: NetworkReach(probe: OutsideSwitch(answering: true)))
+        rpm.trialAfter = { _ in .seconds(60) }
+        defer { rpm.stop() }
+        let asked = { store.asked.filter { $0 == "t0" }.count }
+
+        await rpm.play([track("t0"), track("t1")], from: 0, because: .somebodyAskedForIt)
+        try await until("the record to play") { rpm.isPlaying }
+        store.refuses("t0", with: 503)
+        let before = asked()
+
+        try await until("the next record", within: .seconds(12)) { rpm.index == 1 && rpm.isPlaying }
+        #expect(asked() == before + 3, "three tries, and no trial")
+        #expect(store.healthAsked == 1)
+        try await until("the silence to stop") { !rpm.silenceWhileWaiting }
+    }
+
+    /// The last record of the queue has nothing to move on to: it stands with "Playback failed.",
+    /// and nothing more is tried.
+    @Test func theLastRecordThatFailsWhileRpmAnswersStandsWithItsSentence() async throws {
+        let store = SilentStore()
+        try await store.start()
+        defer { store.stop() }
+
+        let rpm = player(store, reach: NetworkReach(probe: OutsideSwitch(answering: true)))
+        rpm.trialAfter = { _ in .milliseconds(100) }
+        defer { rpm.stop() }
+        let asked = { store.asked.filter { $0 == "t0" }.count }
+
+        store.refuses("t0", with: 503)
+        await rpm.play([track("t0")], from: 0, because: .somebodyAskedForIt)
+
+        try await until("the record to stop", within: .seconds(10)) { rpm.failure == .store }
+        #expect(rpm.trouble == PlaybackFailure.store.said)
+        #expect(asked() == 4, "a start and three tries")
+        #expect(!rpm.isPlaying)
+        try await until("the silence to stop") { !rpm.silenceWhileWaiting }
+        try await Task.sleep(for: .milliseconds(500))
+        #expect(asked() == 4, "the record was tried again")
+    }
+
+    /// **rpm is asked again after each trial that fails.** rpm was down, then answers while the
+    /// record still fails: the record fails on its own now, and the queue moves on instead of
+    /// stopping with "try again later".
+    @Test func rpmAnsweringAfterATrialThatFailedPassesTheRecordOver() async throws {
+        let store = SilentStore()
+        try await store.start()
+        defer { store.stop() }
+        store.answersHealth = false
+
+        let rpm = player(store, reach: NetworkReach(probe: OutsideSwitch(answering: true)))
+        var trials = 0
+        rpm.trialAfter = { _ in trials += 1; return .milliseconds(300) }
+        defer { rpm.stop() }
+
+        store.refuses("t0", with: 503)
+        await rpm.play([track("t0"), track("t1")], from: 0, because: .somebodyAskedForIt)
+
+        try await until("the wait for rpm", within: .seconds(10)) { trials > 0 }
+        #expect(rpm.index == 0)
+        store.answersHealth = true
+
+        try await until("the next record", within: .seconds(8)) { rpm.index == 1 && rpm.isPlaying }
+        #expect(rpm.failure != .stoppedTrying)
     }
 
     // ── a connection that breaks while the record plays ──
@@ -535,6 +617,8 @@ private final class Unreachable: StreamSource, @unchecked Sendable {
         if down { throw URLError(.cannotConnectToHost) }
         return (store.address(of: rpmId), rate.kilobits, .stored, nil)
     }
+
+    func serviceAnswers() async -> Bool { !down }
 
     func headClips(_ rpmIds: [String]) async throws -> [String: Data] { [:] }
 }

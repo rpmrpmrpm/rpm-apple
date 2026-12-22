@@ -102,6 +102,20 @@ public struct RPMCloudClient: Sendable {
             as: Said.self)
     }
 
+    // ── whether rpm answers ──
+
+    /// The longest ``serviceAnswers()`` waits. The API answers its health route well inside this,
+    /// also from a cold start, and a player waits for the answer.
+    public static let serviceLimit: TimeInterval = 5
+
+    /// Whether rpm can serve a stream now: `GET /health/stream` answered 200. The route reads the
+    /// table that ``stream(_:rpmId:rate:)`` reads first. A player asks this when a record failed
+    /// several times while the internet worked, because a failed request cannot tell rpm failing
+    /// from one track failing.
+    public func serviceAnswers() async -> Bool {
+        await transport.answers("health/stream", within: Self.serviceLimit)
+    }
+
     // ── streaming ──
 
     /// Where to stream from, and at what rate it is actually being served.

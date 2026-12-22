@@ -40,6 +40,7 @@ private func until(_ what: String, within: Duration = .seconds(15),
 /// Signs the original of a track at one path of the silent store and the copy at another, so a
 /// test can see which of the two was read.
 private struct OriginalOrCopy: StreamSource {
+    func serviceAnswers() async -> Bool { true }
     let store: SilentStore
 
     func stream(_ shelf: CloudShelf, rpmId: String,

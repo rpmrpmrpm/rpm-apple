@@ -8,6 +8,7 @@ import RPMRadio
 // ── the two things a player has to be handed ──
 
 private struct Signs: StreamSource {
+    func serviceAnswers() async -> Bool { true }
     func stream(_ shelf: CloudShelf, rpmId: String,
                 rate: AudioLadder.AskedRate) async throws -> (url: URL, kilobits: Int, kind: StreamKind, life: TimeInterval?) {
         (URL(string: "https://example.invalid/\(rpmId)")!, rate.kilobits, .stored, nil)
@@ -19,6 +20,7 @@ private struct Signs: StreamSource {
 }
 
 private struct Refuses: StreamSource {
+    func serviceAnswers() async -> Bool { true }
     struct No: Error {}
     func stream(_ shelf: CloudShelf, rpmId: String,
                 rate: AudioLadder.AskedRate) async throws -> (url: URL, kilobits: Int, kind: StreamKind, life: TimeInterval?) { throw No() }
@@ -148,6 +150,7 @@ private actor Gate {
 }
 
 private struct Held: StreamSource {
+    func serviceAnswers() async -> Bool { true }
     let gate: Gate
 
     func stream(_ shelf: CloudShelf, rpmId: String,
@@ -203,6 +206,7 @@ private actor AskedRates {
 
 /// Notes the rate it is asked for, then holds like ``Held``.
 private struct NotesTheRate: StreamSource {
+    func serviceAnswers() async -> Bool { true }
     let asked: AskedRates
     let gate: Gate
 
@@ -787,6 +791,7 @@ private func aStation(_ name: String = "NPO Radio 2") -> RadioStation {
 /// One track signs to a real file and plays. The other signs to a host name that does not
 /// resolve. The test chooses which track is which.
 private struct SignsOneRealOneDead: StreamSource {
+    func serviceAnswers() async -> Bool { true }
     let real: String
     let url: URL
 
@@ -1139,6 +1144,7 @@ private func until(_ what: String, within: Duration = .seconds(15),
 /// Signs every track to the silent store, except the ones named here, which sign to a host name
 /// that does not resolve.
 private struct SilenceExcept: StreamSource {
+    func serviceAnswers() async -> Bool { true }
     let store: SilentStore
     let dead: Set<String>
 
@@ -1177,6 +1183,7 @@ private struct SilenceExcept: StreamSource {
 /// Holds the address of one track until the gate is opened. Every other track signs to the
 /// silent store at once.
 private struct HoldsOne: StreamSource {
+    func serviceAnswers() async -> Bool { true }
     let store: SilentStore
     let gate: Gate
     let held: String
@@ -1421,6 +1428,7 @@ private func linked(_ id: String, path: String? = nil, state: LinkedState = .ava
 /// with the reason given. Notes each track it is asked for, and gives every address the life
 /// given.
 private final class LinkedSigns: StreamSource, @unchecked Sendable {
+    func serviceAnswers() async -> Bool { true }
     let store: SilentStore
     let refused: [String: LinkedRefusal]
     let life: TimeInterval?

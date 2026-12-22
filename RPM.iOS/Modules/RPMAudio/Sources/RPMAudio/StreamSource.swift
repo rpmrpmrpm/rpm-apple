@@ -23,6 +23,11 @@ public protocol StreamSource: Sendable {
         _ shelf: CloudShelf, rpmId: String, rate: AudioLadder.AskedRate
     ) async throws -> (url: URL, kilobits: Int, kind: StreamKind, life: TimeInterval?)
 
+    /// Whether rpm can serve a stream now. Asked when a record failed several times while the
+    /// internet worked, because a failed request cannot tell rpm failing from one track failing
+    /// (see ``Recovery/afterTheTries(rpmAnswered:trialsMade:)``). **It never throws**: a failure
+    /// is a no.
+    func serviceAnswers() async -> Bool
 }
 
 extension RPMCloudClient: StreamSource {}

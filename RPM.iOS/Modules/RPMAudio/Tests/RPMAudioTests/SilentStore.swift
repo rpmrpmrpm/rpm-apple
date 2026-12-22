@@ -23,6 +23,8 @@ final class SilentStore: @unchecked Sendable {
     private var refusing: [String: Int] = [:]
     private var dropping: [String: Int] = [:]
     private var wholeOnly: Set<String> = []
+    private var healthy = true
+    private var healthAsks = 0
     private var held: [CheckedContinuation<Void, Never>] = []
     private(set) var asked: [String] = []
 
@@ -38,6 +40,23 @@ final class SilentStore: @unchecked Sendable {
     /// during a connect would never be hit. On a phone talking to a speaker, the round trip
     /// takes hundreds of milliseconds.
     var slowBy: Duration = .zero
+
+    /// Whether rpm's health route answers (``StreamSource/serviceAnswers()``). A test of rpm being
+    /// down turns it off; a track that fails while it is on is a track that fails on its own.
+    var answersHealth: Bool {
+        get { lock.withLock { healthy } }
+        set { lock.withLock { healthy = newValue } }
+    }
+
+    /// How often the health route was asked.
+    var healthAsked: Int { lock.withLock { healthAsks } }
+
+    func healthAnswer() -> Bool {
+        lock.withLock {
+            healthAsks += 1
+            return healthy
+        }
+    }
 
     func start() async throws {
         let listener = try NWListener(using: .tcp)
@@ -228,6 +247,8 @@ struct SilenceSigned: StreamSource {
                 rate: AudioLadder.AskedRate) async throws -> (url: URL, kilobits: Int, kind: StreamKind, life: TimeInterval?) {
         (store.address(of: rpmId), rate.kilobits, .stored, nil)
     }
+
+    func serviceAnswers() async -> Bool { store.healthAnswer() }
 
     func headClips(_ rpmIds: [String]) async throws -> [String: Data] { [:] }
 }

@@ -73,4 +73,22 @@ public struct Gated: Sendable {
         // see that. A fatal error here would crash the app where a plain failure would do.
         throw RPMError.status(0)
     }
+
+    /// One attempt and no retry, for a request whose answer is the attempt itself: whether a host
+    /// answers now. A retry would answer a later question, and it would take several times as long.
+    /// The gate still runs first.
+    ///
+    /// A failure is not reported to the outside probe (``NetworkReach/doubt()``). The caller asks a
+    /// host of its own after the probe has answered, to learn whether that host works, and a host that
+    /// does not answer says nothing about the line.
+    public func fetchOnce(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+        guard await reach.settled().isOnline else { throw RPMError.offline }
+
+        let data: Data, response: URLResponse
+        do { (data, response) = try await session.data(for: request) }
+        catch { throw RPMError.transport(error) }
+
+        guard let http = response as? HTTPURLResponse else { throw RPMError.status(0) }
+        return (data, http)
+    }
 }

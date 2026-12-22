@@ -740,3 +740,39 @@ func aRefusedLinkedStreamThrowsItsReason(status: Int, reason: String, refusal: L
 
     #expect(stamp == 77)
 }
+
+// ── whether rpm answers ──
+
+/// The route that tells rpm failing from one track failing. It is asked without a token, so it
+/// does not wait on a token refresh, and past the URL cache.
+@Test func rpmAnswersWhenItsHealthRouteSays200() async {
+    let seen = Box<URLRequest>()
+    let cloud = client { request in
+        seen.value = request
+        return ok(request, #"{"status":"ok"}"#)
+    }
+
+    #expect(await cloud.serviceAnswers())
+    #expect(seen.value?.url?.path == "/health/stream")
+    #expect(seen.value?.value(forHTTPHeaderField: "Authorization") == nil)
+    #expect(seen.value?.cachePolicy == .reloadIgnoringLocalCacheData)
+    #expect(seen.value?.timeoutInterval == RPMCloudClient.serviceLimit)
+}
+
+/// A server error, and a route that is not there (an API without it answers 401 from its
+/// fallback policy), both mean rpm did not answer.
+@Test func rpmDoesNotAnswerWithAnythingButA200() async {
+    for status in [500, 502, 503, 401, 404] {
+        #expect(await client(status, "{}").serviceAnswers() == false, "status \(status)")
+    }
+}
+
+@Test func rpmDoesNotAnswerWhenTheRequestFails() async {
+    let cloud = RPMCloudClient(transport: Transport(
+        base: URL(string: "https://api.example.com")!,
+        tokens: FixedTokens(token: "t"),
+        reach: openLine(),
+        session: stumblingSession(.timedOut, times: 1) { ok($0, "{}") }))
+
+    #expect(await cloud.serviceAnswers() == false)
+}

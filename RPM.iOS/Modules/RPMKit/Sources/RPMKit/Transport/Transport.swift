@@ -141,6 +141,21 @@ public actor Transport {
         return (response.statusCode, data, AnswerMarks.of(response))
     }
 
+    /// Whether the API answers `path` with 200 within `limit` seconds. For a health route, so it is
+    /// asked once (``Gated/fetchOnce(_:)``), without a token and past the URL cache: a token refresh
+    /// or a stored answer would be part of the answer. **It never throws**: a failure is a no.
+    public func answers(_ path: String, within limit: TimeInterval) async -> Bool {
+        guard let url = URL(string: path, relativeTo: base) else { return false }
+
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData,
+                                 timeoutInterval: limit)
+        request.httpMethod = "GET"
+        request.setValue(AppKey.value, forHTTPHeaderField: AppKey.header)
+
+        guard let (_, http) = try? await wire.fetchOnce(request) else { return false }
+        return http.statusCode == 200
+    }
+
     /// Raw bytes, for the routes that answer with an image or a clip and not
     /// with JSON.
     public func data(_ path: String) async throws -> Data {

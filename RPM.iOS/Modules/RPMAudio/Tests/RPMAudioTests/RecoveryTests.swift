@@ -64,6 +64,24 @@ struct RecoveryTests {
         #expect(Recovery.trialWait == .seconds(10))
     }
 
+    // ── after the tries, rpm's own answer ──
+
+    /// rpm answers its health route while the record keeps failing: the record itself fails, and
+    /// waiting for rpm would wait for nothing. Whatever trials were made.
+    @Test func aRecordThatFailsWhileRpmAnswersFailsOnItsOwn() {
+        for made in 0...Recovery.rpmTrials {
+            #expect(Recovery.afterTheTries(rpmAnswered: true, trialsMade: made) == .passOver)
+        }
+    }
+
+    /// rpm does not answer: it is the fault, and the record is tried again until the trials are
+    /// used up.
+    @Test func aRecordIsTriedAgainWhileRpmDoesNotAnswer() {
+        #expect(Recovery.afterTheTries(rpmAnswered: false, trialsMade: 0) == .trial)
+        #expect(Recovery.afterTheTries(rpmAnswered: false, trialsMade: 1) == .trial)
+        #expect(Recovery.afterTheTries(rpmAnswered: false, trialsMade: 2) == .stop)
+    }
+
     // ── a connection that broke while the record plays ──
 
     /// The network works: the rest of the file is asked for at once, as Media3's first retry.

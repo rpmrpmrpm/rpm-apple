@@ -343,8 +343,8 @@ public final class Player {
         }
     }
 
-    /// A record that stands still for a fault that waiting can fix: since when, and the trials
-    /// made while rpm was the fault.
+    /// A record that stands still for a fault that waiting can fix: since when, the trials made
+    /// while rpm was the fault, and what rpm's health route said.
     ///
     /// **Kept while the same record is waited for.** A trial is a start, and a start sets the
     /// failure to `.none` before it asks for anything and to its own failure after. If the wait
@@ -356,6 +356,9 @@ public final class Player {
         var trials = 0
         /// When the next trial is due, once rpm is the fault (``Recovery/Step/waitForRpm``).
         var nextTrial: ContinuousClock.Instant?
+        /// Whether rpm answered (``StreamSource/serviceAnswers()``), asked once after the tries and
+        /// once after each trial that failed. Nil until it is asked.
+        var rpmAnswered: Bool?
     }
 
     /// Nil when nobody waits (see ``waits``).
@@ -1446,30 +1449,66 @@ public final class Player {
             await pickUpWhereItStopped()
 
         case .waitForRpm:
-            // **A few trials, then a sentence** (``Recovery/rpmTrials``, ``Recovery/trialWait``).
-            // The first time rpm is the fault, the first trial is only given its time.
-            guard let due = wait?.nextTrial else {
-                wait?.nextTrial = .now.advanced(by: trialAfter(0))
-                return
+            // A trial that is due later is given its time. The loop sleeps until then.
+            if let due = wait?.nextTrial, due > .now { return }
+
+            // **rpm's own answer decides between the record and rpm**
+            // (``Recovery/afterTheTries(rpmAnswered:trialsMade:)``). It is asked once after the
+            // tries and once after each trial that failed, and kept in the wait between.
+            let answered: Bool
+            if let said = wait?.rpmAnswered {
+                answered = said
+            } else {
+                answered = await source.serviceAnswers()
+                guard waits, standsStill, current?.rpmId == rpmId else { return }
+                wait?.rpmAnswered = answered
             }
-            guard due <= .now, let made = wait.map({ $0.trials + 1 }) else { return }
-            guard made <= Recovery.rpmTrials else { stopTrying(); return }
+            let made = wait?.trials ?? 0
+            let next = Recovery.afterTheTries(rpmAnswered: answered, trialsMade: made)
+            Self.log.notice("""
+                rpm \(answered ? "answers" : "does not answer", privacy: .public), \
+                trials made \(made): \(String(describing: next), privacy: .public)
+                """)
 
-            wait?.trials = made
-            if made < Recovery.rpmTrials { wait?.nextTrial = .now.advanced(by: trialAfter(made)) }
-            Self.log.notice("rpm is the fault: trial \(made) of \(Recovery.rpmTrials)")
-            await pickUpWhereItStopped()
+            switch next {
+            case .passOver:
+                passOver()
 
-            guard waits, standsStill, current?.rpmId == rpmId else { return }
-            if made == Recovery.rpmTrials {
+            case .stop:
                 stopTrying()
-            } else if failure.blamesTheNetwork {
-                // Apple's pages answered just before this trial, so a connection that failed is
-                // rpm's and not the phone's: "No internet connection." would not be true.
-                failure = .serverFault
-                trouble = failure.said
+
+            case .trial:
+                // The trial is first given its time (``Recovery/trialWait``).
+                guard wait?.nextTrial != nil else {
+                    wait?.nextTrial = .now.advanced(by: trialAfter(made))
+                    return
+                }
+                wait?.trials = made + 1
+                wait?.nextTrial = nil
+                wait?.rpmAnswered = nil
+                Self.log.notice("rpm is the fault: trial \(made + 1) of \(Recovery.rpmTrials)")
+                await pickUpWhereItStopped()
+
+                guard waits, standsStill, current?.rpmId == rpmId else { return }
+                if failure.blamesTheNetwork {
+                    // Apple's pages answered just before this trial, so a connection that failed is
+                    // rpm's and not the phone's: "No internet connection." would not be true.
+                    failure = .serverFault
+                    trouble = failure.said
+                }
             }
         }
+    }
+
+    /// rpm answered while the record keeps failing, so the record itself fails and waiting for rpm
+    /// would wait for nothing. It is passed over as any record with nothing left to try
+    /// (``nothingLeftToTry()``): the queue moves on, and the last record stands with "Playback
+    /// failed.". The failure is one that waiting cannot fix, so the wait and its silence end.
+    private func passOver() {
+        failure = .store
+        trouble = failure.said
+        Self.log.notice("rpm answers: the record itself fails and is passed over")
+        nothingLeftToTry()
     }
 
     /// The record stops trying, at its place, with a sentence that asks to try again later. The
