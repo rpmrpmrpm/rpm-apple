@@ -106,7 +106,9 @@ public struct Welcome: View {
     }
 
     /// The numbered steps there are now.
-    private var steps: WelcomeSteps { WelcomeSteps(asks: support != nil, hasSong: sample != nil) }
+    private var steps: WelcomeSteps {
+        WelcomeSteps(asks: support != nil, offersMusic: false, song: sample != nil ? .ready : .none)
+    }
 
     /// The page on screen. Nil when no step is left after the one asked for, for the moment before
     /// the welcome ends.
@@ -189,7 +191,8 @@ public struct Welcome: View {
                             WelcomeSample(album: sample.album, track: sample.track, covers: covers)
                         }
                     }
-                case nil:
+                case .music?, nil:
+                    // The music step is not offered yet (`offersMusic: false`), so it never shows.
                     Color.clear
                 }
             }

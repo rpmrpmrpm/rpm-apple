@@ -1,7 +1,8 @@
 /// A page of the phone's welcome, in the order the pages show. The greeting is not a numbered step.
-/// The Android app's welcome has the same pages (`WelcomePage`).
+/// The Android app's welcome has the same pages (`WelcomePage`). The raw value gives the order
+/// (``WelcomeSteps/after(_:)``), and the scene keeps the page by it.
 public enum WelcomePage: Int, CaseIterable, Sendable {
-    case hello, language, look, layout, support, spin
+    case hello, language, music, look, layout, support, spin
 
     /// The page called `name`, such as "support". Nil for any other word.
     public static func named(_ name: String) -> WelcomePage? {
@@ -11,22 +12,41 @@ public enum WelcomePage: Int, CaseIterable, Sendable {
 
 /// Which numbered steps the welcome has now, and which one shows for the page asked for.
 ///
-/// The support step is there only while the account is asked to support rpm, and the song step only
-/// when there is a song to play. Both can change while the welcome is open: the account's standing can
-/// arrive late, and a purchase on the support step ends the ask while that step is on screen. So the
-/// steps are worked out again on every draw, and a page that is no longer among them shows the next
-/// step that is (``shown(for:)``).
+/// The music step is there on a head that can upload from the phone. The support step is there only
+/// while the account is asked to support rpm, and the song step only when there is a song to play or
+/// one on its way. These can change while the welcome is open: the account's standing can arrive late,
+/// a purchase on the support step ends the ask while that step is on screen, and the person's first
+/// song arrives during the welcome. So the steps are worked out again on every draw, and a page that is
+/// no longer among them shows the next step that is (``shown(for:)``).
 public struct WelcomeSteps: Equatable, Sendable {
     /// The numbered steps, in order.
     public let steps: [WelcomePage]
 
+    /// What the last step has to play.
+    public enum SongStep: Sendable, Equatable {
+        /// No song, and none on its way: no last step.
+        case none
+        case ready
+        /// The person's first song is still being uploaded. The last step shows its waiting face.
+        case waiting
+    }
+
     /// - Parameters:
     ///   - asks: the account is asked to support rpm.
-    ///   - hasSong: there is a song for the last step to play.
-    public init(asks: Bool, hasSong: Bool) {
-        steps = [.language, .look, .layout]
+    ///   - offersMusic: the head can upload the music on the phone.
+    ///   - song: what the last step has to play.
+    public init(asks: Bool, offersMusic: Bool, song: SongStep) {
+        steps = [.language]
+            + (offersMusic ? [.music] : [])
+            + [.look, .layout]
             + (asks ? [.support] : [])
-            + (hasSong ? [.spin] : [])
+            + (song == .none ? [] : [.spin])
+    }
+
+    /// A song is ready when one is found; otherwise the last step waits while the upload from the phone
+    /// has a track.
+    public static func song(hasSong: Bool, uploadHasTracks: Bool) -> SongStep {
+        hasSong ? .ready : uploadHasTracks ? .waiting : .none
     }
 
     /// The page on screen when `page` is asked for: `page` while it is among the steps (or the
