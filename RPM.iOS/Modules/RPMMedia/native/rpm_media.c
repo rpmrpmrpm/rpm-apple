@@ -16,6 +16,7 @@
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
+#include <strings.h>
 
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
@@ -26,6 +27,7 @@
 #include <libavutil/audio_fifo.h>
 #include <libavutil/avutil.h>
 #include <libavutil/channel_layout.h>
+#include <libavutil/intreadwrite.h>
 #include <libavutil/mathematics.h>
 #include <libavutil/mem.h>
 #include <libavutil/opt.h>
@@ -468,6 +470,143 @@ done:
     av_freep(&streams);
     avformat_close_input(&in);
     return ret < 0 ? ret : 0;
+}
+
+// --- The canonical copy of MP3 frames without a LAME header ----------------------------------------
+
+// Adds skip-samples side data to pkt: start samples to drop at the start, end at the end.
+static int add_skip_samples(AVPacket *pkt, uint32_t start, uint32_t end)
+{
+    uint8_t *side = av_packet_new_side_data(pkt, AV_PKT_DATA_SKIP_SAMPLES, 10);
+    if (!side) return AVERROR(ENOMEM);
+    AV_WL32(side, start);
+    AV_WL32(side + 4, end);
+    return 0;
+}
+
+// Writes the MP3 frames of in_path to work_path with FFmpeg's MP3 muxer, whose header then holds
+// start_trim and end_trim as its delay and padding.
+//
+// The muxer reads the two values from the skip-samples side data of the packets, the way the MP3 demuxer
+// wrote it for a file with a LAME header (libavformat/mp3enc.c, mp3_write_audio_packet): delay is the
+// first packet's start skip minus 529, and padding is the last packet's end skip plus 529, added in
+// unsigned 32-bit arithmetic. So the end skip is written as end_trim - 529 even when that is below 0: the
+// sum wraps around to end_trim. With no encoder tag, as here, the muxer names the header "Lavf", which the
+// demuxer reads the delay and padding from (libavformat/mp3dec.c).
+static int write_trimmed_frames(const char *in_path, const char *work_path, int start_trim, int end_trim)
+{
+    AVFormatContext *in = NULL, *out = NULL;
+    AVPacket *pkt = NULL, *held = NULL;
+    int ret, stream, header_written = 0, first = 1;
+
+    ret = avformat_open_input(&in, in_path, NULL, NULL);
+    if (ret < 0) goto done;
+    ret = avformat_find_stream_info(in, NULL);
+    if (ret < 0) goto done;
+    stream = av_find_best_stream(in, AVMEDIA_TYPE_AUDIO, -1, -1, NULL, 0);
+    if (stream < 0) {
+        ret = stream;
+        goto done;
+    }
+    if (in->streams[stream]->codecpar->codec_id != AV_CODEC_ID_MP3) {
+        rpm_set_error("rpm_canonical_trimmed reads MP3 frames only");
+        ret = AVERROR(EINVAL);
+        goto done;
+    }
+
+    ret = avformat_alloc_output_context2(&out, NULL, "mp3", work_path);
+    if (ret < 0) goto done;
+    out->flags |= AVFMT_FLAG_BITEXACT;
+    AVStream *st = avformat_new_stream(out, NULL);
+    if (!st) {
+        ret = AVERROR(ENOMEM);
+        goto done;
+    }
+    ret = avcodec_parameters_copy(st->codecpar, in->streams[stream]->codecpar);
+    if (ret < 0) goto done;
+    st->codecpar->codec_tag = 0;
+    st->time_base = in->streams[stream]->time_base;
+
+    ret = avio_open2(&out->pb, work_path, AVIO_FLAG_WRITE, NULL, NULL);
+    if (ret < 0) goto done;
+    ret = avformat_write_header(out, NULL);
+    if (ret < 0) goto done;
+    header_written = 1;
+
+    pkt = av_packet_alloc();
+    held = av_packet_alloc();
+    if (!pkt || !held) {
+        ret = AVERROR(ENOMEM);
+        goto done;
+    }
+
+    // Each packet is held back by one, so the last one is known when it is written.
+    int holding = 0;
+    for (;;) {
+        ret = av_read_frame(in, pkt);
+        if (ret == AVERROR(EAGAIN)) continue;
+        if (ret < 0) break;
+        if (pkt->stream_index != stream) {
+            av_packet_unref(pkt);
+            continue;
+        }
+        if (holding) {
+            if (first) {
+                ret = add_skip_samples(held, (uint32_t)(start_trim + 529), 0);
+                if (ret < 0) goto done;
+                first = 0;
+            }
+            av_packet_rescale_ts(held, in->streams[stream]->time_base, st->time_base);
+            held->stream_index = 0;
+            ret = av_write_frame(out, held);
+            if (ret < 0) goto done;
+        }
+        av_packet_unref(held);
+        av_packet_move_ref(held, pkt);
+        holding = 1;
+    }
+    if (!holding) {
+        rpm_set_error("The file holds no MP3 frames");
+        ret = AVERROR_INVALIDDATA;
+        goto done;
+    }
+    ret = add_skip_samples(held, first ? (uint32_t)(start_trim + 529) : 0, (uint32_t)(end_trim - 529));
+    if (ret < 0) goto done;
+    av_packet_rescale_ts(held, in->streams[stream]->time_base, st->time_base);
+    held->stream_index = 0;
+    ret = av_write_frame(out, held);
+    if (ret < 0) goto done;
+
+    ret = av_write_trailer(out);
+    header_written = 0;
+
+done:
+    if (ret < 0 && !last_error[0]) add_error(av_err2str(ret));
+    if (header_written) av_write_trailer(out);
+    av_packet_free(&pkt);
+    av_packet_free(&held);
+    if (out) avio_closep(&out->pb);
+    avformat_free_context(out);
+    avformat_close_input(&in);
+    return ret < 0 ? ret : 0;
+}
+
+int rpm_canonical_trimmed(const char *in_path, const char *work_path, const char *out_path,
+                          int start_trim, int end_trim)
+{
+    clear_error();
+    av_log_set_callback(log_to_last_error);
+
+    const char *dot = strrchr(out_path, '.');
+    if (!dot || strcasecmp(dot, ".mp3")) {
+        rpm_set_error("rpm_canonical_trimmed writes MP3 only");
+        return AVERROR(EINVAL);
+    }
+
+    int ret = write_trimmed_frames(in_path, work_path, start_trim, end_trim);
+    if (ret >= 0) ret = rpm_canonical(work_path, out_path, 0);
+    remove(work_path);
+    return ret;
 }
 
 // --- Reading a track ---------------------------------------------------------------------------

@@ -13,6 +13,15 @@ extern "C" {
 // force_mp4 is not zero. Returns 0, or a negative FFmpeg error with the words in rpm_last_error().
 int rpm_canonical(const char *in_path, const char *out_path, int force_mp4);
 
+// The canonical copy of MP3 frames that have no LAME header of their own, such as the frames an
+// iPhone's music library gives, as if the original header had held start_trim and end_trim as its delay
+// and padding. The frames are first written to work_path as an MP3 whose header holds the two values,
+// then rpm_canonical makes the copy of that file, so FFmpeg's demuxer decides what the copy keeps, as it
+// does for the desktop. out_path must end in .mp3. work_path is removed before returning. Returns as
+// rpm_canonical.
+int rpm_canonical_trimmed(const char *in_path, const char *work_path, const char *out_path,
+                          int start_trim, int end_trim);
+
 // What FFmpeg said at error level during the last call.
 const char *rpm_last_error(void);
 

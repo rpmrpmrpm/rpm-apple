@@ -9,6 +9,18 @@ public struct CanonicalCopy: Sendable, Equatable {
     public let size: Int64
 }
 
+/// The encoder delay and padding of an MP3, in samples, as AVFoundation reports them for the frames it
+/// gives (the first and last sample buffers' trim attachments).
+public struct GaplessTrims: Sendable, Equatable {
+    public let start: Int
+    public let end: Int
+
+    public init(start: Int, end: Int) {
+        self.start = start
+        self.end = end
+    }
+}
+
 /// The Chromaprint fingerprint of a whole file, as the desktop's fpcalc gives it.
 public struct Fingerprint: Sendable, Equatable {
     /// The compressed form, in the base64 that AcoustID reads.

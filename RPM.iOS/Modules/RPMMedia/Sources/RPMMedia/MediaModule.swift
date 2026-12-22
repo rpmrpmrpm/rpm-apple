@@ -23,6 +23,31 @@ public final class MediaModule: Sendable {
         }
     }
 
+    /// Writes the canonical copy of MP3 frames that have no LAME header of their own, as the desktop would
+    /// make it from an original whose header held trims. output must end in .mp3. A work file next to
+    /// output (output with ".work.mp3" added) is used and removed.
+    ///
+    /// Whether to use trims at all is the caller's choice: the desktop's ffmpeg reads them only from a
+    /// header that names LAME or FFmpeg, and AVFoundation reports trims for other headers too.
+    public func canonical(ofRawMP3 source: URL, to output: URL, trims: GaplessTrims) async throws -> CanonicalCopy {
+        try await run {
+            let work = URL(fileURLWithPath: output.path + ".work.mp3")
+            let code = source.withUnsafeFileSystemRepresentation { input in
+                work.withUnsafeFileSystemRepresentation { workPath in
+                    output.withUnsafeFileSystemRepresentation { out in
+                        rpm_canonical_trimmed(input, workPath, out, Int32(trims.start), Int32(trims.end))
+                    }
+                }
+            }
+            if code < 0 {
+                let error = Self.lastError(code: code)
+                try? FileManager.default.removeItem(at: output)
+                throw error
+            }
+            return try Self.hashed(output)
+        }
+    }
+
     public func fingerprint(of file: URL) async throws -> Fingerprint {
         try await run {
             let made = file.withUnsafeFileSystemRepresentation { path in rm_fingerprint(path) }
