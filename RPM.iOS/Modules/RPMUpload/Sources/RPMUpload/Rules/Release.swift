@@ -69,7 +69,8 @@ public enum Release {
         return copies.first(where: { same($0, track) })?.rpmId
     }
 
-    private static func agrees(_ a: Int, _ b: Int) -> Bool { a <= 0 || b <= 0 || a == b }
+    /// Two track or disc numbers agree when they are equal or either is unknown (0 or less).
+    static func agrees(_ a: Int, _ b: Int) -> Bool { a <= 0 || b <= 0 || a == b }
 
     private static func isBlank(_ text: String?) -> Bool {
         (text ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty

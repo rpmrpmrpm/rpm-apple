@@ -24,22 +24,24 @@ public struct SongKey: Codable, Sendable, Equatable {
 public struct Holdings: Sendable {
     private var copiesByHash: [String: [StoredCopy]] = [:]
     /// Title, artist and album, trimmed and lower-cased, to the tracks with that name.
-    private var songs: [String: [(rpmId: String, duration: Double)]] = [:]
+    private var songs: [String: [(rpmId: String, duration: Double, track: Int, disc: Int)]] = [:]
 
     public init(tracks: [CloudTrack]) {
         for track in tracks {
-            copiesByHash[track.sha256, default: []].append(Release.copy(of: track))
+            let copy = Release.copy(of: track)
+            copiesByHash[track.sha256, default: []].append(copy)
             // A linked track is never "already there" by name: cloud/verify answers for stored blobs only.
             guard track.source == .blob else { continue }
             addSong(rpmId: track.rpmId, title: track.title, artist: track.artist, album: track.album,
-                    duration: track.tags?.durationSeconds ?? 0)
+                    duration: track.tags?.durationSeconds ?? 0, track: copy.track, disc: copy.disc)
         }
     }
 
     public mutating func add(rpmId: String, sha256: String, copy: StoredCopy, song: SongKey?) {
         copiesByHash[sha256, default: []].append(copy)
         if let song {
-            addSong(rpmId: rpmId, title: song.title, artist: song.artist, album: song.album, duration: song.duration)
+            addSong(rpmId: rpmId, title: song.title, artist: song.artist, album: song.album, duration: song.duration,
+                    track: copy.track, disc: copy.disc)
         }
     }
 
@@ -52,17 +54,23 @@ public struct Holdings: Sendable {
         copiesByHash[sha256] ?? []
     }
 
-    /// A stored track with the same title, artist and album (trimmed, any case, none of them blank) and a
-    /// length within 1 second, or nil. It keeps a song from showing twice when the phone's copy of the
-    /// audio is not byte for byte the copy a desktop stored.
-    public func sameSong(title: String?, artist: String?, album: String?, duration: Double) -> String? {
+    /// A stored track with the same title, artist and album (trimmed, any case, none of them blank), a
+    /// length within 1 second, and the same track and disc number where both state one; or nil. It keeps
+    /// a song from showing twice when the phone's copy of the audio is not byte for byte the copy a
+    /// desktop stored. The numbers keep apart two tracks of one record with the same name, such as two
+    /// interludes of the same length.
+    public func sameSong(title: String?, artist: String?, album: String?, duration: Double,
+                         track: Int, disc: Int) -> String? {
         guard duration > 0, let key = Self.key(title, artist, album) else { return nil }
-        return songs[key]?.first { abs($0.duration - duration) <= 1 }?.rpmId
+        return songs[key]?.first {
+            abs($0.duration - duration) <= 1 && Release.agrees($0.track, track) && Release.agrees($0.disc, disc)
+        }?.rpmId
     }
 
-    private mutating func addSong(rpmId: String, title: String?, artist: String?, album: String?, duration: Double) {
+    private mutating func addSong(rpmId: String, title: String?, artist: String?, album: String?, duration: Double,
+                                  track: Int, disc: Int) {
         guard duration > 0, let key = Self.key(title, artist, album) else { return }
-        songs[key, default: []].append((rpmId, duration))
+        songs[key, default: []].append((rpmId, duration, track, disc))
     }
 
     private static func key(_ title: String?, _ artist: String?, _ album: String?) -> String? {

@@ -99,7 +99,7 @@ extension UploadEngine {
         if let known = Release.sameReleaseCopy(holdings.copies(of: canonical.sha256), track: candidate,
                                                ownId: queued.rpmId ?? tags.text(.rpmId))
             ?? holdings.sameSong(title: tags.text(.title), artist: tags.text(.artist), album: tags.text(.album),
-                                 duration: tags.real(.durationSeconds)),
+                                 duration: tags.real(.durationSeconds), track: position.track, disc: position.disc),
             try await verified(known) {
             let copy = StoredCopy(rpmId: known, release: release, track: position.track, disc: position.disc)
             change(id) { $0.state = .done(DoneTrack(rpmId: known, sha256: canonical.sha256, known: true, copy: copy,

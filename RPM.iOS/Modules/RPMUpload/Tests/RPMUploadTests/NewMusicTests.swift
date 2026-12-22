@@ -11,7 +11,8 @@ private let empty = Holdings(tracks: [])
 
 @Test func freshIsWhatWasNotSeenAndIsNotInTheCloud() {
     let music = NewMusic(folder: seenFolder(), account: "acc-1")
-    let holdings = Holdings(tracks: [stored("cloud", title: "Fernando")])
+    // Fernando is track 2 on the phone (libraryItem numbers tracks by their id) and in the cloud.
+    let holdings = Holdings(tracks: [stored("cloud", track: 2, title: "Fernando")])
     music.noteSeen([libraryItem(5)])
 
     let fresh = music.fresh(in: [libraryItem(1, title: "SOS"), libraryItem(2, title: "Fernando"),

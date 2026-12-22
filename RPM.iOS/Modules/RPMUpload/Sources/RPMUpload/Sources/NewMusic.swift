@@ -19,7 +19,8 @@ public struct NewMusic: Sendable {
             guard item.isReadable, !seen.contains(item.persistentID) else { return false }
             let title = ExplicitMark.split(item.facts.title).title
             return holdings.sameSong(title: title, artist: item.facts.artist, album: item.facts.album,
-                                     duration: item.facts.duration) == nil
+                                     duration: item.facts.duration, track: item.facts.trackNumber,
+                                     disc: item.facts.discNumber) == nil
         }
     }
 

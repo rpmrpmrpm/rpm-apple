@@ -180,6 +180,32 @@ private func arrival(_ rig: Rig, _ id: UInt64 = 1, track: Int = 1) -> QueuedTrac
     #expect(done(state(rig, 1))?.known == true)
 }
 
+@Test func aSecondTrackOfTheSameNameOnTheRecordIsUploaded() async throws {
+    // "Interlude" at track 3 and at track 9 of one album, both 200 seconds, with other audio.
+    let rig = Rig()
+    let three = libraryTrack(1, title: "Interlude", track: 3)
+    let nine = libraryTrack(2, title: "Interlude", track: 9)
+    rig.queue([three, nine])
+    for (track, number, byte) in [(three, 3, UInt8(1)), (nine, 9, UInt8(2))] {
+        rig.reader.set(track.id) {
+            $0.tags = onArrival(number, title: "Interlude")
+            $0.audio = { folder in
+                let file = folder.appendingPathComponent("\(number).m4a")
+                try Data([byte]).write(to: file)
+                return .file(file, extension: ".m4a")
+            }
+        }
+    }
+    rig.media.copies.value = ["3.m4a": (Data([1, 1]), String(repeating: "3", count: 64)),
+                              "9.m4a": (Data([2, 2]), String(repeating: "9", count: 64))]
+
+    await rig.run()
+
+    #expect(rig.cloud.inits.value.count == 2)
+    #expect(done(state(rig, 1))?.known == false)
+    #expect(done(state(rig, 1))?.rpmId != done(state(rig, 0))?.rpmId)
+}
+
 @Test func keepsAnIdAlreadyInTheFile() async throws {
     let rig = Rig()
     let song = arrival(rig)
