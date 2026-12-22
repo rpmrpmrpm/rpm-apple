@@ -181,7 +181,7 @@ struct FixedLine: PathWatcher {
 
     /// A reach that says the phone is offline, once it has settled.
     static func offline() async -> NetworkReach {
-        let reach = NetworkReach(watching: FixedLine(reading: .away), settling: .zero)
+        let reach = NetworkReach(watching: FixedLine(reading: .away), settling: .zero, probe: Answers(answered: false))
         reach.begin()
         for _ in 0..<100 where reach.now.isOnline { try? await Task.sleep(for: .milliseconds(10)) }
         return reach

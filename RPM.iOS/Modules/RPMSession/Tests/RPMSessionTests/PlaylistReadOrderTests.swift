@@ -324,7 +324,7 @@ struct PlaylistReadOrderTests {
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
 
         let wire = stubbedSession { cloud.answer($0) }
-        let transport = Transport(base: base, tokens: FixedTokens(), reach: NetworkReach(),
+        let transport = Transport(base: base, tokens: FixedTokens(), reach: NetworkReach(probe: Answers(answered: true)),
                                   session: wire)
         let defaults = UserDefaults(suiteName: "rpm.tests.\(UUID().uuidString)")!
 
@@ -333,7 +333,7 @@ struct PlaylistReadOrderTests {
                                accessToken: "token", refreshToken: "refresh",
                                expiresAt: Date().addingTimeInterval(3600))
         await keychain.write(AuthClient.sessionKey, try RPMJSON.encoder.encode(signedIn))
-        let auth = AuthClient(base: base, keychain: keychain, reach: NetworkReach(), session: wire)
+        let auth = AuthClient(base: base, keychain: keychain, reach: NetworkReach(probe: Answers(answered: true)), session: wire)
         await auth.load()
 
         return LibrarySession(

@@ -233,7 +233,7 @@ final class AppModel {
     /// The one place where the app asks how far it can reach. It is held here and not made where
     /// it is needed: the gate inside every client uses it, and two of these would give two
     /// different answers.
-    let reach = NetworkReach()
+    let reach = NetworkReach(probe: ApplePages())
 
     /// The same reading, on the main actor, because a view cannot read a lock.
     ///

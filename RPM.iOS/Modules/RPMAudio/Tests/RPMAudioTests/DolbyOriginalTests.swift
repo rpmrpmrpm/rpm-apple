@@ -110,7 +110,7 @@ struct DolbyOriginalTests {
                         nearby: any NearbyCopies = NothingNearby(),
                         found: FoundUndecodable) -> Player {
         let rpm = Player(source: OriginalOrCopy(store: store), shelves: AnyShelf(),
-                         copies: copies, nearby: nearby, reach: NetworkReach(),
+                         copies: copies, nearby: nearby, reach: NetworkReach(probe: Answers(answered: true)),
                          levelling: .album, levelsClassical: false,
                          classical: { _ in false }, cover: { _ in nil }, found: found)
         rpm.kilobits = AudioLadder.original

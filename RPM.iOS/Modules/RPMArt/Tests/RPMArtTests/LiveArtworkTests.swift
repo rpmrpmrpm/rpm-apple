@@ -27,12 +27,12 @@ struct LiveArtworkTests {
     private func signedIn() async throws -> (RPMCloudClient, CloudLibrary) {
         let env = ProcessInfo.processInfo.environment
         let auth = AuthClient(base: URL(string: "https://accounts.rpmrpmrpm.com/")!,
-                              keychain: Nowhere(), reach: NetworkReach())
+                              keychain: Nowhere(), reach: NetworkReach(probe: ApplePages()))
         try await auth.signIn(email: env["RPM_TEST_EMAIL"]!, password: env["RPM_TEST_PASSWORD"]!)
 
         let cloud = RPMCloudClient(
             transport: Transport(base: URL(string: "https://api.rpmrpmrpm.com")!, tokens: auth,
-                                 reach: NetworkReach()))
+                                 reach: NetworkReach(probe: ApplePages())))
 
         // The marks live on the main actor, because a row reads them while it is drawn.
         let marks = await MainActor.run { FavoriteMarks() }

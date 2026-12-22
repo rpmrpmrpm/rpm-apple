@@ -42,7 +42,7 @@ struct PhoneCopiesTests {
         try copies.hold("t0")
 
         let rpm = Player(source: SilenceSigned(store: store), shelves: AnyShelf(),
-                         copies: copies, nearby: NothingNearby(), reach: NetworkReach(), levelling: .album, levelsClassical: false, classical: { _ in false }, cover: { _ in nil })
+                         copies: copies, nearby: NothingNearby(), reach: NetworkReach(probe: Answers(answered: true)), levelling: .album, levelsClassical: false, classical: { _ in false }, cover: { _ in nil })
 
         await rpm.play([track("t0")], from: 0, because: .somebodyAskedForIt)
         try await until("the record to play") { rpm.isPlaying }
@@ -98,7 +98,7 @@ struct PhoneCopiesTests {
         defer { store.stop() }
 
         let rpm = Player(source: SilenceSigned(store: store), shelves: AnyShelf(),
-                         copies: NoCopies(), nearby: NothingNearby(), reach: NetworkReach(), levelling: .album, levelsClassical: false, classical: { _ in false }, cover: { _ in nil })
+                         copies: NoCopies(), nearby: NothingNearby(), reach: NetworkReach(probe: Answers(answered: true)), levelling: .album, levelsClassical: false, classical: { _ in false }, cover: { _ in nil })
 
         await rpm.play((0..<3).map { track("t\($0)") }, from: 1, because: .somebodyAskedForIt)
         try await until("the record to play") { rpm.isPlaying }
@@ -126,7 +126,7 @@ struct PhoneCopiesTests {
         try copies.hold("t0")
 
         let rpm = Player(source: SilenceSigned(store: store), shelves: AnyShelf(),
-                         copies: copies, nearby: NothingNearby(), reach: NetworkReach(), levelling: .album, levelsClassical: false, classical: { _ in false }, cover: { _ in nil })
+                         copies: copies, nearby: NothingNearby(), reach: NetworkReach(probe: Answers(answered: true)), levelling: .album, levelsClassical: false, classical: { _ in false }, cover: { _ in nil })
 
         await rpm.play([track("t0")], from: 0, because: .somebodyAskedForIt)
         try await until("the record to play") { rpm.isPlaying }

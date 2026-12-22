@@ -20,11 +20,11 @@ struct LiveSmokeTests {
 
     private func signedIn() async throws -> (AuthClient, RPMCloudClient, RPMCommunityClient) {
         let env = ProcessInfo.processInfo.environment
-        let auth = AuthClient(base: Self.accounts, keychain: MemoryStore(), reach: NetworkReach())
+        let auth = AuthClient(base: Self.accounts, keychain: MemoryStore(), reach: NetworkReach(probe: ApplePages()))
         try await auth.signIn(email: env["RPM_TEST_EMAIL"]!,
                               password: env["RPM_TEST_PASSWORD"]!)
 
-        let transport = Transport(base: Self.api, tokens: auth, reach: NetworkReach())
+        let transport = Transport(base: Self.api, tokens: auth, reach: NetworkReach(probe: ApplePages()))
         return (auth, RPMCloudClient(transport: transport), RPMCommunityClient(transport: transport))
     }
 
@@ -39,7 +39,7 @@ struct LiveSmokeTests {
 
     @Test func aWrongPasswordIsRefusedWithASentence() async {
         let env = ProcessInfo.processInfo.environment
-        let auth = AuthClient(base: Self.accounts, keychain: MemoryStore(), reach: NetworkReach())
+        let auth = AuthClient(base: Self.accounts, keychain: MemoryStore(), reach: NetworkReach(probe: ApplePages()))
         do {
             try await auth.signIn(email: env["RPM_TEST_EMAIL"]!, password: "not-the-password")
             Issue.record("expected a throw")
@@ -59,7 +59,7 @@ struct LiveSmokeTests {
     /// Only the first half. Finishing it needs a human and a Google password, and a
     /// test that could do that would be a test holding one.
     @Test func socialSignInHandsBackSomewhereToSendThePerson() async throws {
-        let auth = AuthClient(base: Self.accounts, keychain: MemoryStore(), reach: NetworkReach())
+        let auth = AuthClient(base: Self.accounts, keychain: MemoryStore(), reach: NetworkReach(probe: ApplePages()))
 
         for provider in ["Google", "Apple"] {
             // The TV's way, because it is the one that polls. The phone's way ends in a browser.
@@ -109,7 +109,7 @@ struct LiveSmokeTests {
     /// the first page and look perfectly healthy.
     @Test func theCatalogPagesThroughItsCursor() async throws {
         let (auth, _, _) = try await signedIn()
-        let transport = Transport(base: Self.api, tokens: auth, reach: NetworkReach())
+        let transport = Transport(base: Self.api, tokens: auth, reach: NetworkReach(probe: ApplePages()))
 
         var seen: [String] = []
         var cursor: String?
@@ -307,7 +307,7 @@ extension LiveSmokeTests {
     /// reads, and through ``Transport`` so the call is the one the app makes.
     private func radio() -> RadioRepositoryClient {
         RadioRepositoryClient(transport: Transport(base: Self.api, tokens: FixedTokens(token: nil),
-                                                   reach: NetworkReach()))
+                                                   reach: NetworkReach(probe: ApplePages())))
     }
 
     @Test func theRadioStateIsReadable() async throws {

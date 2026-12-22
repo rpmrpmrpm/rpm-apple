@@ -24,7 +24,7 @@ final class TVModel {
     static let accounts = URL(string: "https://accounts.rpmrpmrpm.com/")!
     static let api = URL(string: "https://api.rpmrpmrpm.com")!
 
-    let reach = NetworkReach()
+    let reach = NetworkReach(probe: ApplePages())
 
     /// The network state that the screen shows. It is a copy of `reach.path` on the main actor,
     /// and only ``watchTheLine()`` changes it, as on the phone.

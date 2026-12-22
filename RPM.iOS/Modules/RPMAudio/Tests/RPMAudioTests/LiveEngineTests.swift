@@ -24,12 +24,12 @@ struct LiveEngineTests {
     private func aTrack() async throws -> (URL, CloudTrack) {
         let env = ProcessInfo.processInfo.environment
         let auth = AuthClient(base: URL(string: "https://accounts.rpmrpmrpm.com/")!, keychain: Held(),
-                              reach: NetworkReach())
+                              reach: NetworkReach(probe: ApplePages()))
         try await auth.signIn(email: env["RPM_TEST_EMAIL"]!, password: env["RPM_TEST_PASSWORD"]!)
 
         let cloud = RPMCloudClient(
             transport: Transport(base: URL(string: "https://api.rpmrpmrpm.com")!, tokens: auth,
-                                 reach: NetworkReach()))
+                                 reach: NetworkReach(probe: ApplePages())))
 
         let tracks = try await cloud.list(.own)
         let track = try #require(tracks.first, "the account has no music in it")

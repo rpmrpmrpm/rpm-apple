@@ -42,7 +42,7 @@ private func waitUntil(_ holds: @escaping @Sendable () -> Bool) async -> Bool {
 
 @Test func aLineIsBelievedTheMomentItAppears() async {
     let path = FakePath()
-    let reach = NetworkReach(watching: path, settling: .seconds(30))
+    let reach = NetworkReach(watching: path, settling: .seconds(30), probe: FakeProbe(answers: true))
     reach.begin()
 
     path.say(.freely)
@@ -55,7 +55,7 @@ private func waitUntil(_ holds: @escaping @Sendable () -> Bool) async -> Bool {
 /// the watch again, and a new watch is handed the path as it is.
 @Test func aRefreshTakesThePathAsItIsNow() async {
     let path = FakePath()
-    let reach = NetworkReach(watching: path, settling: .milliseconds(10))
+    let reach = NetworkReach(watching: path, settling: .milliseconds(10), probe: FakeProbe(answers: true))
     reach.begin()
     // Not `Reach.unknown`, so the wait below ends only once the watch has taken this reading.
     let rationed = Reach(isOnline: true, costsData: true, isConstrained: true)
@@ -70,7 +70,7 @@ private func waitUntil(_ holds: @escaping @Sendable () -> Bool) async -> Bool {
 
 @Test func aLineGoingHasToHoldBeforeAnybodyIsTold() async {
     let path = FakePath()
-    let reach = NetworkReach(watching: path, settling: .seconds(30))
+    let reach = NetworkReach(watching: path, settling: .seconds(30), probe: FakeProbe(answers: true))
     reach.begin()
 
     path.say(.freely)
@@ -85,7 +85,7 @@ private func waitUntil(_ holds: @escaping @Sendable () -> Bool) async -> Bool {
 /// The handoff. This is what a banner that flashes on and off looks like from here.
 @Test func aBlipIsNeverPublished() async {
     let path = FakePath()
-    let reach = NetworkReach(watching: path, settling: .milliseconds(200))
+    let reach = NetworkReach(watching: path, settling: .milliseconds(200), probe: FakeProbe(answers: true))
     reach.begin()
 
     path.say(.freely)
@@ -101,7 +101,7 @@ private func waitUntil(_ holds: @escaping @Sendable () -> Bool) async -> Bool {
 
 @Test func aLineThatStaysGoneIsPublished() async {
     let path = FakePath()
-    let reach = NetworkReach(watching: path, settling: .milliseconds(30))
+    let reach = NetworkReach(watching: path, settling: .milliseconds(30), probe: FakeProbe(answers: true))
     reach.begin()
 
     path.say(.away)
@@ -111,7 +111,7 @@ private func waitUntil(_ holds: @escaping @Sendable () -> Bool) async -> Bool {
 
 @Test func theChangesStreamCarriesTheSettledReading() async {
     let path = FakePath()
-    let reach = NetworkReach(watching: path, settling: .milliseconds(20))
+    let reach = NetworkReach(watching: path, settling: .milliseconds(20), probe: FakeProbe(answers: true))
 
     // Taken before begin, which is the order every consumer has to use.
     var readings = reach.changes.makeAsyncIterator()
@@ -177,37 +177,124 @@ private func waitUntil(_ holds: @escaping @Sendable () -> Bool) async -> Bool {
     #expect(!Attempts.looksLikeTheLine(RPMError.status(500)))
 }
 
-// ── the doubt ──
+// ── the doubt and the outside probe ──
+
+/// One failed request is not a verdict. It asks the outside probe, and while somebody outside
+/// answers, the gate stays open for everybody else.
+@Test func aDoubtAsksTheProbeAndKeepsTheGateOpenWhenSomebodyAnswers() async {
+    let probe = FakeProbe(answers: true)
+    let reach = NetworkReach(probe: probe)
+
+    reach.doubt()
+
+    #expect(await waitUntil { probe.timesAsked == 1 }, "the probe is asked")
+    #expect(await reach.settled().isOnline)
+    #expect(reach.now.isOnline, "one bad request does not close the gate")
+}
 
 /// The second half of the gate. Without it every screen discovers a dead network on its
 /// own, one full timeout at a time.
-@Test func oneRequestFindingTheLineDeadShutsTheDoorForEverybody() {
-    let reach = NetworkReach()
+@Test func aDoubtClosesTheGateWhenNobodyOutsideAnswers() async {
+    let reach = NetworkReach(probe: FakeProbe(answers: false))
     #expect(reach.now.isOnline)
 
     reach.doubt()
 
-    #expect(!reach.now.isOnline, "the gate refuses")
-    #expect(reach.path.isOnline, "and says nothing about the phone, because it does not know")
+    #expect(await waitUntil { !reach.now.isOnline }, "the gate refuses")
+    #expect(reach.path.isOnline, "and says nothing about the phone's path")
 }
 
-/// A captive portal that starts working produces no path update at all, so a gate that
-/// stays shut until the path changes would never open again.
-@Test func aDoubtLapsesOnItsOwn() async {
-    let reach = NetworkReach()
-    reach.doubt()
+/// The gate closed because nobody outside answered. The next answer opens it at once, without
+/// waiting for the hold to run out and without a report from the path.
+@Test func anAnswerOpensAGateThatNobodyAnsweredBefore() async {
+    let probe = FakeProbe(answers: false)
+    let reach = NetworkReach(probe: probe)
+    #expect(await !reach.measure().answered)
     #expect(!reach.now.isOnline)
 
-    // Rather than waiting the real ten seconds: a path update is better evidence than
-    // anything a request worked out, and settles it at once.
+    probe.answers(true)
+
+    #expect(await reach.measure().answered)
+    #expect(reach.now.isOnline)
+}
+
+/// Forty requests failing together are one question, not forty probes.
+@Test func twoMeasurementsAtOnceAskTheProbeOnce() async {
+    let probe = FakeProbe(answers: true)
+    probe.hold()
+    let reach = NetworkReach(probe: probe)
+
+    async let first = reach.measure()
+    async let second = reach.measure()
+    #expect(await waitUntil { probe.timesAsked >= 1 })
+    try? await Task.sleep(for: .milliseconds(50))
+    probe.release()
+
+    let (one, two) = await (first, second)
+    #expect(one == two)
+    #expect(probe.timesAsked == 1)
+}
+
+/// A path update is news from the system. A probe that was sent before it measured a network the
+/// phone has since left, so its answer is handed to whoever asked but does not close the gate.
+@Test func aPathUpdateDuringAMeasurementKeepsItsResultFromBeingStored() async {
     let path = FakePath()
-    let watched = NetworkReach(watching: path, settling: .milliseconds(10))
-    watched.begin()
-    watched.doubt()
-    #expect(!watched.now.isOnline)
+    let probe = FakeProbe(answers: false)
+    let reach = NetworkReach(watching: path, settling: .milliseconds(1), probe: probe)
+    reach.begin()
+    path.say(.freely)
+    #expect(await waitUntil { reach.now == .freely })
+
+    probe.hold()
+    async let seen = reach.measure()
+    #expect(await waitUntil { probe.timesAsked == 1 })
+
+    let rationed = Reach(isOnline: true, costsData: true, isConstrained: true)
+    path.say(rationed)
+    #expect(await waitUntil { reach.path == rationed })
+    probe.release()
+
+    #expect(await !seen.answered)
+    #expect(reach.now.isOnline, "the answer was about a network the phone has left")
+}
+
+/// A captive portal that starts working produces no path update at all. A path update that does
+/// come is better evidence than a probe, and opens the gate at once.
+@Test func aPathUpdateOpensAGateThatNobodyAnsweredBefore() async {
+    let path = FakePath()
+    let reach = NetworkReach(watching: path, settling: .milliseconds(10), probe: FakeProbe(answers: false))
+    reach.begin()
+    _ = await reach.measure()
+    #expect(!reach.now.isOnline)
 
     path.say(.freely)
-    #expect(await waitUntil { watched.now.isOnline }, "a path update clears the doubt")
+    #expect(await waitUntil { reach.now.isOnline }, "a path update clears what the probe found")
+}
+
+/// A request that arrives while the probe is out waits for its answer, as the desktop's gate does:
+/// a fluke costs one round trip, and a dead network is refused without a socket of its own.
+@Test func aRequestWaitsForAMeasurementInFlightAndIsRefusedWhenNobodyAnswered() async {
+    let probe = FakeProbe(answers: false)
+    probe.hold()
+    let reach = NetworkReach(probe: probe)
+    let sent = Tally()
+    let gated = Gated(reach: reach, session: stubbedSession { request in
+        sent.mark()
+        return (HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!, Data())
+    })
+
+    let measuring = Task { await reach.measure() }
+    #expect(await waitUntil { probe.timesAsked == 1 })
+
+    let fetching = Task { try await gated.fetch(URLRequest(url: URL(string: "https://rpm.invalid/x")!), method: "GET") }
+    try? await Task.sleep(for: .milliseconds(30))
+    probe.release()
+    _ = await measuring.value
+
+    var refused = false
+    do { _ = try await fetching.value } catch RPMError.offline { refused = true } catch {}
+    #expect(refused, "refused once the probe found nobody")
+    #expect(sent.count == 0, "and no socket was opened for it")
 }
 
 /// The ordinary end of every screen somebody left. Retrying it would repeat a request

@@ -113,7 +113,7 @@ struct StationEditsTests {
     @Test func theBannerLineIsTheAdminsDescriptionBeforeAnySiteIsRead() async {
         var edited = station("a", "X")
         edited.edit = StationEdit(name: nil, tags: nil, description: "Dutch pop radio")
-        let blurbs = StationBlurbs(reach: NetworkReach())
+        let blurbs = StationBlurbs(reach: NetworkReach(probe: Answers(answered: true)))
         #expect(await blurbs.of(edited) == "Dutch pop radio")
         #expect(blurbs.answered(edited) == .some("Dutch pop radio"))
     }

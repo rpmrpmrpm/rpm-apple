@@ -55,15 +55,17 @@ public final class NetworkReach: @unchecked Sendable {
     /// How long the line must look gone before the app reports it.
     public static let settling = Duration.milliseconds(1200)
 
-    /// How long one request that finds the line dead blocks all other requests.
+    /// How long a probe that found nobody outside keeps the gate closed.
     ///
     /// This matches the ten seconds that the desktop holds a "not online" answer, for the same reason.
-    /// Someone is waiting to see the screen change, so the period must be short.
+    /// Someone is waiting to see the screen change, so the period must be short. An answer from
+    /// outside, or a path update, opens the gate before then.
     public static let holdingAway = Duration.seconds(10)
 
     private let lock = NSLock()
     private let watcher: any PathWatcher
     private let settling: Duration
+    private let probe: any OutsideProbe
 
     /// The most recent path reading, whether or not it has been published.
     private var latest = Reach.unknown
@@ -75,25 +77,40 @@ public final class NetworkReach: @unchecked Sendable {
     private var watching: Task<Void, Never>?
     private var started = false
 
-    /// Until when a request that found the line dead keeps the gate closed. See ``doubt()``.
-    private var doubtedUntil: ContinuousClock.Instant?
+    /// What the last probe found, or nil when a path update came after it. See ``measure()``.
+    private var sighting: Sighting?
+
+    /// The probe that is out now. Everybody who asks meanwhile waits for this one.
+    private var flight: Task<Sighting, Never>?
+
+    /// Counts path updates. A probe stores its answer only if no path update came while it was out:
+    /// otherwise it measured a network the phone has since left.
+    private var epoch = 0
+
     private let clock = ContinuousClock()
 
     public init(watching watcher: any PathWatcher = NWPathWatcher(),
-                settling: Duration = NetworkReach.settling) {
+                settling: Duration = NetworkReach.settling,
+                probe: any OutsideProbe) {
         self.watcher = watcher
         self.settling = settling
+        self.probe = probe
     }
 
-    /// **The gate's answer**: the path's own reading, combined with what the last request found out.
+
+
+    /// **The gate's answer**: the path's own reading, combined with what the last probe found.
     ///
     /// This decides whether a socket is opened. It is not the same question as ``changes``. `NWPath` can
-    /// report `.satisfied` for hotel Wi-Fi that drops every packet, or for a router whose internet line is
-    /// down. When a request has just shown that, this reports offline and ``changes`` does not. The check is
-    /// cheap, synchronous and safe from any thread.
+    /// report `.satisfied` for hotel Wi-Fi that drops every packet, for a router whose internet line is
+    /// down, or for a phone with weak mobile reception. When a probe has just shown that nobody outside
+    /// answers, this reports offline for ``holdingAway`` and ``changes`` does not. The check is cheap,
+    /// synchronous and safe from any thread.
     public var now: Reach {
         lock.withLock {
-            guard let until = doubtedUntil, clock.now < until else { return told }
+            guard told.isOnline, let seen = sighting, !seen.answered,
+                  clock.now < seen.at.advanced(by: Self.holdingAway)
+            else { return told }
             return Reach(isOnline: false, costsData: told.costsData,
                          isConstrained: told.isConstrained)
         }
@@ -103,10 +120,10 @@ public final class NetworkReach: @unchecked Sendable {
     /// when the value changes. To read both the stream and ``path``, subscribe to this stream first and
     /// then read ``path``. A reading that arrives between the two is then buffered, not lost.
     ///
-    /// A doubt is deliberately not published here. A banner that says "no internet connection" is a claim
-    /// about the phone, and one failed request is not enough evidence for it. Screens whose reads failed
-    /// say "couldn't reach your library", which is accurate and narrower. A doubt closes the gate. It does
-    /// not show a sign.
+    /// What the probe finds is deliberately not published here. A banner that says "no internet
+    /// connection" is a claim about the phone, and screens whose reads failed say "couldn't reach your
+    /// library", which is accurate and narrower. A probe that found nobody closes the gate. It does not
+    /// show a sign.
     public var changes: AsyncStream<Reach> {
         AsyncStream { continuation in
             let id = UUID()
@@ -123,17 +140,65 @@ public final class NetworkReach: @unchecked Sendable {
     /// rate ladder use this.
     public var path: Reach { lock.withLock { told } }
 
-    /// **Records that a request found the line dead while the path reported it as up.**
+    /// **A request found the line dead while the path reported it as up.**
     ///
-    /// This is the reverse direction of the path reading, as in the desktop's `OnlineGateHandler`. Without this, every screen discovers the dead network alone, each after a full
-    /// timeout. Opening a record waits, opening a playlist waits, opening the radio waits. With this, one
-    /// request pays the timeout, and the others are refused at once.
+    /// **One failed request is not a verdict**, as in the desktop's `NetworkReach.Doubt`. A server that is
+    /// briefly unwell, or one dropped connection, does not mean the phone is offline. So this does not
+    /// close the gate. It asks the outside probe (``measure()``), and the probe's answer decides. Requests
+    /// that arrive while the probe is out wait for it (``settled()``), so a fluke costs one round trip and a
+    /// dead network is refused without each screen paying its own timeout.
     ///
-    /// **The doubt expires on its own.** Nothing else would lift it. A captive portal that starts working
-    /// sends no path update, so a gate held closed until the path changes would never open again. After
+    /// **What the probe found expires on its own.** A captive portal that starts working sends no path
+    /// update, so a gate held closed until the path changes would never open again. After
     /// ``holdingAway``, the next request goes out and either works or doubts again.
     public func doubt() {
-        lock.withLock { doubtedUntil = clock.now.advanced(by: Self.holdingAway) }
+        Task { [weak self] in _ = await self?.measure() }
+    }
+
+    /// Asks the outside probe whether the internet works, and keeps the answer for the gate.
+    ///
+    /// **One probe at a time.** A caller that asks while one is out gets that probe's answer, so forty
+    /// requests failing together are one question.
+    ///
+    /// The answer is kept only if no path update came while the probe was out. A path update is the
+    /// system's own news, and an answer about the network the phone was on before it is not evidence
+    /// about the one it is on now. The caller still gets that answer.
+    public func measure() async -> Sighting {
+        let task = lock.withLock { () -> Task<Sighting, Never> in
+            if let flight { return flight }
+
+            let started = epoch
+            let task = Task { [weak self, probe, clock] () -> Sighting in
+                let answered = await probe.anyoneAnswers()
+                let seen = Sighting(at: clock.now, answered: answered)
+                // Stored before the task returns, so everybody who awaits it reads the gate with
+                // this answer in it.
+                self?.keep(seen, startedIn: started)
+                return seen
+            }
+            flight = task
+            return task
+        }
+        return await task.value
+    }
+
+    /// Ends the probe that is out and keeps its answer, unless a path update came while it was out.
+    ///
+    /// Only the probe in ``flight`` calls this, and no second probe can start while one is out, so the
+    /// flight that ends here is always this probe's own.
+    private func keep(_ seen: Sighting, startedIn started: Int) {
+        lock.withLock {
+            flight = nil
+            if epoch == started { sighting = seen }
+        }
+    }
+
+    /// The gate's answer after any probe that is out now has come back.
+    ///
+    /// Requests ask this rather than ``now`` (see `Gated`). With no probe out it returns at once.
+    public func settled() async -> Reach {
+        if let flight = lock.withLock({ flight }) { _ = await flight.value }
+        return now
     }
 
     /// Starts watching the path. This is safe to call more than once: a second watcher would give a
@@ -181,9 +246,11 @@ public final class NetworkReach: @unchecked Sendable {
 
     private func take(_ reading: Reach) {
         let now: Reach? = lock.withLock {
-            // A path update is news from the system, which is better evidence than anything a request
-            // worked out. Any doubt is cleared by it.
-            doubtedUntil = nil
+            // A path update is news from the system, which is better evidence than anything a probe
+            // worked out. What the last probe found is cleared by it, and a probe still out is not
+            // stored when it comes back.
+            sighting = nil
+            epoch += 1
             latest = reading
             guard reading != told else { return nil }
 

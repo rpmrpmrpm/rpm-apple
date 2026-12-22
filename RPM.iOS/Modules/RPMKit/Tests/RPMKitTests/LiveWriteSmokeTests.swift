@@ -26,13 +26,13 @@ struct LiveWriteSmokeTests {
     private func signedIn() async throws -> RPMCloudClient {
         let env = ProcessInfo.processInfo.environment
         let auth = AuthClient(base: URL(string: "https://accounts.rpmrpmrpm.com/")!,
-                              keychain: MemoryStore(), reach: NetworkReach())
+                              keychain: MemoryStore(), reach: NetworkReach(probe: ApplePages()))
         try await auth.signIn(email: env["RPM_TEST_EMAIL"]!,
                               password: env["RPM_TEST_PASSWORD"]!)
 
         return RPMCloudClient(transport: Transport(
             base: URL(string: "https://api.rpmrpmrpm.com")!, tokens: auth,
-            reach: NetworkReach()))
+            reach: NetworkReach(probe: ApplePages())))
     }
 
     private func made(_ id: String, name: String, tracks: [String] = [],

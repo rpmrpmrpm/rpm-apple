@@ -22,7 +22,7 @@ private func until(_ what: String, within: Duration = .seconds(10),
 struct StationReconnectTests {
     private func player() -> Player {
         Player(source: NeverSigns(), shelves: AnyShelf(), copies: NoCopies(), nearby: NothingNearby(),
-               reach: NetworkReach(), levelling: .album, levelsClassical: false,
+               reach: NetworkReach(probe: Answers(answered: true)), levelling: .album, levelsClassical: false,
                classical: { _ in false }, cover: { _ in nil })
     }
 

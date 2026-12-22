@@ -72,7 +72,7 @@ struct DownloadedFormatTests {
 
         let found = FoundUndecodable()
         let downloads = AlbumDownloads(
-            book: book, reach: NetworkReach(),
+            book: book, reach: NetworkReach(probe: Answers(answered: true)),
             sign: { _, rate in (URL(string: "https://transcoder.invalid/live")!, rate.kilobits, .live) },
             make: { _, _ in },
             rate: { AudioLadder.original },

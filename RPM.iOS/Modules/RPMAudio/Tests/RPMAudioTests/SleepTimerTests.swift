@@ -155,7 +155,7 @@ private func until(_ what: String, within: Duration = .seconds(15),
 @MainActor
 private func player(_ store: SilentStore) -> Player {
     Player(source: SilenceSigned(store: store), shelves: AnyShelf(), copies: NoCopies(), nearby: NothingNearby(),
-           reach: NetworkReach(), levelling: .album, levelsClassical: false, classical: { _ in false }, cover: { _ in nil })
+           reach: NetworkReach(probe: Answers(answered: true)), levelling: .album, levelsClassical: false, classical: { _ in false }, cover: { _ in nil })
 }
 
 @MainActor

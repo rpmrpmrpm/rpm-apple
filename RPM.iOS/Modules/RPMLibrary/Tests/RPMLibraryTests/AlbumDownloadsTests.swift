@@ -43,7 +43,7 @@ struct AlbumDownloadsTests {
         let store = self.store
         let setting = self.setting
         return AlbumDownloads(
-            book: book, reach: NetworkReach(),
+            book: book, reach: NetworkReach(probe: Answers(answered: true)),
             sign: { try await store.sign($0, $1) },
             make: { try await store.make($0, $1) },
             rate: { setting.kilobits })

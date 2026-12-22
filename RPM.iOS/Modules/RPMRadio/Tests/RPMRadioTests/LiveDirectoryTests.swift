@@ -23,7 +23,7 @@ struct LiveDirectoryTests {
     /// The directory changes often, so these tests check the shape of the result, not exact
     /// counts. The fold removes rows, and no returned row is a duplicate of another.
     @Test func aSearchIsFoldedToOneRowPerStation() async throws {
-        let found = try await RadioBrowserClient(reach: NetworkReach())
+        let found = try await RadioBrowserClient(reach: NetworkReach(probe: ApplePages()))
             .search(RadioQuery(name: "kiss fm"))
         try #require(found.count > 20, "the directory answered with too little to judge")
 
@@ -48,7 +48,7 @@ struct LiveDirectoryTests {
     }
 
     @Test func aSearchComesBackWithPlayableStations() async throws {
-        let found = try await RadioBrowserClient(reach: NetworkReach()).search(RadioQuery(name: "jazz", limit: 20))
+        let found = try await RadioBrowserClient(reach: NetworkReach(probe: ApplePages())).search(RadioQuery(name: "jazz", limit: 20))
 
         #expect(!found.isEmpty, "the directory answered with nothing at all")
 
@@ -62,7 +62,7 @@ struct LiveDirectoryTests {
     /// The fields a row prints. A field can be missing on one station, but not on all of the
     /// first 40 results.
     @Test func theRowsHaveSomethingToPrint() async throws {
-        let found = try await RadioBrowserClient(reach: NetworkReach()).search(RadioQuery(limit: 40))
+        let found = try await RadioBrowserClient(reach: NetworkReach(probe: ApplePages())).search(RadioQuery(limit: 40))
 
         #expect(found.contains { !$0.quality.isEmpty }, "not one station declared a codec")
         #expect(found.contains { $0.country?.isEmpty == false }, "not one station named a country")
@@ -71,7 +71,7 @@ struct LiveDirectoryTests {
     }
 
     @Test func theCountriesComeBackWithCodesToFilterOn() async throws {
-        let countries = try await RadioBrowserClient(reach: NetworkReach()).countries()
+        let countries = try await RadioBrowserClient(reach: NetworkReach(probe: ApplePages())).countries()
 
         #expect(countries.count > 50)
         #expect(countries.allSatisfy { $0.code.count == 2 })
@@ -82,7 +82,7 @@ struct LiveDirectoryTests {
     /// Most tags in the directory have only one station, so the tag list keeps only tags with at
     /// least 500 stations.
     @Test func theTagsAreCutToTheOnesWorthOffering() async throws {
-        let tags = try await RadioBrowserClient(reach: NetworkReach()).tags(atLeast: 500)
+        let tags = try await RadioBrowserClient(reach: NetworkReach(probe: ApplePages())).tags(atLeast: 500)
 
         #expect(!tags.isEmpty)
         #expect(tags.allSatisfy { $0.stationCount >= 500 })
@@ -91,7 +91,7 @@ struct LiveDirectoryTests {
     /// Runs a page of real station names through the cleaning rule. The test checks no single
     /// name, because the directory changes daily. It checks that no name is cleaned to nothing.
     @Test func noRealNameIsCleanedAwayToNothing() async throws {
-        let found = try await RadioBrowserClient(reach: NetworkReach()).search(RadioQuery(limit: 100))
+        let found = try await RadioBrowserClient(reach: NetworkReach(probe: ApplePages())).search(RadioQuery(limit: 100))
 
         for station in RadioNames.distinguish(found) {
             #expect(!station.display.isEmpty, "\(station.name) cleaned away to nothing")

@@ -36,7 +36,7 @@ import RPMKit
     /// A card shows its line, or no line, once the line has been requested. Until then the state is
     /// unknown, which is different from having no line.
     @Test func whatIsAnsweredIsKnownAtOnce() {
-        let blurbs = StationBlurbs(reach: NetworkReach())
+        let blurbs = StationBlurbs(reach: NetworkReach(probe: Answers(answered: true)))
         var noPage = RadioStation(uuid: "no-page", name: "No page", streamUrl: "http://example.test/a")
         noPage.homepage = nil
         var page = RadioStation(uuid: "page", name: "Page", streamUrl: "http://example.test/b")

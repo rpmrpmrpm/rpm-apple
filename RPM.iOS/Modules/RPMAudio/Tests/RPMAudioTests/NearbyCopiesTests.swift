@@ -59,7 +59,7 @@ struct NearbyCopiesTests {
 
         let computer = OneComputer(base: store.address(of: "computer").deletingLastPathComponent())
         let rpm = Player(source: SilenceSigned(store: store), shelves: AnyShelf(),
-                         copies: NoCopies(), nearby: computer, reach: NetworkReach(),
+                         copies: NoCopies(), nearby: computer, reach: NetworkReach(probe: Answers(answered: true)),
                          levelling: .album, levelsClassical: false, classical: { _ in false },
                          cover: { _ in nil })
 
@@ -82,7 +82,7 @@ struct NearbyCopiesTests {
 
         let computer = OneComputer(base: URL(string: "http://127.0.0.1:9/rpm/track")!)
         let rpm = Player(source: SilenceSigned(store: store), shelves: AnyShelf(),
-                         copies: NoCopies(), nearby: computer, reach: NetworkReach(),
+                         copies: NoCopies(), nearby: computer, reach: NetworkReach(probe: Answers(answered: true)),
                          levelling: .album, levelsClassical: false, classical: { _ in false },
                          cover: { _ in nil })
 

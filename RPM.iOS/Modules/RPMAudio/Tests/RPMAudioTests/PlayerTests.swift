@@ -42,7 +42,7 @@ private func track(_ id: String, album: String = "Spirit of Eden",
 
 @MainActor
 private func player(_ source: any StreamSource = Signs()) -> Player {
-    Player(source: source, shelves: OwnShelf(), copies: NoCopies(), nearby: NothingNearby(), reach: NetworkReach(), levelling: .album, levelsClassical: false, classical: { _ in false }, cover: { _ in nil })
+    Player(source: source, shelves: OwnShelf(), copies: NoCopies(), nearby: NothingNearby(), reach: NetworkReach(probe: Answers(answered: true)), levelling: .album, levelsClassical: false, classical: { _ in false }, cover: { _ in nil })
 }
 
 // ── the classical mark ──
@@ -53,7 +53,7 @@ private func player(_ source: any StreamSource = Signs()) -> Player {
 @Test func aTrackIsHandedOverWithItsRecordsClassicalMark() {
     let classical = track("t1", album: "Piano Sonatas")
     let ordinary = track("t2", album: "Spirit of Eden")
-    let rpm = Player(source: Signs(), shelves: OwnShelf(), copies: NoCopies(), nearby: NothingNearby(), reach: NetworkReach(),
+    let rpm = Player(source: Signs(), shelves: OwnShelf(), copies: NoCopies(), nearby: NothingNearby(), reach: NetworkReach(probe: Answers(answered: true)),
                      levelling: .album, levelsClassical: false,
                      classical: { $0.album == "Piano Sonatas" }, cover: { _ in nil })
 
@@ -63,7 +63,7 @@ private func player(_ source: any StreamSource = Signs()) -> Player {
 
 @MainActor
 @Test func theStoredClassicalSettingReachesTheEngine() {
-    let rpm = Player(source: Signs(), shelves: OwnShelf(), copies: NoCopies(), nearby: NothingNearby(), reach: NetworkReach(),
+    let rpm = Player(source: Signs(), shelves: OwnShelf(), copies: NoCopies(), nearby: NothingNearby(), reach: NetworkReach(probe: Answers(answered: true)),
                      levelling: .album, levelsClassical: true,
                      classical: { _ in true }, cover: { _ in nil })
 
@@ -545,7 +545,7 @@ func anOriginalIsAskedForOnlyWhereThePhoneDecodesIt(file: (String, Int)) async t
     try await store.start()
     defer { store.stop() }
 
-    let rpm = Player(source: SilenceSigned(store: store), shelves: AnyShelf(), copies: NoCopies(), nearby: NothingNearby(), reach: NetworkReach(), levelling: .album, levelsClassical: false, classical: { _ in false }, cover: { _ in nil })
+    let rpm = Player(source: SilenceSigned(store: store), shelves: AnyShelf(), copies: NoCopies(), nearby: NothingNearby(), reach: NetworkReach(probe: Answers(answered: true)), levelling: .album, levelsClassical: false, classical: { _ in false }, cover: { _ in nil })
     let record = [track("t0", lufs: -10, peak: 0.5), track("t1", lufs: -20, peak: 0.9)]
     await rpm.play(record, from: 0, because: .somebodyAskedForIt)
 
@@ -806,7 +806,7 @@ private struct SignsOneRealOneDead: StreamSource {
 @Test func aRecordFlickedPastDoesNotReportItsFailure() async throws {
     let fixture = try #require(Bundle.module.url(forResource: "Fixtures/tone", withExtension: "m4a"))
     let source = SignsOneRealOneDead(real: "b", url: fixture)
-    let player = Player(source: source, shelves: OwnShelf(), copies: NoCopies(), nearby: NothingNearby(), reach: NetworkReach(), levelling: .album, levelsClassical: false, classical: { _ in false }, cover: { _ in nil })
+    let player = Player(source: source, shelves: OwnShelf(), copies: NoCopies(), nearby: NothingNearby(), reach: NetworkReach(probe: Answers(answered: true)), levelling: .album, levelsClassical: false, classical: { _ in false }, cover: { _ in nil })
 
     let tracks = [track("a"), track("b")]
 
@@ -885,7 +885,7 @@ private struct SignsOneRealOneDead: StreamSource {
     try await store.start()
     defer { store.stop() }
 
-    let rpm = Player(source: SilenceSigned(store: store), shelves: AnyShelf(), copies: NoCopies(), nearby: NothingNearby(), reach: NetworkReach(), levelling: .album, levelsClassical: false, classical: { _ in false }, cover: { _ in nil })
+    let rpm = Player(source: SilenceSigned(store: store), shelves: AnyShelf(), copies: NoCopies(), nearby: NothingNearby(), reach: NetworkReach(probe: Answers(answered: true)), levelling: .album, levelsClassical: false, classical: { _ in false }, cover: { _ in nil })
     await rpm.play((0..<4).map { track("t\($0)") }, from: 0, because: .somebodyAskedForIt)
 
     try await until("the next record to be handed over") { rpm.loadedBehindTheNeedle }
@@ -914,7 +914,7 @@ private struct SignsOneRealOneDead: StreamSource {
     try await store.start()
     defer { store.stop() }
 
-    let rpm = Player(source: SilenceSigned(store: store), shelves: AnyShelf(), copies: NoCopies(), nearby: NothingNearby(), reach: NetworkReach(), levelling: .album, levelsClassical: false, classical: { _ in false }, cover: { _ in nil })
+    let rpm = Player(source: SilenceSigned(store: store), shelves: AnyShelf(), copies: NoCopies(), nearby: NothingNearby(), reach: NetworkReach(probe: Answers(answered: true)), levelling: .album, levelsClassical: false, classical: { _ in false }, cover: { _ in nil })
     await rpm.play((0..<3).map { track("t\($0)") }, from: 0, because: .somebodyAskedForIt)
 
     // On a slow machine the first record can end before play() returns, so its feed is only
@@ -1069,7 +1069,7 @@ private func until(_ what: String, within: Duration = .seconds(15),
     try await store.start()
     defer { store.stop() }
 
-    let rpm = Player(source: SilenceSigned(store: store), shelves: AnyShelf(), copies: NoCopies(), nearby: NothingNearby(), reach: NetworkReach(), levelling: .album, levelsClassical: false, classical: { _ in false }, cover: { _ in nil })
+    let rpm = Player(source: SilenceSigned(store: store), shelves: AnyShelf(), copies: NoCopies(), nearby: NothingNearby(), reach: NetworkReach(probe: Answers(answered: true)), levelling: .album, levelsClassical: false, classical: { _ in false }, cover: { _ in nil })
     await rpm.play((0..<3).map { track("t\($0)") }, from: 0, because: .somebodyAskedForIt)
 
     try await until("the next record to be handed over") { rpm.loadedBehindTheNeedle }
@@ -1096,7 +1096,7 @@ private func until(_ what: String, within: Duration = .seconds(15),
     try await store.start()
     defer { store.stop() }
 
-    let rpm = Player(source: SilenceSigned(store: store), shelves: AnyShelf(), copies: NoCopies(), nearby: NothingNearby(), reach: NetworkReach(), levelling: .album, levelsClassical: false, classical: { _ in false }, cover: { _ in nil })
+    let rpm = Player(source: SilenceSigned(store: store), shelves: AnyShelf(), copies: NoCopies(), nearby: NothingNearby(), reach: NetworkReach(probe: Answers(answered: true)), levelling: .album, levelsClassical: false, classical: { _ in false }, cover: { _ in nil })
     await rpm.play((0..<3).map { track("t\($0)") }, from: 0, because: .somebodyAskedForIt)
 
     try await until("the next record to be handed over") { rpm.loadedBehindTheNeedle }
@@ -1138,7 +1138,7 @@ private struct SilenceExcept: StreamSource {
     try await store.start()
     defer { store.stop() }
 
-    let rpm = Player(source: SilenceExcept(store: store, dead: ["t1"]), shelves: AnyShelf(), copies: NoCopies(), nearby: NothingNearby(), reach: NetworkReach(), levelling: .album, levelsClassical: false, classical: { _ in false }, cover: { _ in nil })
+    let rpm = Player(source: SilenceExcept(store: store, dead: ["t1"]), shelves: AnyShelf(), copies: NoCopies(), nearby: NothingNearby(), reach: NetworkReach(probe: Answers(answered: true)), levelling: .album, levelsClassical: false, classical: { _ in false }, cover: { _ in nil })
 
     // `play` returns when the look-ahead has finished, so t1 has already failed here.
     await rpm.play((0..<3).map { track("t\($0)") }, from: 0, because: .somebodyAskedForIt)
@@ -1177,7 +1177,7 @@ private struct HoldsOne: StreamSource {
     defer { store.stop() }
 
     let gate = Gate()
-    let rpm = Player(source: HoldsOne(store: store, gate: gate, held: "t1"), shelves: AnyShelf(), copies: NoCopies(), nearby: NothingNearby(), reach: NetworkReach(), levelling: .album, levelsClassical: false, classical: { _ in false }, cover: { _ in nil })
+    let rpm = Player(source: HoldsOne(store: store, gate: gate, held: "t1"), shelves: AnyShelf(), copies: NoCopies(), nearby: NothingNearby(), reach: NetworkReach(probe: Answers(answered: true)), levelling: .album, levelsClassical: false, classical: { _ in false }, cover: { _ in nil })
 
     // The start plays t0 and then waits in its look-ahead for t1's address. t0 is fetched and
     // decoded first, which takes real time, so the wait is measured in time and not in turns.
@@ -1431,7 +1431,7 @@ private final class HandClock: @unchecked Sendable {
 
 @MainActor
 private func linkedPlayer(_ source: LinkedSigns, urls: StreamUrlCache = StreamUrlCache()) -> Player {
-    Player(source: source, shelves: AnyShelf(), copies: NoCopies(), nearby: NothingNearby(), reach: NetworkReach(), levelling: .album, levelsClassical: false, classical: { _ in false }, cover: { _ in nil }, urls: urls)
+    Player(source: source, shelves: AnyShelf(), copies: NoCopies(), nearby: NothingNearby(), reach: NetworkReach(probe: Answers(answered: true)), levelling: .album, levelsClassical: false, classical: { _ in false }, cover: { _ in nil }, urls: urls)
 }
 
 /// **A linked track the listener chose stops with its own sentence.** The cloud refused it

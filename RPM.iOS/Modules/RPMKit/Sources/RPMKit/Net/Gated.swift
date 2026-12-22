@@ -26,7 +26,9 @@ public struct Gated: Sendable {
     ///   `URLSession`, and would be treated as safe to replay without anyone choosing that.
     public func fetch(_ request: URLRequest,
                       method: String) async throws -> (Data, HTTPURLResponse) {
-        guard reach.now.isOnline else { throw RPMError.offline }
+        // `settled()` and not `now`: a probe that is out now decides this request too. With no probe
+        // out it does not wait.
+        guard await reach.settled().isOnline else { throw RPMError.offline }
 
         let clock = ContinuousClock()
         let deadline = clock.now.advanced(by: Attempts.budget)
@@ -47,10 +49,9 @@ public struct Gated: Sendable {
             } catch {
                 guard !last, roomForAnother(), Attempts.worthAnotherGo(error, method: method)
                 else {
-                    // **Report the failure once, so that other requests do not each wait for the
-                    // same timeout.** The path can say `.satisfied` on a network that carries no
-                    // traffic. Until something reports it, every screen finds this out on its own,
-                    // each after a full timeout.
+                    // **Report the failure, so the outside probe decides for everybody.** The path
+                    // can say `.satisfied` on a network that carries no traffic. Until something
+                    // checks, every screen finds this out on its own, each after a full timeout.
                     if Attempts.looksLikeTheLine(error) { reach.doubt() }
                     throw RPMError.transport(error)
                 }

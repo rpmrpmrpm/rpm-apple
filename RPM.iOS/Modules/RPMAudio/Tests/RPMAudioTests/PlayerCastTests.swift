@@ -34,7 +34,7 @@ struct PlayerCastTests {
         let speaker = FakeSpeaker()
         try await speaker.start()
 
-        let rpm = Player(source: SilenceSigned(store: store), shelves: AnyShelf(), copies: NoCopies(), nearby: NothingNearby(), reach: NetworkReach(), levelling: .album, levelsClassical: false, classical: { _ in false }, cover: { _ in nil })
+        let rpm = Player(source: SilenceSigned(store: store), shelves: AnyShelf(), copies: NoCopies(), nearby: NothingNearby(), reach: NetworkReach(probe: Answers(answered: true)), levelling: .album, levelsClassical: false, classical: { _ in false }, cover: { _ in nil })
         await rpm.play((0..<records).map { track("t\($0)", seconds: seconds) },
                        from: 0, because: .somebodyAskedForIt)
 
@@ -73,7 +73,7 @@ struct PlayerCastTests {
         try await speaker.start()
 
         let rpm = Player(source: SilenceSigned(store: store), shelves: AnyShelf(),
-                         copies: NoCopies(), nearby: NothingNearby(), reach: NetworkReach(), levelling: .album, levelsClassical: false,
+                         copies: NoCopies(), nearby: NothingNearby(), reach: NetworkReach(probe: Answers(answered: true)), levelling: .album, levelsClassical: false,
                          classical: { _ in false },
                          cover: { track in Data("cover of \(track.rpmId)".utf8) })
         await rpm.play((0..<records).map { track("t\($0)", seconds: seconds) },
@@ -302,7 +302,7 @@ struct PlayerCastTests {
 
         // One sleeve for every record, which is what an album is.
         let rpm = Player(source: SilenceSigned(store: store), shelves: AnyShelf(),
-                         copies: NoCopies(), nearby: NothingNearby(), reach: NetworkReach(), levelling: .album, levelsClassical: false,
+                         copies: NoCopies(), nearby: NothingNearby(), reach: NetworkReach(probe: Answers(answered: true)), levelling: .album, levelsClassical: false,
                          classical: { _ in false },
                          cover: { _ in Data("one sleeve".utf8) })
         await rpm.play((0..<4).map { track("t\($0)", seconds: 6) },

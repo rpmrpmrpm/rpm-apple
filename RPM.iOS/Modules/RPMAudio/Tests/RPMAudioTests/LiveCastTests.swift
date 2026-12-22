@@ -29,12 +29,12 @@ struct LiveCastTests {
         // ── the track ──
         let env = ProcessInfo.processInfo.environment
         let auth = AuthClient(base: URL(string: "https://accounts.rpmrpmrpm.com/")!, keychain: Held(),
-                              reach: NetworkReach())
+                              reach: NetworkReach(probe: ApplePages()))
         try await auth.signIn(email: env["RPM_TEST_EMAIL"]!, password: env["RPM_TEST_PASSWORD"]!)
 
         let cloud = RPMCloudClient(
             transport: Transport(base: URL(string: "https://api.rpmrpmrpm.com")!, tokens: auth,
-                                 reach: NetworkReach()))
+                                 reach: NetworkReach(probe: ApplePages())))
 
         let track = try #require(try await cloud.list(.own).first)
         let signed = try await cloud.stream(.own, rpmId: track.rpmId, rate: AudioLadder.asked(128, for: track))

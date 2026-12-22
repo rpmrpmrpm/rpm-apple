@@ -237,14 +237,59 @@ final class FakePath: PathWatcher, @unchecked Sendable {
 /// A reach that is watching nothing and therefore still believes the optimistic half of
 /// `Reach.unknown`: there is a line until something says otherwise. What every test that
 /// is not about the gate wants.
-func openLine() -> NetworkReach { NetworkReach() }
+func openLine() -> NetworkReach { NetworkReach(probe: FakeProbe(answers: true)) }
+
+/// An outside probe whose answer the test decides.
+///
+/// It can be held, so a test can act while a measurement is still in flight, and it counts how
+/// often it was asked, so a test can see that two measurements at once shared one probe.
+final class FakeProbe: OutsideProbe, @unchecked Sendable {
+    private let lock = NSLock()
+    private var answer: Bool
+    private var held = false
+    private var waiting: [CheckedContinuation<Void, Never>] = []
+    private var asked = 0
+
+    init(answers: Bool) { answer = answers }
+
+    var timesAsked: Int { lock.withLock { asked } }
+
+    func answers(_ value: Bool) { lock.withLock { answer = value } }
+
+    /// Every probe from now on waits until ``release()``.
+    func hold() { lock.withLock { held = true } }
+
+    func release() {
+        let waking = lock.withLock { () -> [CheckedContinuation<Void, Never>] in
+            held = false
+            defer { waiting = [] }
+            return waiting
+        }
+        for continuation in waking { continuation.resume() }
+    }
+
+    func anyoneAnswers() async -> Bool {
+        lock.withLock { asked += 1 }
+
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            let goOn = lock.withLock { () -> Bool in
+                guard held else { return true }
+                waiting.append(continuation)
+                return false
+            }
+            if goOn { continuation.resume() }
+        }
+
+        return lock.withLock { answer }
+    }
+}
 
 /// A reach that has settled on there being no network, for the tests that are about the
 /// gate. Polls rather than sleeping a fixed time: the settling is a real wait and a test
 /// that guesses how long it takes is a test that fails on a busy machine.
 func closedLine() async -> NetworkReach {
     let path = FakePath()
-    let reach = NetworkReach(watching: path, settling: .milliseconds(1))
+    let reach = NetworkReach(watching: path, settling: .milliseconds(1), probe: FakeProbe(answers: false))
     reach.begin()
     path.say(.away)
 
