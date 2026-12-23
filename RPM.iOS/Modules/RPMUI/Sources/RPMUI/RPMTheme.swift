@@ -904,6 +904,9 @@ public enum Glyph {
     public static let explicit = "\u{f26c}"
     public static let pause = "\u{f04c}"
 
+    /// The Notifications card in Settings.
+    public static let bell = "\u{f0f3}"
+
     /// Step to the next track, for a bar with no room. The transport's own keys are the wider
     /// pair below.
     public static let next = "\u{f051}"

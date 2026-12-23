@@ -1825,6 +1825,17 @@ struct RootView: View {
                     email: model.who?.email ?? "",
                     quota: model.quota,
                     upload: model.uploads.map { SettingsUpload(centre: $0, withoutAsking: withoutAsking) },
+                    push: model.who == nil ? nil : SettingsPush(
+                        on: Binding(get: { model.push.showsOn },
+                                    set: { on in
+                                        if on { Task { await model.push.turnOn() } } else { model.push.turnOff() }
+                                    }),
+                        denied: model.push.showsDenied,
+                        onOpenSettings: {
+                            if let url = URL(string: UIApplication.openNotificationSettingsURLString) {
+                                UIApplication.shared.open(url)
+                            }
+                        }),
                     onWifi: Binding(get: { model.prefs.rateOnWifi },
                                     set: { model.prefs.rateOnWifi = $0
                                            model.settleTheRate() }),

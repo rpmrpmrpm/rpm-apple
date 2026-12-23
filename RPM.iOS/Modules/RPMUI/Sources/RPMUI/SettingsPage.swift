@@ -110,6 +110,9 @@ public struct SettingsPage: View {
     /// The Send crash reports switch.
     private let crashReports: Binding<Bool>
 
+    /// The Feed notifications switch. Nil hides the card: signed out, there is no Feed.
+    private let push: SettingsPush?
+
     /// Opens Send feedback. Every build offers it.
     private let onFeedback: () -> Void
 
@@ -141,8 +144,10 @@ public struct SettingsPage: View {
 
     /// - Parameter upload: the upload's switches. There is no default: a page built without them would
     ///   hide them from an account that uploads.
+    /// - Parameter push: the Feed notifications switch. There is no default, for the same reason.
     public init(name: String, email: String, quota: CloudQuota?,
                 upload: SettingsUpload?,
+                push: SettingsPush?,
                 onWifi: Binding<Int>, onCellular: Binding<Int>, onDownload: Binding<Int>,
                 levelling: Binding<NormalizeMode>,
                 levelsClassical: Binding<Bool>,
@@ -167,6 +172,7 @@ public struct SettingsPage: View {
         self.email = email
         self.quota = quota
         self.upload = upload
+        self.push = push
         self.onWifi = onWifi
         self.onCellular = onCellular
         self.onDownload = onDownload
@@ -234,6 +240,7 @@ public struct SettingsPage: View {
                 switch shown {
                 case .general:
                     languages
+                    if let push { pushCard(push) }
                     downloads
                     startup
                     about
@@ -664,6 +671,28 @@ public struct SettingsPage: View {
 
     // ── general ──
 
+    /// The Feed notifications switch. Its value is what the system and the account say now, so a refused prompt
+    /// puts it back by itself. When iOS Settings say no, a line says so, with a key that opens them.
+    private func pushCard(_ push: SettingsPush) -> some View {
+        card(Glyph.bell, Loc.get("Rpm_Push_Card")) {
+            Toggle(isOn: push.on) {
+                Text(Loc.get("Rpm_Push_Switch"))
+                    .font(RPMFont.display(13))
+                    .foregroundStyle(RPMInk.white(0xB3 / 255))
+            }
+            .rpmControlTint()
+
+            Text(Loc.get("Rpm_Push_Detail"))
+                .font(RPMFont.display(11))
+                .foregroundStyle(RPMInk.white(0x66 / 255))
+
+            if push.denied {
+                label(Loc.get("Rpm_Push_Denied_iOS"))
+                key(Loc.get("Rpm_Push_OpenSettings"), stretches: false, action: push.onOpenSettings)
+            }
+        }
+    }
+
     /// The two languages: the app's own (``AppLanguageMenu``), and the one of the Wikipedia texts
     /// on the artist and album pages (``ArticleLanguageMenu``).
     private var languages: some View {
@@ -921,4 +950,19 @@ public struct SettingsPage: View {
     // ── the words ──
 
     private func bytes(_ count: Int64) -> String { DownloadsPage.size(count) }
+}
+
+/// The Feed notifications switch in Settings.
+public struct SettingsPush {
+    let on: Binding<Bool>
+
+    /// Whether iOS Settings say no for rpm. A line then says so, with a key that opens them.
+    let denied: Bool
+    let onOpenSettings: () -> Void
+
+    public init(on: Binding<Bool>, denied: Bool, onOpenSettings: @escaping () -> Void) {
+        self.on = on
+        self.denied = denied
+        self.onOpenSettings = onOpenSettings
+    }
 }
