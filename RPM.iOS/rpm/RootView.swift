@@ -755,8 +755,12 @@ struct RootView: View {
         }
         // Another account signed in: its pages are not the last account's. Push is registered for whoever is signed
         // in now, by any way of signing in or out.
-        .onChange(of: model.who?.userId) { _, _ in
-            noticeTicket += 1
+        //
+        // A sign-in after nobody was signed in takes no ticket: nothing can be opening (``openNotice(_:)`` needs a
+        // reader). So a push tapped at a cold launch, which the task below opens on the same change, is opened
+        // whichever of the two SwiftUI runs first.
+        .onChange(of: model.who?.userId) { old, _ in
+            if old != nil { noticeTicket += 1 }
             me = nil
             showingMe = false
             settingUp = false
