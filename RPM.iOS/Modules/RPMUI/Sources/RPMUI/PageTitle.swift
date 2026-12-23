@@ -164,9 +164,10 @@ struct PageHeading<Keys: View>: View {
     }
 }
 
-/// Places the three parts of a ``PageHeading``: the title at the top, the keys at the trailing
-/// edge where ``RPMDesign/TitleKeys`` says, and the line ``gap`` under the title, as wide as
-/// ``RPMDesign/TitleKeys/lineRoom(width:keysWidth:keysBottom:lineTop:gap:)`` allows.
+/// Places the parts of a ``PageHeading``: the title at the top, the keys (when there are any) at the
+/// trailing edge where ``RPMDesign/TitleKeys`` says, and the line ``gap`` under the title, as wide as
+/// ``RPMDesign/TitleKeys/lineRoom(width:keysWidth:keysBottom:lineTop:gap:)`` allows. Keys given as
+/// `EmptyView()` are no part at all (``RPMDesign/TitleKeys/parts(count:)``).
 ///
 /// A layout and not an overlay, because where the keys start depends on their height and the
 /// title's, and how wide the line may be depends on where the keys end. Only a layout can measure
@@ -177,6 +178,7 @@ private struct HeadingLayout: Layout {
     let besideKeys: CGFloat
 
     private struct Places {
+        let parts: TitleKeys.Parts
         let width: CGFloat
         let height: CGFloat
         let keysTop: CGFloat
@@ -184,11 +186,12 @@ private struct HeadingLayout: Layout {
         let lineRoom: CGFloat
     }
 
-    /// Measures the parts for a heading of this width. Nil without the three parts.
+    /// Measures the parts for a heading of this width. Nil when the parts are no heading
+    /// (``RPMDesign/TitleKeys/parts(count:)``).
     private func places(_ width: CGFloat?, _ subviews: Subviews) -> Places? {
-        guard subviews.count == 3 else { return nil }
+        guard let parts = TitleKeys.parts(count: subviews.count) else { return nil }
         let title = subviews[0].sizeThatFits(ProposedViewSize(width: width, height: nil))
-        let keys = subviews[1].sizeThatFits(.unspecified)
+        let keys = parts.keys.map { subviews[$0].sizeThatFits(.unspecified) } ?? .zero
         let full = width ?? title.width + keys.width
         let keysTop = CGFloat(TitleKeys.top(keys: keys.height, line: title.height,
                                             sideways: sideways, backInset: SideLayout.backInset))
@@ -196,8 +199,8 @@ private struct HeadingLayout: Layout {
         let lineRoom = CGFloat(TitleKeys.lineRoom(width: full, keysWidth: keys.width,
                                                   keysBottom: keysTop + keys.height,
                                                   lineTop: lineTop, gap: besideKeys))
-        let line = subviews[2].sizeThatFits(ProposedViewSize(width: lineRoom, height: nil))
-        return Places(width: full, height: max(lineTop + line.height, keysTop + keys.height),
+        let line = subviews[parts.line].sizeThatFits(ProposedViewSize(width: lineRoom, height: nil))
+        return Places(parts: parts, width: full, height: max(lineTop + line.height, keysTop + keys.height),
                       keysTop: keysTop, lineTop: lineTop, lineRoom: lineRoom)
     }
 
@@ -211,9 +214,11 @@ private struct HeadingLayout: Layout {
         guard let places = places(bounds.width, subviews) else { return }
         subviews[0].place(at: bounds.origin, anchor: .topLeading,
                           proposal: ProposedViewSize(width: bounds.width, height: nil))
-        subviews[1].place(at: CGPoint(x: bounds.maxX, y: bounds.minY + places.keysTop),
-                          anchor: .topTrailing, proposal: .unspecified)
-        subviews[2].place(at: CGPoint(x: bounds.minX, y: bounds.minY + places.lineTop),
+        if let keys = places.parts.keys {
+            subviews[keys].place(at: CGPoint(x: bounds.maxX, y: bounds.minY + places.keysTop),
+                                 anchor: .topTrailing, proposal: .unspecified)
+        }
+        subviews[places.parts.line].place(at: CGPoint(x: bounds.minX, y: bounds.minY + places.lineTop),
                           anchor: .topLeading,
                           proposal: ProposedViewSize(width: places.lineRoom, height: nil))
     }

@@ -40,4 +40,29 @@ public enum TitleKeys {
         guard keysBottom > lineTop else { return max(0, width) }
         return max(0, width - keysWidth - gap)
     }
+
+    /// The index of each part a heading's layout is given. The title is always the first part.
+    public struct Parts: Equatable, Sendable {
+        /// Nil when the heading has no keys.
+        public let keys: Int?
+        public let line: Int
+
+        public init(keys: Int?, line: Int) {
+            self.keys = keys
+            self.line = line
+        }
+    }
+
+    /// Which part is which, for a heading given `count` parts, or nil when it is no heading.
+    ///
+    /// **Keys given as `EmptyView()` are no part at all.** SwiftUI gives an empty view no subview, so
+    /// a heading without keys (Playlists, Genres) has two parts: the title and the line. A layout that
+    /// expects three places nothing, and SwiftUI then draws both at the centre of an empty frame.
+    public static func parts(count: Int) -> Parts? {
+        switch count {
+        case 3: Parts(keys: 1, line: 2)
+        case 2: Parts(keys: nil, line: 1)
+        default: nil
+        }
+    }
 }

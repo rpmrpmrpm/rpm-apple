@@ -45,3 +45,20 @@ struct TitleKeysTests {
                                    gap: 6) == 0)
     }
 }
+
+/// Which of the parts a heading's layout is given is which. SwiftUI gives an empty view no part, so
+/// a heading whose keys are `EmptyView()` (Playlists, Genres) has two parts, not three.
+struct HeadingPartsTests {
+    @Test func withKeysTheLineIsTheThirdPart() {
+        #expect(TitleKeys.parts(count: 3) == TitleKeys.Parts(keys: 1, line: 2))
+    }
+
+    @Test func withoutKeysTheLineIsTheSecondPart() {
+        #expect(TitleKeys.parts(count: 2) == TitleKeys.Parts(keys: nil, line: 1))
+    }
+
+    @Test func aTitleAloneOrMoreThanThreePartsIsNoHeading() {
+        #expect(TitleKeys.parts(count: 1) == nil)
+        #expect(TitleKeys.parts(count: 4) == nil)
+    }
+}
