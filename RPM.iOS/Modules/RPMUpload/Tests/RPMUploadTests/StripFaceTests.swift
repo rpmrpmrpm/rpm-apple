@@ -12,7 +12,7 @@ private func snapshot(_ phase: UploadSnapshot.Phase, total: Int = 1284, uploaded
                    failed: (0..<failed).map { .init(trackId: "f\($0)", title: "Bad \($0)", reason: "Cloud_FailUnreadable",
                                                     permanent: true) },
                    current: current, sentBytes: 0, pickSentBytes: 0, bytesLeft: 0, quota: nil,
-                   overMobileData: false, source: source)
+                   overMobileData: false, source: source, finishing: false)
 }
 
 private let song = UploadSnapshot.Current(trackId: "library:7", title: "Dancing Queen", artist: "ABBA",

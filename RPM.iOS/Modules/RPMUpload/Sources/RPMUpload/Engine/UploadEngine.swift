@@ -59,10 +59,17 @@ public actor UploadEngine {
     var runTask: Task<Void, Never>?
     /// When the holdings were last read from the account's listing. See ``readHoldings()``.
     var listedAt: Date?
-    var putInFlight: Task<Void, any Error>?
-    /// The engine cancelled the PUT in flight. A cancellation it did not ask for (the system ended the
-    /// upload task) is a failure like any other and uses a try.
-    var putCancelled = false
+    /// The PUTs in flight, by an id of their own: the track's file and a tail's file can send at the
+    /// same time.
+    var puts: [UUID: Put] = [:]
+    /// The next track, read and copied while the current one sends. See ``startAhead(after:)``.
+    var ahead: Ahead?
+    /// The tails that run or wait, in the order they run. See ``handOff(_:)``.
+    var tails: [TailJob] = [] {
+        didSet { if tails.isEmpty != oldValue.isEmpty { publish() } }
+    }
+    /// Sends the full batches of fingerprint reports while the tracks go on. See ``sendFullReports()``.
+    var reportSending: Task<Void, Never>?
     var wakers: [UUID: CheckedContinuation<Void, Never>] = [:]
     var phase: UploadSnapshot.Phase { didSet { publish() } }
     var current: UploadSnapshot.Current? { didSet { publish() } }
@@ -98,7 +105,7 @@ public actor UploadEngine {
         self.wanted = queue.pausedByPerson ? .paused(.person) : .run
         self.tally = .of(queue)
         self.feed = SnapshotFeed(UploadSnapshot.of(tally, phase: phase, current: nil, sentBytes: 0, inFlight: 0,
-                                                   quota: nil))
+                                                   quota: nil, finishing: false))
     }
 
     /// Every snapshot from now on, the current one first. Only the newest is kept for a slow reader.
@@ -106,7 +113,7 @@ public actor UploadEngine {
 
     public func snapshot() -> UploadSnapshot {
         UploadSnapshot.of(tally, phase: shownPhase, current: current, sentBytes: sentDone + inFlight, inFlight: inFlight,
-                          quota: quota)
+                          quota: quota, finishing: !tails.isEmpty)
     }
 
     /// A pause shows at once. The run itself stops only at its next checkpoint, after the step in progress
@@ -303,7 +310,7 @@ public actor UploadEngine {
         guard wanted != .ended else { return }
         queue.overMobileData = on
         store.save(queue)
-        if !on, network.now.costsData { cancelPut() }
+        if !on, network.now.costsData { cancelPuts() }
         poke()
     }
 
@@ -335,7 +342,12 @@ public actor UploadEngine {
         halt()
         // The JSON call or wait in progress ends now too, so a sign-out does not wait for it. A `complete`
         // cut off here is found by the track's own id on the next run. A media module call runs to its end.
+        // The tails, the track read ahead and the report sender are tasks of their own, so they are
+        // cancelled one by one; the run waits for each before it ends.
         runTask?.cancel()
+        for tail in tails { tail.task.cancel() }
+        ahead?.task.cancel()
+        reportSending?.cancel()
         await settled()
     }
 
@@ -411,6 +423,10 @@ public actor UploadEngine {
                 }
                 try await playlistStep()
             } while hasWaiting
+            // The upload is through when the work after its last tracks is. A pause or a stop during
+            // that wait ends the run as halted, as at any other checkpoint.
+            await waitForTails(fewerThan: 1)
+            try haltIfWanted()
             phase = .finished
         } catch let full as StorageFull {
             queue.neededBytes = full.needed
@@ -422,6 +438,9 @@ public actor UploadEngine {
         }
         current = nil
         inFlight = 0
+        // On every path, before the run ends. The network listener still runs, so a tail that waits for
+        // the network sees it come back.
+        await endLanes()
         listener.cancel()
         if wanted != .ended {
             await flushPlays()
@@ -502,6 +521,7 @@ public actor UploadEngine {
     private func uploadWaiting() async throws {
         phase = .uploading
         while let next = queue.tracks.first(where: { $0.state == .waiting }) {
+            await dropAheadUnlessWaiting()
             try await checkpoint(betweenTracks: true)
             // The queue may have changed during the wait.
             guard let track = track(next.id), track.state == .waiting else { continue }

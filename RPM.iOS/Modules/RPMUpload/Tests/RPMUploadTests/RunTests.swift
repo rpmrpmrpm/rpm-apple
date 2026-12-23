@@ -692,7 +692,8 @@ private func runEndingWith(_ rig: Rig, atTheEnd: @escaping @Sendable (UploadEngi
     await engine.setPermit(true)
     await engine.start()
 
-    try await until(engine) { $0.phase == .waiting(.foreground) }
+    // The current track finishes with what follows its `complete`.
+    try await until(engine) { $0.phase == .waiting(.foreground) && !$0.finishing }
     #expect(done(state(rig, "library:1")) != nil)
     #expect(rig.log.all.contains("renditionStored 128"))
     #expect(state(rig, "library:2") == .waiting)

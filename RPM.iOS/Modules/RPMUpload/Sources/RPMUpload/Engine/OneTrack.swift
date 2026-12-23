@@ -1,4 +1,3 @@
-import CryptoKit
 import Foundation
 import os
 import RPMKit
@@ -50,7 +49,7 @@ extension UploadEngine {
                 return
             } catch let halted as Halted {
                 throw halted
-            } catch is CancellationError where putCancelled {
+            } catch is CancelledByEngine {
                 // The engine cancelled the PUT. A pause taken back before the run saw it costs no try.
                 try haltIfWanted()
             } catch let full as StorageFull {
@@ -101,24 +100,27 @@ extension UploadEngine {
 
     private func uploadOne(_ id: String) async throws {
         guard let queued = track(id) else { return }
-        let files = FileManager.default
-        let folder = work.appendingPathComponent(Self.folderName(id), isDirectory: true)
-        try? files.removeItem(at: folder)
-        try files.createDirectory(at: folder, withIntermediateDirectories: true)
-        defer { try? files.removeItem(at: folder) }
 
         sizeInProgress = nil
-        let prepared = try await reader.prepare(queued, in: folder, media: media)
-        let made: (copy: CanonicalCopy, extension: String)
-        do {
-            defer { prepared.close() }
-            made = try await canonicalCopy(of: prepared.audio, in: folder)
+        // Read ahead while the track before it was sent, or read now: in a later try, or when nothing
+        // was read ahead.
+        let ready: ReadyTrack
+        if let early = try await takeAhead(id) {
+            ready = early
+        } else {
+            ready = try await makeReady(queued)
         }
+        // The folder goes with the tail when there is one; otherwise it is removed here.
+        var handedOff = false
+        defer { if !handedOff { try? FileManager.default.removeItem(at: ready.folder) } }
+        startAhead(after: id)
+
+        let made = ready.audio.copy(holdings: holdings)
         let canonical = made.copy
         let ext = made.extension
         sizeInProgress = canonical.size
 
-        let tags = prepared.tags
+        let tags = ready.tags
         current = UploadSnapshot.Current(trackId: id, title: Self.filled(tags.text(.title)) ?? current?.title,
                                          artist: Self.filled(tags.text(.artist)) ?? current?.artist,
                                          stage: .preparing, fraction: 0)
@@ -144,7 +146,10 @@ extension UploadEngine {
             if !holdings.copies(of: canonical.sha256).contains(where: { $0.rpmId == known }) {
                 holdings.add(rpmId: known, sha256: canonical.sha256, copy: copy, song: own ? song : nil)
             }
-            if own { await sendTail(of: prepared, canonical: canonical.url, rpmId: known, folder: folder) }
+            if own {
+                await handOff(Tail(ready: ready, canonical: canonical.url, rpmId: known))
+                handedOff = true
+            }
             return
         }
 
@@ -158,10 +163,10 @@ extension UploadEngine {
         if queued.rpmId == nil { change(id) { $0.rpmId = rpmId } }
 
         let path = Filing.relativePath(tags, fileName: queued.name, extension: ext)
-        let sidecar = folder.appendingPathComponent("sidecar.json")
-        try Sidecar.json(tags: tags, rpmId: rpmId, path: path, extension: ext, art: prepared.cover).write(to: sidecar)
+        let sidecar = ready.folder.appendingPathComponent("sidecar.json")
+        try Sidecar.json(tags: tags, rpmId: rpmId, path: path, extension: ext, art: ready.cover).write(to: sidecar)
         let request = UploadInit(rpmId: rpmId, sha256: canonical.sha256, canonicalSize: canonical.size,
-                                 originalSize: prepared.originalSize, extension: ext, title: tags.text(.title),
+                                 originalSize: ready.originalSize, extension: ext, title: tags.text(.title),
                                  artist: tags.text(.artist), album: tags.text(.album), relativePath: path)
         try await send(request, sidecar: sidecar, canonical: canonical)
 
@@ -176,37 +181,23 @@ extension UploadEngine {
                                                 song: song, playsSent: false)) }
         quota = answer
         holdings.add(rpmId: rpmId, sha256: canonical.sha256, copy: copy, song: song)
-        await sendTail(of: prepared, canonical: canonical.url, rpmId: rpmId, folder: folder)
+        await handOff(Tail(ready: ready, canonical: canonical.url, rpmId: rpmId))
+        handedOff = true
     }
 
-    /// What follows complete: the cover, the renditions, the loudness and the fingerprint report.
-    private func sendTail(of prepared: PreparedTrack, canonical: URL, rpmId: String, folder: URL) async {
-        await sendCover(prepared.cover, tags: prepared.tags, folder: folder)
-        await sendRenditions(of: canonical, rpmId: rpmId, folder: folder)
-        await sendLoudness(of: canonical, rpmId: rpmId)
-        await addReport(of: canonical, tags: prepared.tags)
+    /// What follows complete: the cover, the renditions, the loudness and the fingerprint report. It runs
+    /// in the tail lane (``handOff(_:)``), while the next track sends.
+    func sendTail(_ tail: Tail) async {
+        let folder = tail.ready.folder
+        await sendCover(tail.ready.cover, tags: tail.ready.tags, folder: folder)
+        await sendRenditions(of: tail.canonical, rpmId: tail.rpmId, folder: folder)
+        await sendLoudness(of: tail.canonical, rpmId: tail.rpmId)
+        await addReport(of: tail.canonical, tags: tail.ready.tags)
     }
 
     private func verified(_ rpmId: String) async throws -> Bool {
         try await checkpoint(betweenTracks: false)
         return try await cloud.verify([rpmId])[rpmId] == true
-    }
-
-    /// The canonical copy. For MP3 frames both copies are made, without and with the encoder trims, and
-    /// `CopyChoice` picks the one to send.
-    private func canonicalCopy(of audio: PreparedAudio, in folder: URL) async throws -> (CanonicalCopy, String) {
-        switch audio {
-        case .file(let file, let ext):
-            return (try await media.canonical(of: file, to: folder.appendingPathComponent("canonical" + ext)), ext)
-        case .rawMP3(let file, let trims):
-            let plain = try await media.canonical(of: file, to: folder.appendingPathComponent("canonical.mp3"))
-            var trimmed: CanonicalCopy?
-            if trims.start > 0 || trims.end > 0 {
-                trimmed = try await media.canonical(ofRawMP3: file, to: folder.appendingPathComponent("trimmed.mp3"),
-                                                    trims: trims)
-            }
-            return (CopyChoice.pick(plain: plain, trimmed: trimmed, startTrim: trims.start, holdings: holdings), ".mp3")
-        }
     }
 
     /// init, the sidecar, then the blob or the proof. Addresses that are in their last minute are not
@@ -220,7 +211,7 @@ extension UploadEngine {
             let usableUntil = asked.addingTimeInterval(TimeInterval(slot.expiresInSeconds) - Self.addressMargin)
             do {
                 try await transfer(sidecar, to: slot.sidecarUrl, contentType: "application/json", checksum: nil,
-                                   usableUntil: usableUntil)
+                                   usableUntil: usableUntil, lane: .track)
             } catch is AddressExpired {
                 continue
             }
@@ -265,7 +256,7 @@ extension UploadEngine {
         // Progress arrives on URLSession's queue. A step of less than 1% is not passed on.
         let last = OSAllocatedUnfairLock(initialState: -1.0)
         try await transfer(canonical.url, to: address, contentType: "application/octet-stream", checksum: checksum,
-                           usableUntil: usableUntil) {
+                           usableUntil: usableUntil, lane: .track) {
             [weak self] fraction in
             let due = last.withLock { shown in
                 guard fraction - shown >= 0.01 || fraction >= 1 else { return false }
@@ -294,11 +285,11 @@ extension UploadEngine {
                                        album: tags.text(.album))
         guard !coversDone.contains(key) else { return }
         do {
-            try await checkpoint(betweenTracks: false)
+            try await tailCheckpoint()
             let address = try await cloud.artSlot(key: key, contentType: cover.mime)
             let file = folder.appendingPathComponent("cover")
             try cover.data.write(to: file)
-            try await transfer(file, to: address, contentType: cover.mime, checksum: nil, usableUntil: nil)
+            try await transfer(file, to: address, contentType: cover.mime, checksum: nil, usableUntil: nil, lane: .tail)
             coversDone.insert(key)
         } catch {
             // Best effort.
@@ -322,10 +313,10 @@ extension UploadEngine {
     }
 
     private func sendRendition(_ file: URL, rpmId: String, rate: Int) async throws {
-        try await checkpoint(betweenTracks: false)
+        try await tailCheckpoint()
         let address = try await cloud.renditionSlot(rpmId: rpmId, rate: rate)
-        try await transfer(file, to: address, contentType: "audio/mp4", checksum: nil, usableUntil: nil)
-        try await checkpoint(betweenTracks: false)
+        try await transfer(file, to: address, contentType: "audio/mp4", checksum: nil, usableUntil: nil, lane: .tail)
+        try await tailCheckpoint()
         try await cloud.renditionStored(rpmId: rpmId, rate: rate)
     }
 
@@ -334,7 +325,7 @@ extension UploadEngine {
         do {
             try haltIfWanted()
             if let reading = try await media.loudness(of: canonical) {
-                try await checkpoint(betweenTracks: false)
+                try await tailCheckpoint()
                 try await cloud.sendLoudness(rpmId: rpmId, lufs: reading.lufs, truePeak: reading.truePeak)
             }
         } catch {
@@ -355,12 +346,14 @@ extension UploadEngine {
         } catch {
             return
         }
-        if reports.count >= Self.reportBatch { await sendReports() }
+        sendFullReports()
     }
 
-    /// Sends every waiting report, a batch at a time. A batch that fails is dropped, not the tracks. It
-    /// does not wait: while the network does not allow it, or after sign-out, the reports stay for later.
+    /// Sends every waiting report, a batch at a time, after the full batches the sender has. A batch
+    /// that fails is dropped, not the tracks. It does not wait: while the network does not allow it, or
+    /// after sign-out, the reports stay for later.
     func sendReports() async {
+        await reportSending?.value
         while !reports.isEmpty, wanted != .ended, blocker(betweenTracks: false) == nil {
             let batch = Array(reports.prefix(Self.reportBatch))
             reports.removeFirst(batch.count)
@@ -425,9 +418,5 @@ extension UploadEngine {
     static func filled(_ text: String?) -> String? {
         let trimmed = (text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmed.isEmpty ? nil : trimmed
-    }
-
-    static func folderName(_ id: String) -> String {
-        SHA256.hash(data: Data(id.utf8)).prefix(8).map { String(format: "%02x", $0) }.joined()
     }
 }

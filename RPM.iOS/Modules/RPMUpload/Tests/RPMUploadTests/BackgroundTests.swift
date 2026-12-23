@@ -5,11 +5,12 @@ import Testing
 // The progress the system shows for a continued upload, and the phases at which it ends.
 
 private func snapshot(uploaded: Int = 0, known: Int = 0, failed: Int = 0, total: Int = 10, fraction: Double? = nil,
-                      phase: UploadSnapshot.Phase = .uploading) -> UploadSnapshot {
+                      phase: UploadSnapshot.Phase = .uploading, finishing: Bool = false) -> UploadSnapshot {
     UploadSnapshot(phase: phase, total: total, uploaded: uploaded, known: known,
                    failed: (0..<failed).map { .init(trackId: "f\($0)", title: nil, reason: "Cloud_FailUnknown", permanent: false) },
                    current: fraction.map { .init(trackId: "c", title: nil, artist: nil, stage: .uploading, fraction: $0) },
-                   sentBytes: 0, pickSentBytes: 0, bytesLeft: 0, quota: nil, overMobileData: false, source: .library)
+                   sentBytes: 0, pickSentBytes: 0, bytesLeft: 0, quota: nil, overMobileData: false, source: .library,
+                   finishing: finishing)
 }
 
 @Test func progressCountsTracksAndTheCurrentFraction() {
@@ -85,4 +86,23 @@ private func snapshot(uploaded: Int = 0, known: Int = 0, failed: Int = 0, total:
     #expect(ProgressUnits.endsTaskAtLock(systemMajor: 26))
     #expect(!ProgressUnits.endsTaskAtLock(systemMajor: 27))
     #expect(!ProgressUnits.endsTaskAtLock(systemMajor: 28))
+}
+
+// The app keeps its background time while a track is in progress or the work after a track's
+// `complete` runs, and gives it back otherwise.
+
+@Test func theBackgroundTimeIsHeldWhileATrackIsInProgress() {
+    #expect(ProgressUnits.holdsBackgroundTime(snapshot(fraction: 0.5)))
+}
+
+@Test func theBackgroundTimeIsHeldWhileTheWorkAfterATrackRuns() {
+    #expect(ProgressUnits.holdsBackgroundTime(snapshot(finishing: true)))
+}
+
+@Test func theBackgroundTimeIsGivenBackBetweenTracksWithNothingRunning() {
+    #expect(!ProgressUnits.holdsBackgroundTime(snapshot(phase: .waiting(.foreground))))
+}
+
+@Test func theBackgroundTimeIsGivenBackOnceTheUploadHasSettled() {
+    #expect(!ProgressUnits.holdsBackgroundTime(snapshot(fraction: 0.5, phase: .finished, finishing: true)))
 }

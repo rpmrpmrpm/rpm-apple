@@ -61,6 +61,7 @@ final class FakeCloud: UploadCloud, @unchecked Sendable {
         var sendPlays: @Sendable () async throws -> Void = {}
         var ownPlaylists: @Sendable () async throws -> [CloudPlaylist] = { [] }
         var putPlaylist: @Sendable (CloudPlaylist, Int64?) async throws -> Int64 = { _, _ in 1 }
+        var reportFingerprints: @Sendable () async throws -> Void = {}
     }
 
     let log: Log
@@ -109,6 +110,7 @@ final class FakeCloud: UploadCloud, @unchecked Sendable {
     func sendLoudness(rpmId: String, lufs: Double, truePeak: Double) async throws { log.add("sendLoudness") }
     func reportFingerprints(_ items: [FingerprintReport]) async throws {
         log.add("reportFingerprints \(items.count)")
+        try await on.value.reportFingerprints()
         reports.change { $0.append(items) }
     }
     func sendPlays(deviceId: String, rows: [TrackPlaysEntry]) async throws {
@@ -156,6 +158,8 @@ final class FakeMedia: UploadMedia, @unchecked Sendable {
     let canonicalCalls = Locked(0)
     let failure = Locked<(any Error)?>(nil)
     let print = Locked(Fingerprint(text: "", raw: [], seconds: 0))
+    /// Called before each rendition is written, with its rate.
+    let onRendition = Locked<@Sendable (Int) async -> Void>({ _ in })
 
     func canonical(of source: URL, to output: URL) async throws -> CanonicalCopy {
         canonicalCalls.change { $0 += 1 }
@@ -178,6 +182,7 @@ final class FakeMedia: UploadMedia, @unchecked Sendable {
     func fingerprint(of file: URL) async throws -> Fingerprint { print.value }
 
     func rendition(of file: URL, to output: URL, kilobits: Int, seconds: Double) async throws {
+        await onRendition.value(kilobits)
         try Data([UInt8(kilobits % 256)]).write(to: output)
     }
 
@@ -196,6 +201,8 @@ final class FakeReader: TrackReader, @unchecked Sendable {
     let sources = Locked<[String: Source]>([:])
     let prepares = Locked<[String]>([])
     let closes = Locked(0)
+    /// Called at the start of each prepare, with the track's id.
+    let onPrepare = Locked<@Sendable (String) async -> Void>({ _ in })
 
     func set(_ id: String, _ change: (inout Source) -> Void) {
         sources.change { change(&$0[id, default: Source()]) }
@@ -203,6 +210,7 @@ final class FakeReader: TrackReader, @unchecked Sendable {
 
     func prepare(_ track: QueuedTrack, in folder: URL, media: any UploadMedia) async throws -> PreparedTrack {
         prepares.change { $0.append(track.id) }
+        await onPrepare.value(track.id)
         let source = sources.value[track.id] ?? Source()
         if let failure = source.failure { throw failure }
         let audio: PreparedAudio

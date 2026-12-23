@@ -9,8 +9,9 @@ import UIKit
 ///
 /// - In the foreground the engine may start tracks (the permit).
 /// - In the background a track that has started finishes: its PUT in the background session, its JSON
-///   calls in the time `beginBackgroundTask` holds. No new track starts, unless a continued processing
-///   task runs (iOS 26), which the person starts with Upload or Resume.
+///   calls and the work after its `complete` in the time `beginBackgroundTask` holds. No new track
+///   starts, unless a continued processing task runs (iOS 26), which the person starts with Upload or
+///   Resume.
 ///
 /// The screens read ``snapshot``, ``done`` and ``albums``. The wall is read again as tracks land
 /// (``WallRefresh``), so a record appears once its first track is in rpm cloud.
@@ -213,9 +214,10 @@ import UIKit
         }
     }
 
-    /// The background time is held until the track in progress is through.
+    /// The background time is held until the track in progress and the work after the tracks that
+    /// landed are through (``ProgressUnits/holdsBackgroundTime(_:)``).
     private func holdBackgroundTime(for snapshot: UploadSnapshot) {
-        if backgroundTime != .invalid, snapshot.current == nil || ProgressUnits.settled(snapshot.phase) {
+        if backgroundTime != .invalid, !ProgressUnits.holdsBackgroundTime(snapshot) {
             endBackgroundTime()
         }
     }

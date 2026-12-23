@@ -34,6 +34,14 @@ public enum ProgressUnits {
         systemMajor < 27
     }
 
+    /// Whether the app keeps the background time `beginBackgroundTask` gives: while a track is in
+    /// progress, and while the work after a track's `complete` runs (``UploadSnapshot/finishing``),
+    /// until the upload settles. A track between two others holds nothing: without the permit the
+    /// next one does not start.
+    public static func holdsBackgroundTime(_ snapshot: UploadSnapshot) -> Bool {
+        !settled(snapshot.phase) && (snapshot.current != nil || snapshot.finishing)
+    }
+
     /// The upload will not go on by itself in this run: a continued task ends here.
     public static func settled(_ phase: UploadSnapshot.Phase) -> Bool {
         switch phase {
