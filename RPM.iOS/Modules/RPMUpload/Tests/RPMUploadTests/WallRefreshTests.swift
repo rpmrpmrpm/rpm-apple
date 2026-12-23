@@ -21,8 +21,8 @@ struct WallRefreshTests {
         var refresh = WallRefresh()
         _ = refresh.landed(finished: false, now: start)
         _ = refresh.landed(finished: false, now: start + .seconds(1))
-        #expect(refresh.readEnded(now: start + .seconds(3)) == .wait(.seconds(12)))
-        #expect(refresh.waited(now: start + .seconds(15)) == .read)
+        #expect(refresh.readEnded(now: start + .seconds(3)) == .wait(.seconds(57)))
+        #expect(refresh.waited(now: start + .seconds(60)) == .read)
     }
 
     @Test func nothingLandedDuringTheReadGivesNothing() {
@@ -35,16 +35,27 @@ struct WallRefreshTests {
         var refresh = WallRefresh()
         _ = refresh.landed(finished: false, now: start)
         _ = refresh.readEnded(now: start + .seconds(1))
-        #expect(refresh.landed(finished: false, now: start + .seconds(5)) == .wait(.seconds(10)))
+        #expect(refresh.landed(finished: false, now: start + .seconds(5)) == .wait(.seconds(55)))
         #expect(refresh.landed(finished: false, now: start + .seconds(6)) == .none)
-        #expect(refresh.waited(now: start + .seconds(15)) == .read)
+        #expect(refresh.waited(now: start + .seconds(60)) == .read)
     }
 
-    @Test func aTrackAfterTheGapReadsAtOnce() {
+    @Test func aTrackInsideTheGapWaitsForIt() {
         var refresh = WallRefresh()
         _ = refresh.landed(finished: false, now: start)
         _ = refresh.readEnded(now: start + .seconds(1))
-        #expect(refresh.landed(finished: false, now: start + .seconds(20)) == .read)
+        #expect(refresh.landed(finished: false, now: start + .seconds(20)) == .wait(.seconds(40)))
+        #expect(refresh.waited(now: start + .seconds(60)) == .read)
+    }
+
+    /// A large account's listing is many pages. Read every few seconds, it takes the line the upload
+    /// needs, so the wall is read at most once a minute while tracks land.
+    @Test func theWallIsReadAtMostOnceAMinuteWhileTracksLand() {
+        #expect(WallRefresh.gap == .seconds(60))
+        var refresh = WallRefresh()
+        _ = refresh.landed(finished: false, now: start)
+        _ = refresh.readEnded(now: start + .seconds(1))
+        #expect(refresh.landed(finished: false, now: start + .seconds(59)) == .wait(.seconds(1)))
     }
 
     /// The end of the upload is read at once, so its last albums show without a wait.
@@ -62,7 +73,7 @@ struct WallRefreshTests {
         _ = refresh.landed(finished: false, now: start + .seconds(2))
         #expect(refresh.landed(finished: true, now: start + .seconds(3)) == .read)
         #expect(refresh.readEnded(now: start + .seconds(4)) == .none)
-        #expect(refresh.waited(now: start + .seconds(16)) == .none)
+        #expect(refresh.waited(now: start + .seconds(61)) == .none)
     }
 
     @Test func theEndDuringAReadIsReadWhenItEnds() {

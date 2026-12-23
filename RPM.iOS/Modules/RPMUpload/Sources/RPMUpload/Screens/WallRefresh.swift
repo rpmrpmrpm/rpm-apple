@@ -5,10 +5,14 @@ import Foundation
 /// ``gap``, and at once when the upload is through. A read never starts while one runs: a track that
 /// lands during a read is read after it.
 ///
+/// **The gap is long because a read is the whole listing.** A large account's listing is many pages of
+/// 2000 tracks; 24 pages are about 11 MB. On Wi-Fi the read shares the air with the upload, and an
+/// upload that runs during a read goes at about half its speed.
+///
 /// The owner runs what each call returns: `.read` reads the wall and then calls ``readEnded(now:)``,
 /// `.wait(d)` sleeps for `d` and then calls ``waited(now:)``.
 public struct WallRefresh: Sendable {
-    public static let gap: Duration = .seconds(15)
+    public static let gap: Duration = .seconds(60)
 
     public enum Next: Sendable, Equatable {
         case read
