@@ -351,6 +351,23 @@ extension RPMCommunityClient {
         try await transport.sendVoid("POST", "notifications/read", body: Body(upTo: id))
     }
 
+    // Push
+
+    /// Tells the server this phone's device token belongs to the account signed in.
+    ///
+    /// - Parameter environment: `production` or `sandbox`, the APNs server the token is from.
+    public func registerPushDevice(token: String, environment: String, appVersion: String) async throws {
+        struct Body: Encodable { let token, platform, environment, appVersion: String }
+        try await transport.sendVoid("PUT", "push/device", body: Body(
+            token: token, platform: "ios", environment: environment, appVersion: appVersion))
+    }
+
+    /// Tells the server to forget a device token. Sent without a sign-in, because the token can be
+    /// another account's, and because it is removed after a sign-out too, when there is no session.
+    public func removePushDevice(token: String) async throws {
+        try await transport.sendWithoutSignIn("DELETE", "push/device/\(escaped(token))")
+    }
+
     // Blocks
 
     /// Blocks a person. It also ends a friendship or a request between the two.

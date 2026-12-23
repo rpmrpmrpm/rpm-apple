@@ -156,6 +156,21 @@ public actor Transport {
         return http.statusCode == 200
     }
 
+    /// A request with the app key and no sign-in token, for a route the API accepts from the app
+    /// alone. The token source is never asked, so the request works after a sign-out too. Throws on
+    /// a status that is not a success, as ``sendVoid(_:_:body:)`` does.
+    public func sendWithoutSignIn(_ method: String, _ path: String) async throws {
+        guard let url = URL(string: path, relativeTo: base) else { throw RPMError.badAddress }
+
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)
+        request.httpMethod = method
+        request.setValue(AppKey.value, forHTTPHeaderField: AppKey.header)
+        request.setValue("rpm", forHTTPHeaderField: EntryIds.header)
+
+        let (_, http) = try await wire.fetch(request, method: method)
+        guard (200..<300).contains(http.statusCode) else { throw Self.failure(status: http.statusCode) }
+    }
+
     /// Raw bytes, for the routes that answer with an image or a clip and not
     /// with JSON.
     public func data(_ path: String) async throws -> Data {
