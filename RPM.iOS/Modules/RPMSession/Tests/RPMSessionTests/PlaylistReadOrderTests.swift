@@ -61,6 +61,27 @@ struct PlaylistReadOrderTests {
         #expect(after.missing == 0)
     }
 
+    /// An upload reads the shelf again each time a track lands. The new record goes to the front of
+    /// Recently added at once, not at the next launch or the next return to the foreground.
+    @Test func aReloadPutsANewRecordInRecentlyAdded() async throws {
+        let source = HeldSource(tracks: [track("t0", album: "Spirit of Eden", addedAt: 1_000)])
+        await source.release()
+        let session = try await makeSession(source: source, cloud: StubCloud())
+
+        await session.show(.nextLaunch) {}
+        // The playlist read that show starts also works home out again. It is waited for here, so
+        // only the reload can put the new record on home.
+        try await listsArrived(session)
+        #expect(session.home?.row(.added).count == 1)
+
+        await source.hand([track("t0", album: "Spirit of Eden", addedAt: 1_000),
+                           track("t1", album: "Laughing Stock", addedAt: 2_000)])
+        await session.refresh()
+
+        let newest = try #require(session.albums.first { $0.album == "Laughing Stock" })
+        #expect(session.home?.row(.added).first == newest.key)
+    }
+
     /// On the TV a computer on the home network adds tracks to the own shelf. A computer that
     /// joins after the playlists were read adds its tracks to them too.
     @Test func additionsThatChangeAreResolvedIntoThePlaylists() async throws {
@@ -311,6 +332,12 @@ struct PlaylistReadOrderTests {
     private func track(_ id: String) -> CloudTrack {
         CloudTrack(rpmId: id, relativePath: "x/\(id).flac", title: id,
                    artist: "Talk Talk", album: "Spirit of Eden", tags: CloudTrackTags())
+    }
+
+    /// A track in a folder of its record's name, because the wall groups records by folder.
+    private func track(_ id: String, album: String, addedAt: Int64) -> CloudTrack {
+        CloudTrack(rpmId: id, relativePath: "\(album)/\(id).flac", title: id,
+                   artist: "Talk Talk", album: album, addedAt: addedAt, tags: CloudTrackTags())
     }
 
     /// A session for an account that is signed in. The wall is shown only while it is.

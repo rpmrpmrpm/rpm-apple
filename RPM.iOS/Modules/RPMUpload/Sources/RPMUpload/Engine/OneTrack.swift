@@ -166,13 +166,9 @@ extension UploadEngine {
         try await send(request, sidecar: sidecar, canonical: canonical)
 
         try await checkpoint(betweenTracks: false)
-        let nowSeconds = Int64(now().timeIntervalSince1970)
-        let fromLibrary = queued.facts?.addedAt ?? 0
-        let addedAt = fromLibrary > 0 && fromLibrary <= nowSeconds ? fromLibrary : nowSeconds
         let answer = try await cloud.completeUpload(UploadComplete(
             rpmId: rpmId, sha256: canonical.sha256, relativePath: path, title: tags.text(.title),
-            artist: tags.text(.artist), album: tags.text(.album), tags: CatalogueTags(tags: tags, extension: ext),
-            addedAt: addedAt))
+            artist: tags.text(.artist), album: tags.text(.album), tags: CatalogueTags(tags: tags, extension: ext)))
 
         // From here the track is in rpm cloud, and nothing below can undo that.
         let copy = StoredCopy(rpmId: rpmId, release: release, track: position.track, disc: position.disc)

@@ -311,10 +311,10 @@ struct Rig: Sendable {
 }
 
 func libraryTrack(_ id: UInt64, title: String = "Song", album: String? = "Arrival", track: Int = 1,
-                  plays: Int = 0, addedAt: Int64 = 0) -> QueuedTrack {
+                  plays: Int = 0) -> QueuedTrack {
     let facts = LibraryFacts(title: title, artist: "ABBA", albumArtist: "ABBA", album: album, genre: nil,
                              composer: nil, trackNumber: track, trackCount: 0, discNumber: 0, discCount: 0, year: 0,
-                             explicit: false, duration: 200, plays: plays, lastPlayedAt: 0, addedAt: addedAt,
+                             explicit: false, duration: 200, plays: plays, lastPlayedAt: 0,
                              fileExtension: ".m4a", estimatedBytes: 3)
     return QueuedTrack(origin: .library(persistentID: id), name: "\(title).m4a", facts: facts)
 }

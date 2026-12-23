@@ -115,7 +115,7 @@ private func facts(title: String? = nil, albumArtist: String? = nil, track: Int 
                    duration: Double = 0) -> LibraryFacts {
     LibraryFacts(title: title, artist: nil, albumArtist: albumArtist, album: nil, genre: nil, composer: nil,
                  trackNumber: track, trackCount: 0, discNumber: 0, discCount: 0, year: 0, explicit: explicit,
-                 duration: duration, plays: 0, lastPlayedAt: 0, addedAt: 0, fileExtension: ".m4a",
+                 duration: duration, plays: 0, lastPlayedAt: 0, fileExtension: ".m4a",
                  estimatedBytes: 0)
 }
 

@@ -241,19 +241,17 @@ private func arrival(_ rig: Rig, _ id: UInt64 = 1, track: Int = 1) -> QueuedTrac
     #expect(again.cloud.inits.value.first?.rpmId == "kept-id")
 }
 
-@Test func sendsTheLibraryDateAddedWithComplete() async throws {
+/// Complete sends zero as the date added, so the server stores its own time and the record shows in
+/// Recently added. A song added to the phone's Music library years ago is uploaded today.
+@Test func completeLeavesTheDateAddedToTheServer() async throws {
     let rig = Rig()
-    let now = Int64(rig.clock.date.value.timeIntervalSince1970)
-    let old = libraryTrack(1, track: 1, addedAt: 1_262_304_000)
-    let future = libraryTrack(2, title: "Later", track: 2, addedAt: now + 1000)
-    rig.reader.set(old.id) { $0.tags = onArrival(1) }
-    rig.reader.set(future.id) { $0.tags = onArrival(2, title: "Later") }
-    rig.media.copies.change { $0["Later.m4a"] = (Data([4, 5]), String(repeating: "b", count: 64)) }
-    rig.queue([old, future])
+    let song = libraryTrack(1, track: 1)
+    rig.reader.set(song.id) { $0.tags = onArrival(1) }
+    rig.queue([song])
 
     await rig.run()
 
-    #expect(rig.cloud.completes.value.map(\.addedAt) == [1_262_304_000, now])
+    #expect(rig.cloud.completes.value.map(\.addedAt) == [0])
 }
 
 @Test func stopsWithStorageFullBeforeInitWhenTheTrackDoesNotFit() async throws {

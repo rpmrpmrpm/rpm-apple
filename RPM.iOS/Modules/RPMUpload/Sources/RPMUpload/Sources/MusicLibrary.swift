@@ -112,7 +112,6 @@ extension LibraryItem {
             year: media.releaseDate.map { Calendar(identifier: .gregorian).component(.year, from: $0) } ?? 0,
             explicit: media.isExplicitItem, duration: media.playbackDuration, plays: media.playCount,
             lastPlayedAt: media.lastPlayedDate.map { Int64($0.timeIntervalSince1970) } ?? 0,
-            addedAt: Int64(media.dateAdded.timeIntervalSince1970),
             fileExtension: url.map { "." + $0.pathExtension.lowercased() } ?? "", estimatedBytes: 0)
         self.init(persistentID: media.persistentID, assetURL: url, isProtected: media.hasProtectedAsset,
                   isCloudItem: media.isCloudItem, albumPersistentID: media.albumPersistentID, facts: facts)

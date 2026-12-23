@@ -13,8 +13,7 @@ private func song(_ title: String, album: String? = nil, plays: Int = 0, seconds
                   disc: Int = 0, track: Int = 0, id: UInt64) -> QueuedTrack {
     let facts = LibraryFacts(title: title, artist: "Björk", albumArtist: nil, album: album, genre: nil, composer: nil,
                              trackNumber: track, trackCount: 0, discNumber: disc, discCount: 0, year: 0,
-                             explicit: false, duration: seconds, plays: plays, lastPlayedAt: 0, addedAt: 0,
-                             fileExtension: ".m4a", estimatedBytes: 1000)
+                             explicit: false, duration: seconds, plays: plays, lastPlayedAt: 0, fileExtension: ".m4a", estimatedBytes: 1000)
     return QueuedTrack(origin: .library(persistentID: id), name: "\(title).m4a", facts: facts)
 }
 
@@ -117,6 +116,26 @@ private func picked(_ name: String) -> QueuedTrack {
 
     #expect(queue == UploadQueue(account: "acc-1"))
     #expect(!FileManager.default.fileExists(atPath: uploads.appendingPathComponent("acc-1.json.unreadable").path))
+}
+
+/// A queue saved by a build that kept the library's date added for each song is still read. The
+/// field is no longer in `LibraryFacts`, and the decoder skips it.
+@Test func aQueueWithTheLibraryDateAddedIsRead() throws {
+    let where_ = try folder()
+    var queue = UploadQueue(account: "acc-1")
+    queue.tracks = [song("Jóga", id: 1)]
+    UploadStore(folder: where_, account: "acc-1").save(queue)
+
+    let file = where_.appendingPathComponent("uploads/acc-1.json")
+    var written = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
+    var tracks = try #require(written["tracks"] as? [[String: Any]])
+    var facts = try #require(tracks[0]["facts"] as? [String: Any])
+    facts["addedAt"] = 1_262_304_000
+    tracks[0]["facts"] = facts
+    written["tracks"] = tracks
+    try JSONSerialization.data(withJSONObject: written).write(to: file)
+
+    #expect(UploadStore(folder: where_, account: "acc-1").load() == queue)
 }
 
 @Test func theQueueIsWrittenWithItsVersion() throws {

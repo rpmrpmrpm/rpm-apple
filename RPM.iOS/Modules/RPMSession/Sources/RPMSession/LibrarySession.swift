@@ -293,6 +293,9 @@ public final class LibrarySession {
 
         place(read, of: shelf)
         wallStanding = await settled(albums, of: shelf)
+        // The upload reads the shelf again through here as tracks land. Home is worked out again
+        // with the new records, so Recently added shows them now.
+        await settleHome()
 
         guard viewing.isOwn else { return }
         await readQuota(.nextLaunch)

@@ -133,11 +133,13 @@ public struct UploadComplete: Encodable, Sendable, Equatable {
     public let artist: String?
     public let album: String?
     public let tags: CatalogueTags
-    /// When the track joined the person's library, in unix seconds.
-    public let addedAt: Int64
+    /// Always zero. The server reads zero as its own time now, so a track uploaded from the phone
+    /// shows in Recently added. The date a song joined the phone's Music library is not sent,
+    /// because it can be years ago.
+    public let addedAt: Int64 = 0
 
     public init(rpmId: String, sha256: String, relativePath: String, title: String?, artist: String?,
-                album: String?, tags: CatalogueTags, addedAt: Int64) {
+                album: String?, tags: CatalogueTags) {
         self.rpmId = rpmId
         self.sha256 = sha256
         self.relativePath = relativePath
@@ -145,7 +147,6 @@ public struct UploadComplete: Encodable, Sendable, Equatable {
         self.artist = artist
         self.album = album
         self.tags = tags
-        self.addedAt = addedAt
     }
 }
 

@@ -89,11 +89,11 @@ private let track = UploadInit(
 
     let quota = try await cloud.completeUpload(UploadComplete(
         rpmId: track.rpmId, sha256: track.sha256, relativePath: track.relativePath, title: "Jóga",
-        artist: "Björk", album: nil, tags: tags, addedAt: 1_766_300_000))
+        artist: "Björk", album: nil, tags: tags))
 
     #expect(seen.value?.url?.path == "/cloud/upload/complete")
     let sent = parsed(body.value)
-    #expect(sent["addedAt"] as? Int == 1_766_300_000)
+    #expect(sent["addedAt"] as? Int == 0, "zero asks the server to store its own time")
     let sentTags = sent["tags"] as? NSDictionary ?? [:]
     #expect(sentTags["trackNumber"] as? Int == 3)
     #expect(sentTags["durationSeconds"] as? Double == 245.5)

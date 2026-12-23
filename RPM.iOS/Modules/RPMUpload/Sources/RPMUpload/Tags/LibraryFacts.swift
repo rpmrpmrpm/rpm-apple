@@ -22,15 +22,13 @@ public struct LibraryFacts: Codable, Sendable, Equatable {
     public var plays: Int
     /// Unix seconds, 0 when not known.
     public var lastPlayedAt: Int64
-    /// Unix seconds, 0 when not known.
-    public var addedAt: Int64
     /// With the dot (".m4a"), from the item's asset URL.
     public var fileExtension: String
     public var estimatedBytes: Int64
 
     public init(title: String?, artist: String?, albumArtist: String?, album: String?, genre: String?,
                 composer: String?, trackNumber: Int, trackCount: Int, discNumber: Int, discCount: Int,
-                year: Int, explicit: Bool, duration: Double, plays: Int, lastPlayedAt: Int64, addedAt: Int64,
+                year: Int, explicit: Bool, duration: Double, plays: Int, lastPlayedAt: Int64,
                 fileExtension: String, estimatedBytes: Int64) {
         self.title = title
         self.artist = artist
@@ -47,7 +45,6 @@ public struct LibraryFacts: Codable, Sendable, Equatable {
         self.duration = duration
         self.plays = plays
         self.lastPlayedAt = lastPlayedAt
-        self.addedAt = addedAt
         self.fileExtension = fileExtension
         self.estimatedBytes = estimatedBytes
     }

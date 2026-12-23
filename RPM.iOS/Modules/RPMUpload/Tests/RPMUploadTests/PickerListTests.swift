@@ -12,7 +12,7 @@ private func item(_ id: UInt64, album: UInt64 = 1, albumTitle: String = "The Boo
     let facts = LibraryFacts(title: title ?? "Song \(id)", artist: artist, albumArtist: artist, album: albumTitle,
                              genre: nil, composer: nil, trackNumber: track ?? Int(id), trackCount: 0, discNumber: 0,
                              discCount: 0, year: 0, explicit: false, duration: 200, plays: 0, lastPlayedAt: 0,
-                             addedAt: 0, fileExtension: ".m4a", estimatedBytes: bytes)
+                             fileExtension: ".m4a", estimatedBytes: bytes)
     let readable = !protected && !notDownloaded
     return LibraryItem(persistentID: id, assetURL: readable ? URL(string: "ipod-library://item/item.m4a?id=\(id)") : nil,
                        isProtected: protected, isCloudItem: notDownloaded, albumPersistentID: album, facts: facts)

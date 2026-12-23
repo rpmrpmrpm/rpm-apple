@@ -9,8 +9,7 @@ func libraryItem(_ id: UInt64, asset: Bool = true, protected: Bool = false, clou
                  title: String? = "Song") -> LibraryItem {
     let facts = LibraryFacts(title: title, artist: "ABBA", albumArtist: "ABBA", album: "Arrival", genre: nil,
                              composer: nil, trackNumber: Int(id), trackCount: 0, discNumber: 0, discCount: 0, year: 0,
-                             explicit: false, duration: 200, plays: 0, lastPlayedAt: 0, addedAt: 0,
-                             fileExtension: ".m4a", estimatedBytes: bytes)
+                             explicit: false, duration: 200, plays: 0, lastPlayedAt: 0, fileExtension: ".m4a", estimatedBytes: bytes)
     return LibraryItem(persistentID: id, assetURL: asset ? URL(string: "ipod-library://item/item.m4a?id=\(id)") : nil,
                        isProtected: protected, isCloudItem: cloud, albumPersistentID: 7, facts: facts)
 }
