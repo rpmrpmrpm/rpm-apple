@@ -1,4 +1,5 @@
 import SwiftUI
+import RPMSharedUI
 import RPMKit
 import RPMLibrary
 import RPMRadio
@@ -175,6 +176,10 @@ struct RecommendTile: View {
 
 /// The cover of a song's record or of a record, found by ``EnvironmentValues/albumCover``, or a station's logo. The
 /// record mark, or the radio mark, shows while it is found and when there is none.
+///
+/// **A station's logo is its ``StationFace``, as on the Radio page.** That asks rpm's own copy of the logo first and the
+/// directory's addresses after it. The `favicon` stored with a recommendation is only the directory's address at the
+/// time it was sent, and it is empty for many stations that rpm has a logo for.
 struct ItemPicture: View {
     let item: RPMRecommend
     let edge: CGFloat
@@ -186,15 +191,13 @@ struct ItemPicture: View {
         let shape = RoundedRectangle(cornerRadius: edge > 80 ? 10 : 6, style: .continuous)
         ZStack {
             shape.fill(Color.black.opacity(0x22 / 255))
-            Text(mark)
-                .font(RPMFont.icon(edge * 0.4))
-                .foregroundStyle(RPMInk.white(0x3A / 255))
-            if let logo {
-                RemotePicture(logo) { picture in
-                    picture.resizable().scaledToFit().padding(edge * 0.1)
+            if let station {
+                StationFace(station: station, edge: edge, inset: edge * 0.1, onWearing: { _ in }) { markView }
+            } else {
+                markView
+                if let image {
+                    image.resizable().scaledToFill()
                 }
-            } else if let image {
-                image.resizable().scaledToFill()
             }
         }
         .frame(width: edge, height: edge)
@@ -207,13 +210,16 @@ struct ItemPicture: View {
         .accessibilityHidden(true)
     }
 
-    private var mark: String {
-        if case .station = item { return Glyph.radio }
-        return Glyph.record
+    /// The record mark, or the radio mark for a station.
+    private var markView: some View {
+        Text(station == nil ? Glyph.record : Glyph.radio)
+            .font(RPMFont.icon(edge * 0.4))
+            .foregroundStyle(RPMInk.white(0x3A / 255))
     }
 
-    private var logo: URL? {
-        guard case .station(let station) = item, let favicon = station.favicon, !favicon.isEmpty else { return nil }
-        return URL(string: favicon)
+    /// The recommended station, or nil for a song, a record, or a station row that names nothing playable.
+    private var station: RadioStation? {
+        guard case .station(let listened) = item else { return nil }
+        return RadioStation(listened: listened)
     }
 }
