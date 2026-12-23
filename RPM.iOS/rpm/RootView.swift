@@ -706,11 +706,13 @@ struct RootView: View {
             // the top as the pages under the cover.
             .pagesTopRoom()
             .environment(\.sideLayout, pagesSideways)
-            // The same for the recommendations and the favourites: their covers, their taps, and the long-press
-            // menus of the stations.
+            // The same for the recommendations and the favourites: their covers, their taps, the long-press
+            // menus of the stations, and what rpm has decided about stations, which every `StationFace` needs (a
+            // recommended station on a page or in a thread draws one, and stops the app without it).
             .environment(\.albumCover, albumCover)
             .environment(\.recommendedTap, recommendedTap)
             .environment(holds)
+            .environment(model.radioState)
             // Over the pages, the recommend sheet opens from here: a sheet asked for under the cover does not show.
             .sheet(item: Binding(get: { coverUp ? recommendAsk : nil }, set: { recommendAsk = $0 })) { ask in
                 recommendSheet(ask)
@@ -2754,6 +2756,9 @@ struct RootView: View {
                        onSend: { item, note, check in await sendRecommendation(item, note: note, check: check) },
                        onClose: { recommendAsk = nil })
             .environment(\.albumCover, albumCover)
+            // A sheet does not get what the root sets under it. The station rows draw a `StationFace`, which stops
+            // the app without this.
+            .environment(model.radioState)
     }
 
     /// The station or the song playing, for the picker's first row.
