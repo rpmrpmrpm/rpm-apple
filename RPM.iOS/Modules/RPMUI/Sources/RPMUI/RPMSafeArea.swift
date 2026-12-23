@@ -31,8 +31,9 @@ enum RPMSafeArea {
     /// otherwise. An iPhone on its side hides the status bar, so without this the headings and
     /// the rail of tabs would start at the top edge of the screen.
     ///
-    /// The views that keep the safe area get it from ``SwiftUI/View/pagesTopRoom()``, and the
-    /// views that ignore the safe area get it from ``top``. Both read this one value.
+    /// The views that keep the safe area get it from ``SwiftUI/View/pagesTopRoom()``, or from
+    /// ``SwiftUI/View/footRoom(_:_:)`` on a page inside a stack, which the shell's margin does not
+    /// reach. The views that ignore the safe area get it from ``top``. All read this one value.
     @MainActor static var addedTop: CGFloat {
         guard let window = keyWindow, window.safeAreaInsets.top <= 0,
               SideLayout.applies(to: window.bounds.size) else { return 0 }
@@ -78,7 +79,9 @@ public struct ChromeHeight: PreferenceKey {
 
 extension View {
     /// Room at the end of a page for the chrome drawn over it, and for the keyboard when the page
-    /// is one that a `NavigationStack` has already shortened to the keys.
+    /// is one that a `NavigationStack` has already shortened to the keys. On a phone on its side it
+    /// also keeps the room beside the rail of tabs, and the margin at the top of a page inside a
+    /// stack (``RPMDesign/PageTopRoom``).
     ///
     /// Every page applies this once and states where it stands. See ``RPMDesign/PageFootRoom``.
     /// It also hands the lists inside the page the room THEY owe the keyboard. That follows from
@@ -120,6 +123,10 @@ private struct FootRoom: ViewModifier {
             .safeAreaInset(edge: .leading, spacing: 0) {
                 Color.clear.frame(width: sideways ? SideLayout.room : 0)
             }
+            // On its side, the margin at the top of the pages. The shell's margin does not reach a
+            // page inside a stack, so that page adds it here. See ``RPMDesign/PageTopRoom``.
+            // `sideways` is read above, so this is worked out again when the phone turns.
+            .safeAreaPadding(.top, PageTopRoom.added(RPMSafeArea.addedTop, at: place))
             .environment(\.keyboardRoom, theirs)
             .keyboardReach(into: $keys)
     }

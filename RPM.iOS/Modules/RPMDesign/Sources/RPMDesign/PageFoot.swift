@@ -82,3 +82,30 @@ public enum PageFootRoom {
         }
     }
 }
+
+/// How much room a page adds at its top, beyond the safe area it is given, for the margin the
+/// pages keep on a phone on its side.
+///
+/// An iPhone on its side hides the status bar and keeps nothing clear at the top. The shell then
+/// adds a margin to the safe area of the pages (`pagesTopRoom()` in RPMUI), so the back key, the
+/// headings and the rail of tabs do not start at the top edge of the screen. That margin reaches
+/// only the pages that the shell's own safe area reaches.
+public enum PageTopRoom {
+    /// - Parameters:
+    ///   - added: the margin the shell adds at the top of the pages. Zero upright, and on a screen
+    ///     that keeps its own room at the top.
+    ///   - place: where the page stands.
+    ///
+    /// Under the chrome the shell's margin already reaches the page, so the page adds nothing. Inside
+    /// a stack it does not: the stack gives its content the window's insets only (see
+    /// ``PageFoot/insideAStack``), so the page adds the same margin itself. Without it the back key
+    /// and the headings start at the top edge of the screen while the rail of tabs starts below it.
+    public static func added(_ added: Double, at place: PageFoot) -> Double {
+        guard added.isFinite else { return 0 }
+
+        return switch place {
+        case .underTheChrome: 0
+        case .insideAStack: max(0, added)
+        }
+    }
+}

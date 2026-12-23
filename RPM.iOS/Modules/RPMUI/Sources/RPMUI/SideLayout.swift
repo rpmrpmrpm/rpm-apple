@@ -126,7 +126,8 @@ extension View {
     /// the top of the screen.
     ///
     /// Apply it where the pages are shown: on the shell, outside the rail of tabs, and on every
-    /// cover that shows pages.
+    /// cover that shows pages. It does not reach a page inside a `NavigationStack`. Such a page
+    /// adds the same margin through ``footRoom(_:_:)`` (``RPMDesign/PageTopRoom``).
     @MainActor public func pagesTopRoom() -> some View {
         safeAreaPadding(.top, RPMSafeArea.addedTop)
     }

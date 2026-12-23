@@ -103,3 +103,40 @@ struct PageFootTests {
                                       at: .underTheChrome) == 0)
     }
 }
+
+/// The margin at the top of the pages on a phone on its side, and which pages add it themselves.
+struct PageTopRoomTests {
+    private let margin = 14.0
+
+    /// The shell's margin reaches a page under the chrome, so the page adds none of its own. Adding
+    /// it again would put that page's heading twice as far down as the rail of tabs.
+    @Test func aPageUnderTheChromeAddsNothing() {
+        #expect(PageTopRoom.added(margin, at: .underTheChrome) == 0)
+    }
+
+    /// A stack gives its content the window's insets only, so a page inside one adds the whole
+    /// margin. Its back key then starts level with the rail of tabs.
+    @Test func aPageInAStackAddsTheShellsMargin() {
+        #expect(PageTopRoom.added(margin, at: .insideAStack) == margin)
+    }
+
+    /// Both places start their content on the same line of the screen.
+    @Test func bothPlacesStartTheContentOnTheSameLine() {
+        let under = margin + PageTopRoom.added(margin, at: .underTheChrome)
+        let stacked = PageTopRoom.added(margin, at: .insideAStack)
+
+        #expect(under == stacked)
+    }
+
+    /// Upright the shell adds no margin, and neither does a page in a stack.
+    @Test func uprightNothingIsAdded() {
+        #expect(PageTopRoom.added(0, at: .insideAStack) == 0)
+        #expect(PageTopRoom.added(0, at: .underTheChrome) == 0)
+    }
+
+    /// A figure that is not a number, or below zero, adds nothing.
+    @Test func nothingReadableAddsNothing() {
+        #expect(PageTopRoom.added(.nan, at: .insideAStack) == 0)
+        #expect(PageTopRoom.added(-5, at: .insideAStack) == 0)
+    }
+}
