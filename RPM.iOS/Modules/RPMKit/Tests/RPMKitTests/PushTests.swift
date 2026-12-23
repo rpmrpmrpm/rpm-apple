@@ -63,9 +63,43 @@ private func facts(on: String? = "u-me", signedIn: String? = "u-me",
     #expect(PushPlan.steps(f) == [])
 }
 
-/// The denied line is for a person who wants the switch on, not for every signed-in phone.
-@Test func deniedWithTheSwitchOffShowsNoLine() {
-    #expect(!PushPlan.showsDenied(facts(on: nil, authorization: .denied)))
+/// The line shows whenever the system says no, also with the switch off. Turning the switch on then opens the
+/// system Settings, and the line says why.
+@Test func deniedWithTheSwitchOffStillShowsTheLine() {
+    #expect(PushPlan.showsDenied(facts(on: nil, authorization: .denied)))
+}
+
+@Test func deniedForAnotherAccountsSwitchStillShowsTheLine() {
+    #expect(PushPlan.showsDenied(facts(on: "u-other", authorization: .denied)))
+}
+
+@Test func signedOutShowsNoDeniedLine() {
+    #expect(!PushPlan.showsDenied(facts(on: nil, signedIn: nil, authorization: .denied)))
+}
+
+// ── the APNs environment ──
+
+private func profile(_ plist: String) -> Data {
+    // A provisioning profile is a signed container with the plist inside it as plain text.
+    Data([0x30, 0x80, 0x06, 0x09, 0x2a, 0x86, 0xff]) + Data(plist.utf8) + Data([0x00, 0xa0, 0xff])
+}
+
+@Test func anAppWithoutAProfileIsProduction() {
+    #expect(APNsEnvironment.of(profile: nil) == "production")
+}
+
+@Test func aDevelopmentProfileIsTheSandbox() {
+    let plist = "<dict><key>Entitlements</key><dict><key>aps-environment</key>\n\t\t<string>development</string></dict></dict>"
+    #expect(APNsEnvironment.of(profile: profile(plist)) == "sandbox")
+}
+
+@Test func aDistributionProfileIsProduction() {
+    let plist = "<dict><key>Entitlements</key><dict><key>aps-environment</key>\n\t\t<string>production</string></dict></dict>"
+    #expect(APNsEnvironment.of(profile: profile(plist)) == "production")
+}
+
+@Test func aProfileWithoutPushIsProduction() {
+    #expect(APNsEnvironment.of(profile: profile("<dict><key>get-task-allow</key><true/></dict>")) == "production")
 }
 
 // ── the payload ──

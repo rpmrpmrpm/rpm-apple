@@ -18,9 +18,6 @@ struct PersonScreen: View {
     let onOpenPerson: (String) -> Void
     let onOpenAlbum: (CloudAlbum) -> Void
 
-    /// Opens a post on its owner's page, the reader's own or another person's.
-    let onOpenPost: (RPMPost) -> Void
-
     /// Opens what a notification is about (`RootView.openNotice(_:)`), the one path for the bell and a tapped push.
     let onOpenNotice: (NoticeTarget) -> Void
 

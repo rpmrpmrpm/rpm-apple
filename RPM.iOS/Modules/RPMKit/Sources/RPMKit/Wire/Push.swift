@@ -64,9 +64,25 @@ public enum PushPlan {
 
     public static func switchShowsOn(_ f: PushFacts) -> Bool { on(f) }
 
-    /// The switch was turned on by the account signed in, and the system Settings say no.
+    /// Someone is signed in and the system Settings say no, whether or not the switch is on. Turning the switch on
+    /// then opens the system Settings, and the line under it says why.
     public static func showsDenied(_ f: PushFacts) -> Bool {
-        f.switchOnFor != nil && f.switchOnFor == f.signedIn && f.authorization == .denied
+        f.signedIn != nil && f.authorization == .denied
+    }
+}
+
+/// The APNs server that a build's device tokens come from.
+public enum APNsEnvironment {
+    /// `sandbox` when the build's provisioning profile (`embedded.mobileprovision`) grants the development
+    /// `aps-environment`, and `production` otherwise. A build from the App Store or TestFlight has no profile and is
+    /// production. The profile is a signed container with its plist inside as plain text, so the text is searched.
+    public static func of(profile: Data?) -> String {
+        guard let profile, let text = String(data: profile, encoding: .isoLatin1),
+              let key = text.range(of: "<key>aps-environment</key>"),
+              let open = text.range(of: "<string>", range: key.upperBound..<text.endIndex),
+              let close = text.range(of: "</string>", range: open.upperBound..<text.endIndex)
+        else { return "production" }
+        return text[open.upperBound..<close.lowerBound] == "development" ? "sandbox" : "production"
     }
 }
 

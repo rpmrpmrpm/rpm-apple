@@ -409,7 +409,7 @@ final class AppModel {
         songCovers = SongCovers(cloud: cloud)
         community = RPMCommunityClient(transport: transport)
         listening = ListeningShare(community: community)
-        push = PushState(community: community, auth: auth)
+        push = PushState(system: LivePushSystem(community: community, auth: auth))
         presence = PresenceBeat(community: community)
         favoritesPublish = FavoritesPublisher(community: community)
         diagnostics = Diagnostics(transport: transport)

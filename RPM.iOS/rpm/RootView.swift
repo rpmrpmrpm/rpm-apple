@@ -681,7 +681,6 @@ struct RootView: View {
                                  onBack: { showingMe = false },
                                  onOpenPerson: { openPerson($0) },
                                  onOpenAlbum: { album in showingMe = false; people = []; openAlbum(album) },
-                                 onOpenPost: { openPerson($0.ownerId, post: $0) },
                                  onOpenNotice: { openNotice($0) },
                                  ownBadges: ownBadges, faces: sampleFaces, coverFor: reviewCover,
                                  onRecommend: { recommendAsk = RecommendAsk(item: $0) },
@@ -692,7 +691,6 @@ struct RootView: View {
                                  onBack: { people.back(from: page) },
                                  onOpenPerson: { openPerson($0) },
                                  onOpenAlbum: { album in showingMe = false; people = []; openAlbum(album) },
-                                 onOpenPost: { openPerson($0.ownerId, post: $0) },
                                  onOpenNotice: { openNotice($0) },
                                  faces: sampleFaces, coverFor: reviewCover)
                         .id(page.userId)
@@ -778,8 +776,11 @@ struct RootView: View {
             noticeTicket += 1
             me?.pendingEdit = false
         }
-        // A tapped push, once the account it was sent to is signed in. See ``openTappedPush()``.
-        .task(id: [model.tappedPush?.notification.id ?? "", model.who?.userId ?? ""]) { openTappedPush() }
+        // A tapped push, once the account it was sent to is signed in and no sheet is open over the app. See
+        // ``openTappedPush()``.
+        .task(id: [model.tappedPush?.notification.id ?? "", model.who?.userId ?? "", sheetOverTheApp ? "sheet" : ""]) {
+            openTappedPush()
+        }
         .sheet(item: $feedback) { shot in
             FeedbackSheet(screenshot: shot.png, email: model.who?.email,
                           send: { await model.diagnostics.sendFeedback($0) },
@@ -1828,7 +1829,7 @@ struct RootView: View {
                     push: model.who == nil ? nil : SettingsPush(
                         on: Binding(get: { model.push.showsOn },
                                     set: { on in
-                                        if on { Task { await model.push.turnOn() } } else { model.push.turnOff() }
+                                        if on { model.push.turnOn() } else { model.push.turnOff() }
                                     }),
                         denied: model.push.showsDenied,
                         onOpenSettings: {
@@ -2758,6 +2759,13 @@ struct RootView: View {
     /// Whether a page rises over the app: the reader's own, someone else's, or the profile setup.
     private var coverUp: Bool { settingUp || showingMe || !people.isEmpty }
 
+    /// Whether a sheet is open over the app itself, not over the profile cover. The sheets of the upload sheet open
+    /// over it, so they are covered by `showingUpload`. Add a new sheet of the app here too.
+    private var sheetOverTheApp: Bool {
+        feedback != nil || showingUpload || addingMusic != nil || supportingFromNudge || feedReview != nil
+            || showingSupport || managingSubscription || showingDownloads || (recommendAsk != nil && !coverUp)
+    }
+
     /// The recommend sheet: the picker over the reader's own collection and saved stations, or the compose step.
     private func recommendSheet(_ ask: RecommendAsk) -> some View {
         RecommendSheet(item: ask.item,
@@ -2938,8 +2946,12 @@ struct RootView: View {
 
     /// Opens a tapped push (``AppModel/tappedPush``) once an account is signed in, and only for the account it was
     /// sent to. A push for another account is dropped: rpm opens as usual.
+    ///
+    /// While a sheet is open over the app (``sheetOverTheApp``) the push waits, and it opens when the sheet is closed.
+    /// The profile cover cannot be presented over a sheet, and closing the sheet for the person could lose what they
+    /// were writing in it.
     private func openTappedPush() {
-        guard let note = model.tappedPush, let reader = model.who?.userId else { return }
+        guard let note = model.tappedPush, let reader = model.who?.userId, !sheetOverTheApp else { return }
         model.tappedPush = nil
         guard note.to == reader else { return }
         makeOwnPage()
