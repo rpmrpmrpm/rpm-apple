@@ -1,4 +1,5 @@
 import SwiftUI
+import RPMDesign
 
 /// The name at the top of a page, in the title face.
 ///
@@ -127,23 +128,30 @@ struct PageHeading<Keys: View>: View {
     private let line: String
     private let keys: Keys
 
+    /// Whether the phone is on its side, where the keys start on the back key's line.
+    @Environment(\.sideLayout) private var sideways
+
     init(_ title: String, line: String, @ViewBuilder keys: () -> Keys) {
         self.title = title
         self.line = line
         self.keys = keys()
     }
 
-    /// The space between a descender and the line next to it.
+    /// The space between a descender and the line next to it, and between the end of the line and
+    /// the keys.
     private static var besideDescender: Double { 6 }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: PageTitle.subtitleGap) {
-            // The keys are centred on the title's line, not hung from its top. They are taller
-            // than the letters, and hung from the top they reached down into the line under the
-            // title, which on a shared collection is long enough to run under them.
+        // Upright, the keys are centred on the title's line, not hung from its top. They are
+        // taller than the letters, and hung from the top they reach down into the line under the
+        // title, which on a shared collection is long enough to run under them. On its side they
+        // start on the back key's line, and then the line under the title ends before them. See
+        // ``RPMDesign/TitleKeys``.
+        HeadingLayout(sideways: sideways, gap: PageTitle.subtitleGap,
+                      besideKeys: Self.besideDescender) {
             PageTitle(title, trimsAllDescent: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .overlay(alignment: .trailing) { keys }
+
+            keys
 
             LineUnderTitle(start: RPMFont.headerDescenderStart(title),
                            end: RPMFont.headerDescenderEnd(title),
@@ -153,6 +161,61 @@ struct PageHeading<Keys: View>: View {
                     .lineLimit(1)
             }
         }
+    }
+}
+
+/// Places the three parts of a ``PageHeading``: the title at the top, the keys at the trailing
+/// edge where ``RPMDesign/TitleKeys`` says, and the line ``gap`` under the title, as wide as
+/// ``RPMDesign/TitleKeys/lineRoom(width:keysWidth:keysBottom:lineTop:gap:)`` allows.
+///
+/// A layout and not an overlay, because where the keys start depends on their height and the
+/// title's, and how wide the line may be depends on where the keys end. Only a layout can measure
+/// its parts before it places them.
+private struct HeadingLayout: Layout {
+    let sideways: Bool
+    let gap: CGFloat
+    let besideKeys: CGFloat
+
+    private struct Places {
+        let width: CGFloat
+        let height: CGFloat
+        let keysTop: CGFloat
+        let lineTop: CGFloat
+        let lineRoom: CGFloat
+    }
+
+    /// Measures the parts for a heading of this width. Nil without the three parts.
+    private func places(_ width: CGFloat?, _ subviews: Subviews) -> Places? {
+        guard subviews.count == 3 else { return nil }
+        let title = subviews[0].sizeThatFits(ProposedViewSize(width: width, height: nil))
+        let keys = subviews[1].sizeThatFits(.unspecified)
+        let full = width ?? title.width + keys.width
+        let keysTop = CGFloat(TitleKeys.top(keys: keys.height, line: title.height,
+                                            sideways: sideways, backInset: SideLayout.backInset))
+        let lineTop = title.height + gap
+        let lineRoom = CGFloat(TitleKeys.lineRoom(width: full, keysWidth: keys.width,
+                                                  keysBottom: keysTop + keys.height,
+                                                  lineTop: lineTop, gap: besideKeys))
+        let line = subviews[2].sizeThatFits(ProposedViewSize(width: lineRoom, height: nil))
+        return Places(width: full, height: max(lineTop + line.height, keysTop + keys.height),
+                      keysTop: keysTop, lineTop: lineTop, lineRoom: lineRoom)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let places = places(proposal.width, subviews) else { return .zero }
+        return CGSize(width: places.width, height: places.height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews,
+                       cache: inout ()) {
+        guard let places = places(bounds.width, subviews) else { return }
+        subviews[0].place(at: bounds.origin, anchor: .topLeading,
+                          proposal: ProposedViewSize(width: bounds.width, height: nil))
+        subviews[1].place(at: CGPoint(x: bounds.maxX, y: bounds.minY + places.keysTop),
+                          anchor: .topTrailing, proposal: .unspecified)
+        subviews[2].place(at: CGPoint(x: bounds.minX, y: bounds.minY + places.lineTop),
+                          anchor: .topLeading,
+                          proposal: ProposedViewSize(width: places.lineRoom, height: nil))
     }
 }
 

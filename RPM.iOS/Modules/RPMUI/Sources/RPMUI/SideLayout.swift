@@ -35,10 +35,15 @@ public enum SideLayout {
     /// What the pages keep clear at the top of a screen on its side where the phone keeps nothing
     /// clear (``RPMSafeArea/addedTop``). The rail of tabs and the back key then start as far below
     /// the top of the screen as the rail and the mini player end above its foot
-    /// (``RPMChrome/gapBelow``). The back key is 40 points, centred in its row.
+    /// (``RPMChrome/gapBelow``).
     @MainActor static var top: CGFloat {
-        RPMChrome.gapBelow - (RPMLayout.backRow - 40) / 2
+        RPMChrome.gapBelow - backInset
     }
+
+    /// How far below the top of its row the back key starts: the key is 40 points, centred in the
+    /// row. The keys on a library view's title line start this far below the title on a phone on
+    /// its side (``PageHeading``), so they start on the same line as the back key.
+    static let backInset: CGFloat = (RPMLayout.backRow - 40) / 2
 
     /// The widest the mini player is drawn on a phone on its side. A strip across the whole page
     /// would be hard to read.
