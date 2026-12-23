@@ -44,6 +44,16 @@ final class AppModel {
     /// Sends what is playing to the reader's profile. See ``ListeningShare``.
     let listening: ListeningShare
 
+    /// Push notifications for the Feed: the Settings switch and the device token. See ``PushState``.
+    let push: PushState
+
+    /// A push the person tapped, kept until the root opens it (`RootView.openTappedPush()`).
+    var tappedPush: RPMPushNote?
+
+    /// The reader's notifications, made by the root with their own page. Here so that a push arriving while rpm is
+    /// open can read whether the list is on screen.
+    var notices: Notices?
+
     /// Sends the reader's hearts to their profile page while they share their favourites. See
     /// ``FavoritesPublisher``.
     let favoritesPublish: FavoritesPublisher
@@ -399,6 +409,7 @@ final class AppModel {
         songCovers = SongCovers(cloud: cloud)
         community = RPMCommunityClient(transport: transport)
         listening = ListeningShare(community: community)
+        push = PushState(community: community, auth: auth)
         presence = PresenceBeat(community: community)
         favoritesPublish = FavoritesPublisher(community: community)
         diagnostics = Diagnostics(transport: transport)
@@ -701,6 +712,9 @@ final class AppModel {
         // first runs had the app before the welcome and the hints existed. See `FirstRun`.
         FirstRun.shared.settle(signedIn: await auth.isSignedIn)
 
+        // Signed in or not: signed out, a token sent for the last account is removed.
+        push.sessionWasRead()
+
         guard await auth.isSignedIn else { session.showSignedOut(); return }
 
         // What has been played, from the disk and then from the account. This happens before the
@@ -971,6 +985,10 @@ final class AppModel {
         // When the server ended the session, the client has signed out already and this does
         // nothing.
         await auth.signOut()
+
+        // The switch is per account. The token is removed without a sign-in, so this works after the server ended
+        // the session too.
+        push.turnOff()
         await artwork.forget()
         await listPictures.forget()
         await backdrops.forget()
@@ -1124,6 +1142,8 @@ final class AppModel {
             uploads?.sceneBecameActive()
             // The person may have bought, synced or downloaded music, or changed the access in Settings.
             if uploads != nil { Task { await self.phoneMusic.read() } }
+            // The person may have turned notifications for rpm on or off in iOS Settings.
+            Task { await self.push.refresh() }
         case .background:
             onScreen = false
             uploads?.sceneEnteredBackground()

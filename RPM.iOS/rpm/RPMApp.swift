@@ -5,6 +5,8 @@ import RPMLibrary
 import RPMSharedUI
 import RPMKit
 import RPMUpload
+import UserNotifications
+import os
 
 /// The entry point of the native Swift app.
 ///
@@ -32,9 +34,9 @@ struct RPMApp: App {
     }
 }
 
-/// Answers two UIKit questions: which orientations the app supports (the policy is
-/// ``StageOrientation``), and what to do when the system wakes the app for finished downloads or
-/// uploads.
+/// Answers the UIKit questions: which orientations the app supports (the policy is
+/// ``StageOrientation``), what to do when the system wakes the app for finished downloads or
+/// uploads, and the push notifications: the device token, and a push that arrives or is tapped.
 ///
 /// **The model is created here, not by the screen.** The system can launch the app in the
 /// background for the download session without creating any scene. The session hands over
@@ -50,7 +52,20 @@ final class RPMDelegate: NSObject, UIApplicationDelegate {
         -> Bool {
         CrashWatch.install(arrived: { [model] in Task { await model.diagnostics.crashArrived() } })
         RPMFont.dressUIKit()
+        // Set here, before the launch ends, so a tap that launched the app is delivered.
+        UNUserNotificationCenter.current().delegate = self
         return true
+    }
+
+    func application(_ application: UIApplication,
+                     didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        Task { await model.push.tokenArrived(deviceToken) }
+    }
+
+    func application(_ application: UIApplication,
+                     didFailToRegisterForRemoteNotificationsWithError error: any Error) {
+        Logger(subsystem: "com.rpm.player", category: "push")
+            .error("no device token: \(error.localizedDescription, privacy: .public)")
     }
 
     func application(_ application: UIApplication,
@@ -74,5 +89,49 @@ final class RPMDelegate: NSObject, UIApplicationDelegate {
         default:
             completionHandler()
         }
+    }
+}
+
+extension RPMDelegate: UNUserNotificationCenterDelegate {
+    /// A push that arrives while rpm is open. On the notifications list it shows no banner and the list reads again;
+    /// elsewhere it shows, and the bell's count reads again. A push for another account shows nothing.
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter,
+                                            willPresent notification: UNNotification)
+        async -> UNNotificationPresentationOptions {
+        let payload = Self.payload(of: notification)
+        return await present(payload)
+    }
+
+    /// A push tapped, also one that launched the app. The root opens it as the bell does.
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter,
+                                            didReceive response: UNNotificationResponse) async {
+        let payload = Self.payload(of: response.notification)
+        await tapped(payload)
+    }
+
+    private func present(_ payload: Data?) -> UNNotificationPresentationOptions {
+        guard let note = Self.note(payload), note.to == model.who?.userId else { return [] }
+        if let notices = model.notices, notices.onScreen {
+            Task { await notices.read() }
+            return []
+        }
+        if let notices = model.notices { Task { await notices.readUnread() } }
+        return [.banner, .list, .sound]
+    }
+
+    private func tapped(_ payload: Data?) {
+        // Whose it is, is checked by the root once the session is read: at a cold launch it is not read yet.
+        guard let note = Self.note(payload) else { return }
+        model.tappedPush = note
+    }
+
+    /// The push's `rpm` dictionary as JSON, read where the notification is, so only bytes cross to the main actor.
+    nonisolated private static func payload(of notification: UNNotification) -> Data? {
+        guard let rpm = notification.request.content.userInfo["rpm"] as? [String: Any] else { return nil }
+        return try? JSONSerialization.data(withJSONObject: rpm)
+    }
+
+    private static func note(_ payload: Data?) -> RPMPushNote? {
+        payload.flatMap { try? RPMJSON.decoder.decode(RPMPushNote.self, from: $0) }
     }
 }

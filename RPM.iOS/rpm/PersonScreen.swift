@@ -21,6 +21,9 @@ struct PersonScreen: View {
     /// Opens a post on its owner's page, the reader's own or another person's.
     let onOpenPost: (RPMPost) -> Void
 
+    /// Opens what a notification is about (`RootView.openNotice(_:)`), the one path for the bell and a tapped push.
+    let onOpenNotice: (NoticeTarget) -> Void
+
     /// The badges the reader's own collection unlocks, worked out on this phone. Empty on someone else's page.
     var ownBadges: [String] = []
 
@@ -38,9 +41,6 @@ struct PersonScreen: View {
     var onFavoritesShared: ((RPMProfile) async -> Void)?
 
     @State private var showingNotices = false
-
-    /// Raised on every tap on a notification. See `open(_:)`.
-    @State private var noteTicket = 0
     @State private var edit: ProfileEdit?
     @State private var readingReview: String?
 
@@ -131,6 +131,7 @@ struct PersonScreen: View {
                     tab: $bound.tab, tabs: page.tabs)
             // Each tab is read the first time it is shown.
             .task(id: page.tab) { await page.readTab(page.tab) }
+            .task(id: page.pendingEdit && page.answered) { await openPendingEdit() }
             .task(id: page.profile?.listening?.artist) {
                 guard let listening = page.profile?.listening else { playingPhoto = nil; return }
                 playingPhoto = try? await model.cloud.artistPictures(artist: listening.artist,
@@ -165,8 +166,6 @@ struct PersonScreen: View {
                 thread
             }
             .sheet(isPresented: $showingNotices) { notifications }
-            // A post still being read for a notification is not opened after the page has gone.
-            .onDisappear { noteTicket += 1 }
             .sheet(isPresented: Binding(get: { readingReview != nil }, set: { if !$0 { readingReview = nil } })) {
                 review
             }
@@ -386,12 +385,12 @@ struct PersonScreen: View {
                               pictureOf: { model.community.avatar(userId: $0, hasAvatar: $1) ?? faces[$0] },
                               actions: noticeActions(notices))
                 .task { await notices.read() }
+                .onAppear { notices.onScreen = true }
+                .onDisappear { notices.onScreen = false }
         }
     }
 
-    /// Opens the notifications. A post still being read for an earlier tap is not opened over them.
     private func openNotices() {
-        noteTicket += 1
         showingNotices = true
     }
 
@@ -414,54 +413,30 @@ struct PersonScreen: View {
         }
     }
 
-    /// Opens what a notification is about (``RPMNotification/target(me:)``).
+    /// Opens what a notification is about (``RPMNotification/target(me:)``). The bell closes first; the root opens
+    /// it (`onOpenNotice`), as it opens a tapped push.
     ///
-    /// A reply, a vote or a mention opens its post, read by its ids, on whoever's page it is. What opens after the
-    /// read, also when it fails, is decided by ``PostOpening``. A badge opens the edit page, where it can be chosen;
-    /// the friend kinds open the person.
-    ///
-    /// **Only the latest tap opens anything.** Each tap takes a ticket, and an answer for an older ticket is dropped,
-    /// so a slow answer cannot open a post over the one the user tapped after it. Opening the notifications again and
-    /// leaving the page also take a ticket.
+    /// The sample page's notifications name sample posts, which only the sample page holds, so it opens them itself.
     private func open(_ note: RPMNotification) {
         showingNotices = false
-        noteTicket += 1
-        let ticket = noteTicket
-        let me = model.who?.userId ?? page.userId
-        switch note.target(me: me) {
-        case .post(let ownerId, let postId, let otherwise):
-            // The sample page's notifications name sample posts, which only the sample page holds.
-            if page.isSample {
-                if let held = held(postId) { Task { await page.open(held) } }
-                return
-            }
-            Task { @MainActor in
-                // The sheet has to be gone before another page can open. See `openAfterSheet(_:)`.
-                try? await Task.sleep(for: .milliseconds(400))
-                let read: Result<RPMPost?, Error>
-                do {
-                    read = .success(try await model.community.post(ownerId: ownerId, postId: postId))
-                } catch {
-                    read = .failure(error)
-                }
-                guard ticket == noteTicket else { return }
-                switch PostOpening(read: read, ownerId: ownerId, otherwise: otherwise, me: me,
-                                   loaded: held(postId)) {
-                case .post(let post): onOpenPost(post)
-                case .person(let userId): onOpenPerson(userId)
-                case .nothing: break
-                }
-            }
-        case .editPage:
-            Task { @MainActor in
-                try? await Task.sleep(for: .milliseconds(400))
-                edit = ProfileEdit(profile: page.profile, isSample: page.isSample)
-            }
-        case .person(let userId):
-            openAfterSheet(userId)
-        case .nothing:
-            break
+        let target = note.target(me: model.who?.userId ?? page.userId)
+        if page.isSample, case .post(_, let postId, _) = target {
+            if let held = held(postId) { Task { await page.open(held) } }
+            return
         }
+        onOpenNotice(target)
+    }
+
+    /// Opens the edit page asked for by a badge notification (``PersonPage/pendingEdit``), once the page is read.
+    ///
+    /// It waits 400 ms first: the page may have just risen over the app, and a cover asked for while another one is
+    /// still rising is not shown.
+    private func openPendingEdit() async {
+        guard page.pendingEdit, page.answered else { return }
+        try? await Task.sleep(for: .milliseconds(400))
+        guard !Task.isCancelled, page.pendingEdit else { return }
+        page.pendingEdit = false
+        edit = ProfileEdit(profile: page.profile, isSample: page.isSample)
     }
 
     /// The post with this id, when the part of this page that has been read holds it.

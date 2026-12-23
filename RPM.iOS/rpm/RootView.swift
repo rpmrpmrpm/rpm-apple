@@ -158,8 +158,16 @@ struct RootView: View {
     /// too; the back key goes to the page before.
     @State private var people: [PersonPage] = []
 
-    /// The reader's notifications, for the dot on the Feed tab's profile key and the list on their own page.
-    @State private var notices: Notices?
+    /// The reader's notifications, for the dot on the Feed tab's profile key and the list on their own page. Kept on
+    /// the model, so that a push arriving while rpm is open can read whether the list is on screen.
+    private var notices: Notices? {
+        get { model.notices }
+        nonmutating set { model.notices = newValue }
+    }
+
+    /// Raised by every ``openNotice(_:)``, and when what it would open over has changed: the notifications list
+    /// appears, the reader's own page closes, or another account signs in. An answer for an older ticket opens nothing.
+    @State private var noticeTicket = 0
 
     /// Everyone's posts and reviews, for the Feed tab.
     @State private var feed: FeedBook?
@@ -674,6 +682,7 @@ struct RootView: View {
                                  onOpenPerson: { openPerson($0) },
                                  onOpenAlbum: { album in showingMe = false; people = []; openAlbum(album) },
                                  onOpenPost: { openPerson($0.ownerId, post: $0) },
+                                 onOpenNotice: { openNotice($0) },
                                  ownBadges: ownBadges, faces: sampleFaces, coverFor: reviewCover,
                                  onRecommend: { recommendAsk = RecommendAsk(item: $0) },
                                  onFavoritesShared: { await model.publishFavorites($0) })
@@ -684,6 +693,7 @@ struct RootView: View {
                                  onOpenPerson: { openPerson($0) },
                                  onOpenAlbum: { album in showingMe = false; people = []; openAlbum(album) },
                                  onOpenPost: { openPerson($0.ownerId, post: $0) },
+                                 onOpenNotice: { openNotice($0) },
                                  faces: sampleFaces, coverFor: reviewCover)
                         .id(page.userId)
                         .transition(.move(edge: .bottom))
@@ -743,8 +753,10 @@ struct RootView: View {
                 celebrating = fresh
             }
         }
-        // Another account signed in: its pages are not the last account's.
+        // Another account signed in: its pages are not the last account's. Push is registered for whoever is signed
+        // in now, by any way of signing in or out.
         .onChange(of: model.who?.userId) { _, _ in
+            noticeTicket += 1
             me = nil
             showingMe = false
             settingUp = false
@@ -752,7 +764,20 @@ struct RootView: View {
             notices = nil
             feed = nil
             people = []
+            Task { await model.push.refresh() }
         }
+        // A notification's post still being read is not opened over the list opened after it, nor after the page it
+        // would open on was closed.
+        .onChange(of: notices?.onScreen == true) { _, shown in
+            if shown { noticeTicket += 1 }
+        }
+        .onChange(of: showingMe) { _, shown in
+            guard !shown else { return }
+            noticeTicket += 1
+            me?.pendingEdit = false
+        }
+        // A tapped push, once the account it was sent to is signed in. See ``openTappedPush()``.
+        .task(id: [model.tappedPush?.notification.id ?? "", model.who?.userId ?? ""]) { openTappedPush() }
         .sheet(item: $feedback) { shot in
             FeedbackSheet(screenshot: shot.png, email: model.who?.email,
                           send: { await model.diagnostics.sendFeedback($0) },
@@ -2842,6 +2867,67 @@ struct RootView: View {
                 openPerson(person.userId)
             }
         }
+    }
+
+    /// Opens what a notification is about (``RPMNotification/target(me:)``): the one path for a bell row and a tapped
+    /// push.
+    ///
+    /// A reply, a vote or a mention opens its post, read by its ids, on whoever's page it is. What opens after the
+    /// read, also when it fails, is decided by ``PostOpening``. A badge opens the reader's edit page, once their page
+    /// is read (``PersonPage/pendingEdit``); the friend kinds open the person.
+    ///
+    /// It waits 400 ms first, because the sheet that asked (the bell) has to be gone before another page can open.
+    /// **Only the latest call opens anything** (``noticeTicket``), so a slow answer cannot open a post over the one
+    /// tapped after it.
+    private func openNotice(_ target: NoticeTarget) {
+        guard let reader = model.who?.userId else { return }
+        noticeTicket += 1
+        let ticket = noticeTicket
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(400))
+            guard ticket == noticeTicket else { return }
+            switch target {
+            case .post(let ownerId, let postId, let otherwise):
+                let read: Result<RPMPost?, Error>
+                do {
+                    read = .success(try await model.community.post(ownerId: ownerId, postId: postId))
+                } catch {
+                    read = .failure(error)
+                }
+                guard ticket == noticeTicket else { return }
+                switch PostOpening(read: read, ownerId: ownerId, otherwise: otherwise, me: reader,
+                                   loaded: heldOwnPost(postId)) {
+                case .post(let post): openPerson(post.ownerId, post: post)
+                case .person(let userId): openPerson(userId)
+                case .nothing: break
+                }
+            case .editPage:
+                openPerson(reader)
+                me?.pendingEdit = true
+            case .person(let userId):
+                openPerson(userId)
+            case .nothing:
+                break
+            }
+        }
+    }
+
+    /// The reader's own post with this id, when the part of their page that has been read holds it.
+    private func heldOwnPost(_ postId: String) -> RPMPost? {
+        me?.feed.lazy.compactMap { item -> RPMPost? in
+            if case .post(let post) = item, post.postId == postId { return post }
+            return nil
+        }.first
+    }
+
+    /// Opens a tapped push (``AppModel/tappedPush``) once an account is signed in, and only for the account it was
+    /// sent to. A push for another account is dropped: rpm opens as usual.
+    private func openTappedPush() {
+        guard let note = model.tappedPush, let reader = model.who?.userId else { return }
+        model.tappedPush = nil
+        guard note.to == reader else { return }
+        makeOwnPage()
+        openNotice(note.notification.target(me: reader))
     }
 
     /// Opens a person's page over the app, and `post` on it with its replies when one is given. The reader's own name

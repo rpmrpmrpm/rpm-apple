@@ -60,6 +60,10 @@ final class PersonPage: Identifiable {
     /// A post to open with its replies once the page is read: a post tapped on the Feed tab.
     var pendingPost: RPMPost?
 
+    /// Whether the edit page opens once the page is read: a badge notification tapped, in the bell or as a push.
+    /// The page opens it when this and ``answered`` are both true, and clears it first.
+    var pendingEdit = false
+
     private var newest = 0
     private var readingMore = false
 
@@ -738,6 +742,9 @@ final class Notices {
     private(set) var next: String?
     private(set) var answered = false
     private(set) var trouble: String?
+
+    /// Whether the list is on screen. A push that arrives then shows no banner, and the list reads again.
+    var onScreen = false
 
     /// Whether the sample's notifications were shown: its count then stays read, as real ones do.
     private var sampleSeen = false
