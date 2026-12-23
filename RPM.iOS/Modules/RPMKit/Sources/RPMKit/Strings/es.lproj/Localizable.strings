@@ -2567,6 +2567,30 @@
 /* Phone notifications page: a badge was unlocked. {0} is the badge's name. */
 "Rpm_Notify_Badge" = "Has desbloqueado la insignia %1$@";
 
+/* Push notification: the reader unlocked a badge. The push cannot name the badge, so this line is generic. */
+"Rpm_Notify_BadgeNew" = "Has desbloqueado una insignia nueva";
+
+/* Phone Settings, General: title of the card that turns push notifications on. */
+"Rpm_Push_Card" = "Notificaciones";
+
+/* Phone Settings, Notifications card: the switch that turns push notifications for the Feed on or off. */
+"Rpm_Push_Switch" = "Notificaciones de Novedades";
+
+/* Phone Settings, Notifications card: the line under the switch that lists what is sent. */
+"Rpm_Push_Detail" = "Respuestas, menciones, solicitudes de amistad, reseñas de tus amigos e insignias nuevas.";
+
+/* iPhone Settings, Notifications card: shown when the system does not allow rpm to send notifications. */
+"Rpm_Push_Denied_iOS" = "Las notificaciones de rpm están desactivadas en los Ajustes de iOS.";
+
+/* Android Settings, Notifications card: shown when the system does not allow rpm to send notifications. */
+"Rpm_Push_Denied_Android" = "Las notificaciones de rpm están desactivadas en los ajustes de Android.";
+
+/* Phone Settings, Notifications card: button that opens the system's notification settings for rpm. */
+"Rpm_Push_OpenSettings" = "Abrir Ajustes";
+
+/* Android: the name of the notification channel for Feed notifications, shown in Android settings. */
+"Rpm_Push_Channel" = "Novedades";
+
 /* Phones: the celebration shown when the reader's collection unlocks a new profile badge: a gold medal spins in, then the badge's name on its pill. Its title, over the badge's name. */
 "BadgeUnlocked_Title" = "¡Nueva insignia desbloqueada!";
 

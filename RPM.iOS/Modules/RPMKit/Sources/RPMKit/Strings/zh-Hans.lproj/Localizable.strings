@@ -2567,6 +2567,30 @@
 /* Phone notifications page: a badge was unlocked. {0} is the badge's name. */
 "Rpm_Notify_Badge" = "你解锁了徽章「%1$@」";
 
+/* Push notification: the reader unlocked a badge. The push cannot name the badge, so this line is generic. */
+"Rpm_Notify_BadgeNew" = "你解锁了一个新徽章";
+
+/* Phone Settings, General: title of the card that turns push notifications on. */
+"Rpm_Push_Card" = "通知";
+
+/* Phone Settings, Notifications card: the switch that turns push notifications for the Feed on or off. */
+"Rpm_Push_Switch" = "动态通知";
+
+/* Phone Settings, Notifications card: the line under the switch that lists what is sent. */
+"Rpm_Push_Detail" = "回复、提及、好友请求、好友的评论和新徽章。";
+
+/* iPhone Settings, Notifications card: shown when the system does not allow rpm to send notifications. */
+"Rpm_Push_Denied_iOS" = "rpm 的通知已在 iOS 设置中关闭。";
+
+/* Android Settings, Notifications card: shown when the system does not allow rpm to send notifications. */
+"Rpm_Push_Denied_Android" = "rpm 的通知已在 Android 设置中关闭。";
+
+/* Phone Settings, Notifications card: button that opens the system's notification settings for rpm. */
+"Rpm_Push_OpenSettings" = "打开设置";
+
+/* Android: the name of the notification channel for Feed notifications, shown in Android settings. */
+"Rpm_Push_Channel" = "动态";
+
 /* Phones: the celebration shown when the reader's collection unlocks a new profile badge: a gold medal spins in, then the badge's name on its pill. Its title, over the badge's name. */
 "BadgeUnlocked_Title" = "解锁了新徽章！";
 
