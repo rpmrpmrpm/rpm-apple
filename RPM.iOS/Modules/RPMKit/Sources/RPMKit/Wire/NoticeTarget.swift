@@ -16,6 +16,37 @@ public enum NoticeTarget: Equatable, Sendable {
     case nothing
 }
 
+/// What a ``NoticeTarget/post(ownerId:postId:otherwise:)`` target opens once its post has been asked for.
+public enum PostOpening: Equatable, Sendable {
+    /// The post, on its owner's page.
+    case post(RPMPost)
+
+    /// A person's page.
+    case person(String)
+
+    /// Nothing to open.
+    case nothing
+
+    /// - Parameters:
+    ///   - read: the answer to ``RPMCommunityClient/post(ownerId:postId:)``. `nil` means the post is gone.
+    ///   - ownerId: the owner of the post that was asked for.
+    ///   - otherwise: the person to open when the post is gone.
+    ///   - me: the reader's user id.
+    ///   - loaded: the copy of the post that the open page already holds, if it holds one.
+    ///
+    /// When the read fails, someone else's page opens: it is read fresh when it opens and shows its own trouble
+    /// line. The reader's own page is already open and is not read again, so opening it would show nothing. The
+    /// copy it holds opens instead, or nothing when it holds none.
+    public init(read: Result<RPMPost?, any Error>, ownerId: String, otherwise: String, me: String, loaded: RPMPost?) {
+        switch read {
+        case .success(let post?): self = .post(post)
+        case .success(nil): self = .person(otherwise)
+        case .failure where ownerId != me: self = .person(ownerId)
+        case .failure: self = loaded.map(PostOpening.post) ?? .nothing
+        }
+    }
+}
+
 extension RPMNotification {
     /// What a tap on this notification opens.
     ///

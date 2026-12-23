@@ -165,6 +165,8 @@ struct PersonScreen: View {
                 thread
             }
             .sheet(isPresented: $showingNotices) { notifications }
+            // A post still being read for a notification is not opened after the page has gone.
+            .onDisappear { noteTicket += 1 }
             .sheet(isPresented: Binding(get: { readingReview != nil }, set: { if !$0 { readingReview = nil } })) {
                 review
             }
@@ -179,7 +181,7 @@ struct PersonScreen: View {
         #if DEBUG
         guard page.isOwn else { return }
         switch ProcessInfo.processInfo.environment["RPM_PROFILE_OPEN"] {
-        case "notifications": showingNotices = true
+        case "notifications": openNotices()
         case "edit": edit = ProfileEdit(profile: page.profile, isSample: page.isSample)
         default: break
         }
@@ -222,7 +224,7 @@ struct PersonScreen: View {
     private var actions: ProfileActions {
         var actions = ProfileActions()
         actions.onBack = onBack
-        actions.onNotifications = { showingNotices = true }
+        actions.onNotifications = { openNotices() }
         actions.onEditPage = { edit = ProfileEdit(profile: page.profile, isSample: page.isSample) }
         actions.onFriend = { step in Task { await page.friend(step) } }
         actions.onBlock = { Task { await page.block() } }
@@ -387,6 +389,12 @@ struct PersonScreen: View {
         }
     }
 
+    /// Opens the notifications. A post still being read for an earlier tap is not opened over them.
+    private func openNotices() {
+        noteTicket += 1
+        showingNotices = true
+    }
+
     private func noticeActions(_ notices: Notices) -> NotificationsActions {
         var actions = NotificationsActions()
         actions.onClose = { showingNotices = false }
@@ -408,26 +416,27 @@ struct PersonScreen: View {
 
     /// Opens what a notification is about (``RPMNotification/target(me:)``).
     ///
-    /// A reply, a vote or a mention opens its post, read by its ids, on whoever's page it is. A post that is gone
-    /// opens the person who caused the notification. When the post cannot be read (no network), the owner's page
-    /// opens, because the post lives there and that page shows its own trouble line. A badge opens the edit page,
-    /// where it can be chosen; the friend kinds open the person.
+    /// A reply, a vote or a mention opens its post, read by its ids, on whoever's page it is. What opens after the
+    /// read, also when it fails, is decided by ``PostOpening``. A badge opens the edit page, where it can be chosen;
+    /// the friend kinds open the person.
     ///
     /// **Only the latest tap opens anything.** Each tap takes a ticket, and an answer for an older ticket is dropped,
-    /// so a slow answer cannot open a post over the one the user tapped after it.
+    /// so a slow answer cannot open a post over the one the user tapped after it. Opening the notifications again and
+    /// leaving the page also take a ticket.
     private func open(_ note: RPMNotification) {
         showingNotices = false
         noteTicket += 1
         let ticket = noteTicket
-        switch note.target(me: model.who?.userId ?? page.userId) {
+        let me = model.who?.userId ?? page.userId
+        switch note.target(me: me) {
         case .post(let ownerId, let postId, let otherwise):
             // The sample page's notifications name sample posts, which only the sample page holds.
             if page.isSample {
-                openSampled(postId)
+                if let held = held(postId) { Task { await page.open(held) } }
                 return
             }
             Task { @MainActor in
-                // The sheet has to be gone before another page can rise. See `openAfterSheet(_:)`.
+                // The sheet has to be gone before another page can open. See `openAfterSheet(_:)`.
                 try? await Task.sleep(for: .milliseconds(400))
                 let read: Result<RPMPost?, Error>
                 do {
@@ -436,10 +445,11 @@ struct PersonScreen: View {
                     read = .failure(error)
                 }
                 guard ticket == noteTicket else { return }
-                switch read {
-                case .success(let post?): onOpenPost(post)
-                case .success(nil): onOpenPerson(otherwise)
-                case .failure: onOpenPerson(ownerId)
+                switch PostOpening(read: read, ownerId: ownerId, otherwise: otherwise, me: me,
+                                   loaded: held(postId)) {
+                case .post(let post): onOpenPost(post)
+                case .person(let userId): onOpenPerson(userId)
+                case .nothing: break
                 }
             }
         case .editPage:
@@ -454,13 +464,12 @@ struct PersonScreen: View {
         }
     }
 
-    /// Opens a post of the sample page, when the part of the page that has been read holds it.
-    private func openSampled(_ postId: String) {
-        let found = page.feed.lazy.compactMap { item -> RPMPost? in
+    /// The post with this id, when the part of this page that has been read holds it.
+    private func held(_ postId: String) -> RPMPost? {
+        page.feed.lazy.compactMap { item -> RPMPost? in
             if case .post(let post) = item, post.postId == postId { return post }
             return nil
         }.first
-        if let found { Task { await page.open(found) } }
     }
 }
 

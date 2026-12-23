@@ -54,3 +54,44 @@ private func note(_ kind: String, from: String = "u-ben", owner: String? = nil, 
     #expect(try note("friendRequest", from: "").target(me: me) == .nothing)
     #expect(try note("somethingNew").target(me: me) == .nothing)
 }
+
+@Test func withoutAPostAReplyOpensTheSender() throws {
+    #expect(try note("reply").target(me: me) == .person("u-ben"))
+}
+
+@Test func anEmptyOwnerIsReadAsNoOwner() throws {
+    #expect(try note("reply", owner: "", post: "p1").target(me: me) == .post(ownerId: me, postId: "p1", otherwise: "u-ben"))
+}
+
+// ── once the post was asked for ──
+
+private struct Offline: Error {}
+
+private func aPost(owner: String) throws -> RPMPost {
+    try RPMJSON.decoder.decode(RPMPost.self, from: Data(#"{"ownerId":"\#(owner)","postId":"p1"}"#.utf8))
+}
+
+@Test func aPostThatWasReadOpens() throws {
+    let post = try aPost(owner: "u-ana")
+    #expect(PostOpening(read: .success(post), ownerId: "u-ana", otherwise: "u-ben", me: me, loaded: nil) == .post(post))
+}
+
+@Test func aPostThatIsGoneOpensThePersonWhoCausedIt() {
+    #expect(PostOpening(read: .success(nil), ownerId: "u-ana", otherwise: "u-ben", me: me, loaded: nil) == .person("u-ben"))
+}
+
+/// Someone else's page is read fresh when it opens, so it shows its own trouble line.
+@Test func aFailedReadOfSomeoneElsesPostOpensTheirPage() {
+    #expect(PostOpening(read: .failure(Offline()), ownerId: "u-ana", otherwise: "u-ben", me: me, loaded: nil) == .person("u-ana"))
+}
+
+/// The reader's own page is already open and is not read again, so opening it would show nothing. The copy it holds
+/// opens instead, and its thread shows its own trouble line.
+@Test func aFailedReadOfMyOwnPostOpensTheCopyThePageHolds() throws {
+    let loaded = try aPost(owner: me)
+    #expect(PostOpening(read: .failure(Offline()), ownerId: me, otherwise: "u-ben", me: me, loaded: loaded) == .post(loaded))
+}
+
+@Test func aFailedReadOfMyOwnPostThePageDoesNotHoldOpensNothing() {
+    #expect(PostOpening(read: .failure(Offline()), ownerId: me, otherwise: "u-ben", me: me, loaded: nil) == .nothing)
+}
