@@ -40,7 +40,8 @@ import UIKit
     /// A `ContinuedUpload` on iOS 26.
     @ObservationIgnored private var continued: AnyObject?
     @ObservationIgnored private var continuedHoldsPermit = false
-    /// Tells the continued task when the phone is being locked.
+    /// Tells the continued task when the phone is being locked. Only on the systems where
+    /// `ProgressUnits.endsTaskAtLock` is true.
     @ObservationIgnored private var lockObserver: (any NSObjectProtocol)?
     /// False until the first snapshot, which is where counting starts: tracks done before it did not
     /// land in this launch.
@@ -74,10 +75,12 @@ import UIKit
                 self?.saw(snapshot)
             }
         }
-        lockObserver = NotificationCenter.default.addObserver(
-            forName: UIApplication.protectedDataWillBecomeUnavailableNotification, object: nil, queue: .main
-        ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.phoneLocked() }
+        if ProgressUnits.endsTaskAtLock(systemMajor: ProcessInfo.processInfo.operatingSystemVersion.majorVersion) {
+            lockObserver = NotificationCenter.default.addObserver(
+                forName: UIApplication.protectedDataWillBecomeUnavailableNotification, object: nil, queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated { self?.phoneLocked() }
+            }
         }
     }
 

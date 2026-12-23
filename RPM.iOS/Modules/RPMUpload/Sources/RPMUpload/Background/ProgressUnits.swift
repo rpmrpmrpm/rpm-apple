@@ -26,6 +26,14 @@ public enum ProgressUnits {
         phase != .storageFull
     }
 
+    /// Whether rpm ends a running continued task when the phone is being locked. On iOS 26 the system
+    /// stops the app's code in the task while the phone is locked, the progress stands still, and the
+    /// system then ends the task as failed, so rpm ends it first, with success. From iOS 27 the task goes
+    /// on while the phone is locked, and ending it would stop the upload until rpm is opened.
+    public static func endsTaskAtLock(systemMajor: Int) -> Bool {
+        systemMajor < 27
+    }
+
     /// The upload will not go on by itself in this run: a continued task ends here.
     public static func settled(_ phase: UploadSnapshot.Phase) -> Bool {
         switch phase {

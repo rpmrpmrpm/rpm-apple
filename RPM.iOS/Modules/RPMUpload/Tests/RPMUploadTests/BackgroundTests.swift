@@ -77,3 +77,12 @@ private func snapshot(uploaded: Int = 0, known: Int = 0, failed: Int = 0, total:
     #expect(ProgressUnits.endsWell(.idle))
     #expect(!ProgressUnits.endsWell(.storageFull))
 }
+
+// On iOS 26 the system stops the app's code in a continued task while the phone is locked, so rpm ends
+// the task at lock. From iOS 27 the task goes on while the phone is locked, and rpm keeps it.
+
+@Test func onlyIOS26EndsTheTaskAtLock() {
+    #expect(ProgressUnits.endsTaskAtLock(systemMajor: 26))
+    #expect(!ProgressUnits.endsTaskAtLock(systemMajor: 27))
+    #expect(!ProgressUnits.endsTaskAtLock(systemMajor: 28))
+}

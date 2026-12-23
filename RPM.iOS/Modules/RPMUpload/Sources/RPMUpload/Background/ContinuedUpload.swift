@@ -101,11 +101,11 @@ import RPMKit
         return registered
     }
 
-    /// The phone is being locked. The system stops the app's code in a continued task while the phone is
-    /// locked, the progress stands still, and the system then ends the task as failed. So the task is
-    /// ended here first, with success, which the system shows as no failure. The file being sent goes on
-    /// in the background session, and the next stay on the screen asks for a new task
-    /// (`UploadCentre.sceneBecameActive`).
+    /// The phone is being locked, on a system where `ProgressUnits.endsTaskAtLock` is true. There the
+    /// system stops the app's code in a continued task while the phone is locked, the progress stands
+    /// still, and the system then ends the task as failed. So the task is ended here first, with success,
+    /// which the system shows as no failure. The file being sent goes on in the background session, and
+    /// the next stay on the screen asks for a new task (`UploadCentre.sceneBecameActive`).
     func phoneLocked() {
         guard case .running(let running) = state else { return }
         running.task.updateTitle(Loc.get("Upload_BackgroundTitle"), subtitle: Loc.get("Upload_BackgroundLocked"))
