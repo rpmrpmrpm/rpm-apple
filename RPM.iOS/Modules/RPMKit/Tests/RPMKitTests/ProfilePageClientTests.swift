@@ -254,6 +254,39 @@ private final class Seen: @unchecked Sendable {
     #expect(seen.request?.httpMethod == "PUT")
 }
 
+// ── one post ──
+
+/// A notification names a post by its ids, and the post is read from its own route.
+@Test func onePostIsReadByItsIds() async throws {
+    let seen = Seen()
+    let body = try fixtureData("profile-post")
+    let client = community { request in
+        seen.keep(request)
+        return (HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!, body)
+    }
+    let post = try await client.post(ownerId: "u-ana", postId: "1790000300000-0a1b2c3d")
+    #expect(seen.request?.httpMethod == "GET")
+    #expect(seen.request?.url?.path == "/profiles/u-ana/posts/1790000300000-0a1b2c3d")
+    #expect(post?.postId == "1790000300000-0a1b2c3d")
+    #expect(post?.myVote == 1)
+}
+
+/// A post that is gone (deleted, or hidden by a block) is nil, not a failure.
+@Test func aMissingPostIsNil() async throws {
+    let client = community { request in
+        (HTTPURLResponse(url: request.url!, statusCode: 404, httpVersion: nil, headerFields: nil)!, Data())
+    }
+    #expect(try await client.post(ownerId: "u-ana", postId: "p1") == nil)
+}
+
+/// A failure is thrown, so a caller never reads it as a post that is gone.
+@Test func aFailureThrowsAndIsNotNil() async throws {
+    let client = community { request in
+        (HTTPURLResponse(url: request.url!, statusCode: 500, httpVersion: nil, headerFields: nil)!, Data())
+    }
+    await #expect(throws: RPMError.self) { _ = try await client.post(ownerId: "u-ana", postId: "p1") }
+}
+
 @Test func aPageGroundReadsAndWritesItsWire() {
     #expect(RPMPageGround(wire: "color:#2A0A5E") == .colour(0x2A0A5E))
     #expect(RPMPageGround(wire: "backdrop:sheet-music") == .backdrop("sheet-music"))

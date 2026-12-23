@@ -1,0 +1,20 @@
+{
+  "ownerId": "u-ana",
+  "postId": "1790000300000-0a1b2c3d",
+  "authorName": "ana",
+  "hasAvatar": true,
+  "body": "New speakers today.",
+  "song": {
+    "artist": "Talking Heads",
+    "title": "Once in a Lifetime",
+    "album": "Remain in Light",
+    "albumId": "a-remain"
+  },
+  "createdAt": 1790000300000,
+  "ups": 3,
+  "downs": 1,
+  "score": 2,
+  "myVote": 1,
+  "replyCount": 4,
+  "authorDeleted": false
+}

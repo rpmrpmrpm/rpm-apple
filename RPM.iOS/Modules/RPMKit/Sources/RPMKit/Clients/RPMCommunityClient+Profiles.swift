@@ -264,6 +264,18 @@ extension RPMCommunityClient {
             "POST", "\(postPath(post.ownerId, post.postId))/vote", body: Body(value: value), as: RPMPost.self)
     }
 
+    /// One post by its ids, on anybody's page and however old: the post a notification names.
+    ///
+    /// Nil when the post is gone: deleted, on another owner's page, or hidden because the reader and the owner
+    /// block each other. Any other answer is thrown, so a failure is never read as a post that is gone.
+    public func post(ownerId: String, postId: String) async throws -> RPMPost? {
+        do {
+            return try await transport.get(postPath(ownerId, postId), as: RPMPost.self)
+        } catch RPMError.refused(status: 404, _) {
+            return nil
+        }
+    }
+
     // Replies
 
     /// Every reply under a post, oldest first. See ``RPMReplyTree`` for the thread.
