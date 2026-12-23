@@ -92,21 +92,27 @@ final class RPMDelegate: NSObject, UIApplicationDelegate {
     }
 }
 
-extension RPMDelegate: UNUserNotificationCenterDelegate {
+/// The system calls these methods on the main thread. The conformance is `@preconcurrency`, so Swift
+/// checks that when they are called.
+///
+/// **Each method calls the system's completion handler itself, on the main thread, before it returns.**
+/// UIKit's handler for a tap updates the app's snapshot and stops the app when it is not called on the
+/// main thread. The `async` forms of these methods do not work here: Swift calls the handler from the
+/// thread their task ends on, which for a `nonisolated` method is a background thread.
+extension RPMDelegate: @preconcurrency UNUserNotificationCenterDelegate {
     /// A push that arrives while rpm is open. On the notifications list it shows no banner and the list reads again;
     /// elsewhere it shows, and the bell's count reads again. A push for another account shows nothing.
-    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter,
-                                            willPresent notification: UNNotification)
-        async -> UNNotificationPresentationOptions {
-        let payload = Self.payload(of: notification)
-        return await present(payload)
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
+                                withCompletionHandler completionHandler:
+                                    @escaping (UNNotificationPresentationOptions) -> Void) {
+        completionHandler(present(Self.payload(of: notification)))
     }
 
     /// A push tapped, also one that launched the app. The root opens it as the bell does.
-    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter,
-                                            didReceive response: UNNotificationResponse) async {
-        let payload = Self.payload(of: response.notification)
-        await tapped(payload)
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+                                withCompletionHandler completionHandler: @escaping () -> Void) {
+        tapped(Self.payload(of: response.notification))
+        completionHandler()
     }
 
     private func present(_ payload: Data?) -> UNNotificationPresentationOptions {
@@ -125,8 +131,8 @@ extension RPMDelegate: UNUserNotificationCenterDelegate {
         model.tappedPush = note
     }
 
-    /// The push's `rpm` dictionary as JSON, read where the notification is, so only bytes cross to the main actor.
-    nonisolated private static func payload(of notification: UNNotification) -> Data? {
+    /// The push's `rpm` dictionary as JSON.
+    private static func payload(of notification: UNNotification) -> Data? {
         guard let rpm = notification.request.content.userInfo["rpm"] as? [String: Any] else { return nil }
         return try? JSONSerialization.data(withJSONObject: rpm)
     }
