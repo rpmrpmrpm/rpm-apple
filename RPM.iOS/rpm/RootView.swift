@@ -673,6 +673,7 @@ struct RootView: View {
                                  onBack: { showingMe = false },
                                  onOpenPerson: { openPerson($0) },
                                  onOpenAlbum: { album in showingMe = false; people = []; openAlbum(album) },
+                                 onOpenPost: { openPerson($0.ownerId, post: $0) },
                                  ownBadges: ownBadges, faces: sampleFaces, coverFor: reviewCover,
                                  onRecommend: { recommendAsk = RecommendAsk(item: $0) },
                                  onFavoritesShared: { await model.publishFavorites($0) })
@@ -682,6 +683,7 @@ struct RootView: View {
                                  onBack: { people.back(from: page) },
                                  onOpenPerson: { openPerson($0) },
                                  onOpenAlbum: { album in showingMe = false; people = []; openAlbum(album) },
+                                 onOpenPost: { openPerson($0.ownerId, post: $0) },
                                  faces: sampleFaces, coverFor: reviewCover)
                         .id(page.userId)
                         .transition(.move(edge: .bottom))

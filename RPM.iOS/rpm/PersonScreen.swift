@@ -18,6 +18,9 @@ struct PersonScreen: View {
     let onOpenPerson: (String) -> Void
     let onOpenAlbum: (CloudAlbum) -> Void
 
+    /// Opens a post on its owner's page, the reader's own or another person's.
+    let onOpenPost: (RPMPost) -> Void
+
     /// The badges the reader's own collection unlocks, worked out on this phone. Empty on someone else's page.
     var ownBadges: [String] = []
 
@@ -35,6 +38,9 @@ struct PersonScreen: View {
     var onFavoritesShared: ((RPMProfile) async -> Void)?
 
     @State private var showingNotices = false
+
+    /// Raised on every tap on a notification. See `open(_:)`.
+    @State private var noteTicket = 0
     @State private var edit: ProfileEdit?
     @State private var readingReview: String?
 
@@ -400,28 +406,61 @@ struct PersonScreen: View {
         }
     }
 
-    /// Opens what a notification is about. A reply or a vote opens the post, when it is on the
-    /// part of the page that has been read; a badge opens the edit page, where it can be chosen; everything else,
-    /// a mention too, opens the person who caused it.
+    /// Opens what a notification is about (``RPMNotification/target(me:)``).
+    ///
+    /// A reply, a vote or a mention opens its post, read by its ids, on whoever's page it is. A post that is gone
+    /// opens the person who caused the notification. When the post cannot be read (no network), the owner's page
+    /// opens, because the post lives there and that page shows its own trouble line. A badge opens the edit page,
+    /// where it can be chosen; the friend kinds open the person.
+    ///
+    /// **Only the latest tap opens anything.** Each tap takes a ticket, and an answer for an older ticket is dropped,
+    /// so a slow answer cannot open a post over the one the user tapped after it.
     private func open(_ note: RPMNotification) {
         showingNotices = false
-        switch note.kind {
-        case .reply, .vote:
-            let found = page.feed.lazy.compactMap { item -> RPMPost? in
-                if case .post(let post) = item, post.postId == note.postId { return post }
-                return nil
-            }.first
-            if let found { Task { await page.open(found) } }
-        case .badge:
+        noteTicket += 1
+        let ticket = noteTicket
+        switch note.target(me: model.who?.userId ?? page.userId) {
+        case .post(let ownerId, let postId, let otherwise):
+            // The sample page's notifications name sample posts, which only the sample page holds.
+            if page.isSample {
+                openSampled(postId)
+                return
+            }
+            Task { @MainActor in
+                // The sheet has to be gone before another page can rise. See `openAfterSheet(_:)`.
+                try? await Task.sleep(for: .milliseconds(400))
+                let read: Result<RPMPost?, Error>
+                do {
+                    read = .success(try await model.community.post(ownerId: ownerId, postId: postId))
+                } catch {
+                    read = .failure(error)
+                }
+                guard ticket == noteTicket else { return }
+                switch read {
+                case .success(let post?): onOpenPost(post)
+                case .success(nil): onOpenPerson(otherwise)
+                case .failure: onOpenPerson(ownerId)
+                }
+            }
+        case .editPage:
             Task { @MainActor in
                 try? await Task.sleep(for: .milliseconds(400))
                 edit = ProfileEdit(profile: page.profile, isSample: page.isSample)
             }
-        case .friendRequest, .friendAccepted, .friendReview, .mention:
-            if !note.fromUserId.isEmpty { openAfterSheet(note.fromUserId) }
-        case .other:
+        case .person(let userId):
+            openAfterSheet(userId)
+        case .nothing:
             break
         }
+    }
+
+    /// Opens a post of the sample page, when the part of the page that has been read holds it.
+    private func openSampled(_ postId: String) {
+        let found = page.feed.lazy.compactMap { item -> RPMPost? in
+            if case .post(let post) = item, post.postId == postId { return post }
+            return nil
+        }.first
+        if let found { Task { await page.open(found) } }
     }
 }
 
