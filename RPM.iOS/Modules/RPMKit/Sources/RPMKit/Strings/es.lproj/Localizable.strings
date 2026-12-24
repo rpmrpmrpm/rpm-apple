@@ -9512,6 +9512,9 @@
 /* Cloud settings, Linked storage card: the last scan found a chosen folder gone or empty and stopped. */
 "Linked_FolderUnreadable" = "No se pudo leer una carpeta elegida. No se ha quitado nada.";
 
+/* Cloud settings, Linked storage card: a linked account with no folders selected, so nothing is read from it. {0} is the provider (Dropbox, OneDrive). The Folders button beside it opens the folder picker. */
+"Linked_NoFolders" = "No hay ninguna carpeta seleccionada, así que rpm no añade música de %1$@.";
+
 /* Cloud settings, Linked storage card: the list could not be read. */
 "Linked_LoadFailed" = "No se pudo cargar el almacenamiento vinculado.";
 
