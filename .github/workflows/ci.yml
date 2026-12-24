@@ -43,15 +43,28 @@ jobs:
         working-directory: rpm-apple/RPM.iOS/Modules
         run: |
           failed=""
+          mkdir -p "${RUNNER_TEMP}/logs"
           for module in RPMArt RPMAudio RPMCast RPMDesign RPMKit RPMLibrary RPMRadio RPMSession RPMSharing RPMStages; do
             echo "::group::${module}"
+            # The app's own log (subsystem com.rpm.player) during the module's tests. A test that
+            # fails only on this machine is read from it; the step below uploads it.
+            log stream --level info --style compact --predicate 'subsystem == "com.rpm.player"' \
+              > "${RUNNER_TEMP}/logs/${module}.log" 2>&1 &
+            logging=$!
             (cd "${module}" && swift test) || failed="${failed} ${module}"
+            kill "${logging}" 2>/dev/null || true
             echo "::endgroup::"
           done
           if [ -n "${failed}" ]; then
             echo "::error::Tests failed in:${failed}"
             exit 1
           fi
+      - name: Upload the logs of the module tests
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: module-logs
+          path: ${{ runner.temp }}/logs
 
   apps:
     # Builds the iPhone and Apple TV apps for the simulator. The module tests above do not compile
