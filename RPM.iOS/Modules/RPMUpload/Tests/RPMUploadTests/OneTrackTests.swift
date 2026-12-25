@@ -76,6 +76,22 @@ private func arrival(_ rig: Rig, _ id: UInt64 = 1, track: Int = 1) -> QueuedTrac
     #expect(rig.transfers.sent.value[URL(string: "https://s/blob")!] == Data([1, 2, 3]))
 }
 
+@Test func aFileWithNoTitleTagIsListedUnderItsNameAndTheSidecarStaysAsTheFileIs() async throws {
+    let rig = Rig()
+    let song = libraryTrack(1, title: "09 - Winner")
+    rig.reader.set(song.id) { $0.tags = TrackTags([.durationSeconds: .real(200)]) }
+    rig.queue([song])
+
+    await rig.run()
+
+    #expect(rig.cloud.inits.value.first?.title == "09 - Winner")
+    let complete = try #require(rig.cloud.completes.value.first)
+    #expect(complete.title == "09 - Winner")
+    #expect(complete.relativePath == "Unknown Artist/09 - Winner.m4a")
+    let sidecar = try decoded(try #require(rig.transfers.sent.value[URL(string: "https://s/sidecar")!]))
+    #expect(sidecar["Title"] == nil)
+}
+
 @Test func provesPossessionInsteadOfUploadingWhenTheStoreHasTheBytes() async throws {
     let rig = Rig()
     let song = arrival(rig)

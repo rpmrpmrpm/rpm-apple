@@ -163,16 +163,18 @@ extension UploadEngine {
         if queued.rpmId == nil { change(id) { $0.rpmId = rpmId } }
 
         let path = Filing.relativePath(tags, fileName: queued.name, extension: ext)
+        // For the listing only. The sidecar and the fingerprint report keep what the file's tags say.
+        let title = Filing.listedTitle(tags, fileName: queued.name)
         let sidecar = ready.folder.appendingPathComponent("sidecar.json")
         try Sidecar.json(tags: tags, rpmId: rpmId, path: path, extension: ext, art: ready.cover).write(to: sidecar)
         let request = UploadInit(rpmId: rpmId, sha256: canonical.sha256, canonicalSize: canonical.size,
-                                 originalSize: ready.originalSize, extension: ext, title: tags.text(.title),
+                                 originalSize: ready.originalSize, extension: ext, title: title,
                                  artist: tags.text(.artist), album: tags.text(.album), relativePath: path)
         try await send(request, sidecar: sidecar, canonical: canonical)
 
         try await checkpoint(betweenTracks: false)
         let answer = try await cloud.completeUpload(UploadComplete(
-            rpmId: rpmId, sha256: canonical.sha256, relativePath: path, title: tags.text(.title),
+            rpmId: rpmId, sha256: canonical.sha256, relativePath: path, title: title,
             artist: tags.text(.artist), album: tags.text(.album), tags: CatalogueTags(tags: tags, extension: ext)))
 
         // From here the track is in rpm cloud, and nothing below can undo that.

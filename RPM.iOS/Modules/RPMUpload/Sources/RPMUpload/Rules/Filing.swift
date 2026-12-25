@@ -62,6 +62,13 @@ public enum Filing {
         return reserved.contains(name.uppercased()) ? name + "_" : name
     }
 
+    /// The title a track is listed under in the store: its title tag, or its file name when it has none.
+    /// Without it the apps draw a row with no name. Nil when the file has no name either.
+    public static func listedTitle(_ tags: TrackTags, fileName: String) -> String? {
+        if let title = tags.text(.title), !JSText.trimming(title).isEmpty { return title }
+        return filled(JSText.trimming(withoutExtension(fileName)))
+    }
+
     /// The path a track is stored under, with the extension (".m4a") at its end.
     public static func relativePath(_ tags: TrackTags, fileName: String, extension: String) -> String {
         let artist = filled(tags.text(.artist)) ?? unknownArtist

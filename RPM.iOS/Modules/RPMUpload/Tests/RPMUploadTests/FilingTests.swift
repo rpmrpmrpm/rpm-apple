@@ -41,6 +41,19 @@ private func with(_ changes: [TagField: TagValue?]) -> TrackTags {
             == "Unknown Artist/My Song.flac")
 }
 
+@Test func theListedTitleIsTheTitleTag() {
+    #expect(Filing.listedTitle(facts, fileName: "02 x.flac") == "Paranoid Android")
+}
+
+@Test func aTrackWithNoTitleTagIsListedUnderItsFileName() {
+    #expect(Filing.listedTitle(TrackTags(), fileName: "09 - Winner.mp3") == "09 - Winner")
+    #expect(Filing.listedTitle(with([.title: .text("  ")]), fileName: "Mr.T.mp3") == "Mr.T")
+}
+
+@Test func aTrackWithNoTitleTagAndNoFileNameHasNoListedTitle() {
+    #expect(Filing.listedTitle(TrackTags(), fileName: ".mp3") == nil)
+}
+
 @Test func aSegmentIsCleaned() {
     #expect(Filing.sanitizeSegment("AC/DC: Back?  In*Black.") == "AC DC Back InBlack")
     #expect(Filing.sanitizeSegment("CON") == "CON_")
